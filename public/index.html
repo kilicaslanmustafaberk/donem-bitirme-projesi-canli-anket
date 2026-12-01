@@ -214,6 +214,17 @@
       katil(isimKutusu.value, kodKutusu.value);
     });
 
+    // ---------- QR KODDAN GELİŞ ----------
+    // QR kod "http://.../?kod=4821" adresini açar. Adresteki kodu okuyup kod kutusuna yazıyoruz.
+    // (URLSearchParams: adresteki "?" sonrasındaki bilgileri okumamızı sağlar.)
+    const adrestekiKod = new URLSearchParams(location.search).get("kod");
+    if (adrestekiKod && /^\d{4}$/.test(adrestekiKod)) {
+      kodKutusu.value = adrestekiKod;
+      // Öğrenci daha önce BAŞKA bir odadaysa, eski odaya otomatik dönmesin; yeni odaya katılsın.
+      const eskiOturum = oturumuOku();
+      if (eskiOturum && eskiOturum.kod !== adrestekiKod) oturumuSil();
+    }
+
     // ---------- OTOMATİK GERİ DÖNÜŞ ----------
     // Hatırlanan bir oda varsa formu hiç gösterme, "bağlanılıyor" yazısı göster.
     if (oturumuOku()) {

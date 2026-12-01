@@ -7,6 +7,8 @@ const express = require("express");          // Web sunucusu kütüphanesi
 const http = require("http");                // Node.js'in kendi HTTP modülü (kurulum gerekmez)
 const { Server } = require("socket.io");     // Anlık mesajlaşma kütüphanesi
 const vt = require("./db");                  // Bizim veri tabanı dosyamız (vt = veri tabanı)
+const os = require("os");                    // Node'un kendi modülü: bilgisayarın ağ adreslerini verir
+const QRCode = require("qrcode");            // Yazıyı (adresi) QR kod resmine çeviren kütüphane
 
 // 2) Sunucuyu oluşturuyoruz.
 const app = express();                       // Express uygulaması
@@ -39,6 +41,24 @@ app.use("/kutuphane", express.static("node_modules/chart.js/dist"));
 //      }
 //    }
 const odalar = {};
+
+// Bilgisayarın Wi-Fi (yerel ağ) adresini bulur, örneğin "192.168.1.5".
+// Telefonlar aynı Wi-Fi'dan bu adresle bağlanır. Bulamazsa "localhost" döner.
+function yerelAdresBul() {
+  const arayuzler = os.networkInterfaces();  // { "Wi-Fi": [ {address, family, internal}, ... ], ... }
+  for (const [arayuzAdi, adresler] of Object.entries(arayuzler)) {
+    // Sanal ağ kartlarını atla (VirtualBox, VMware, WSL vb. gerçek Wi-Fi değil).
+    if (/virtual|vmware|vethernet|wsl/i.test(arayuzAdi)) continue;
+    for (const adres of adresler) {
+      // IPv4 olsun, bilgisayarın kendi iç adresi (127.0.0.1) olmasın,
+      // 169.254 ile başlamasın (bu, ağa bağlanamayınca Windows'un verdiği geçici adres).
+      if (adres.family === "IPv4" && !adres.internal && !adres.address.startsWith("169.254.")) {
+        return adres.address;
+      }
+    }
+  }
+  return "localhost";
+}
 
 // Daha önce kullanılmamış, 4 haneli (1000-9999 arası) rastgele bir kod üretir.
 function yeniKodUret() {
@@ -167,7 +187,8 @@ io.on("connection", (socket) => {
 
   // ---------- ÖĞRETMEN: ODA AÇ ----------
   // "cevap" bir geri dönüş fonksiyonudur: sonucu, isteği gönderen tarayıcıya iletir.
-  socket.on("oda-ac", (cevap) => {
+  // "async": içinde "await" ile bir işin bitmesini bekleyebileceğimiz fonksiyon.
+  socket.on("oda-ac", async (cevap) => {
     const kod = yeniKodUret();
     const id = vt.odaOlustur(kod);    // Veri tabanına kaydet
     odalar[kod] = { id, ogretmenId: socket.id, katilimcilar: {}, aktifSoru: null };
@@ -176,8 +197,16 @@ io.on("connection", (socket) => {
     socket.data.odaKodu = kod;
     socket.join(kod);                 // Socket.IO odasına gir
 
-    console.log("Oda açıldı:", kod);
-    cevap({ kod });                   // Kodu öğretmenin ekranına gönder
+    // Telefonların açacağı katılım adresi. "?kod=4821" sayesinde sayfa oda koduyla açılır.
+    // (Adresi her oda açılışında yeniden buluyoruz, çünkü bilgisayar başka Wi-Fi'a geçmiş olabilir.)
+    const katilimAdresi = "http://" + yerelAdresBul() + ":" + PORT + "/?kod=" + kod;
+
+    // QR kod resmini üret. toDataURL resmi yazı olarak verir ("data:image/png;base64,...");
+    // bu yazı doğrudan <img src="..."> içine konabilir, ayrı bir resim dosyası gerekmez.
+    const qrResmi = await QRCode.toDataURL(katilimAdresi, { width: 400, margin: 1 });
+
+    console.log("Oda açıldı:", kod, "- katılım adresi:", katilimAdresi);
+    cevap({ kod, katilimAdresi, qrResmi }); // Kodu, adresi ve QR resmini öğretmenin ekranına gönder
   });
 
   // ---------- ÖĞRENCİ: ODAYA KATIL ----------
@@ -219,7 +248,8 @@ io.on("connection", (socket) => {
     }
 
     // Bağlanan cihazın IP adresi. Sadece veri tabanına yazılır, hiçbir ekranda gösterilmez.
-    const ip = socket.handshake.address;
+    // Node bazen IPv4 adresini IPv6 biçiminde verir: "::ffff:192.168.1.5". Baştaki "::ffff:" kısmını siliyoruz.
+    const ip = socket.handshake.address.replace(/^::ffff:/, "");
 
     // Her şey yolunda: öğrenciyi hafızaya ve veri tabanına ekle.
     oda.katilimcilar[socket.id] = { isim, tarayiciId };
@@ -420,4 +450,5 @@ io.on("connection", (socket) => {
 server.listen(PORT, () => {
   console.log("Sunucu çalışıyor: http://localhost:" + PORT);
   console.log("Öğretmen sayfası: http://localhost:" + PORT + "/ogretmen.html");
+  console.log("Telefondan (aynı Wi-Fi): http://" + yerelAdresBul() + ":" + PORT);
 });

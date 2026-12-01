@@ -151,6 +151,29 @@ button.ikincil { background: #fff; color: #2f6fed; border: 2px solid #2f6fed; }
 .oy-dugmeleri button.dogru  { background: #2e7d32; border-color: #2e7d32; color: #fff; opacity: 1; }
 .oy-dugmeleri button.yanlis { background: #c62828; border-color: #c62828; color: #fff; opacity: 1; }
 
+/* Ortalanmış yazı */
+.orta { text-align: center; }
+
+/* QR kod kutusu (normal hali): ortada, en fazla 220px */
+.qr-kutusu { text-align: center; cursor: zoom-in; }
+.qr-kutusu img { width: 100%; max-width: 220px; height: auto; }
+.qr-buyuk-kod { display: none; }      /* Kod yazısı sadece büyük gösterimde görünsün */
+
+/* QR kod kutusu (büyük hali): bütün ekranı kaplar, projeksiyonda uzaktan okunur */
+.qr-kutusu.buyuk {
+  position: fixed;                     /* Sayfa kaydırılsa da ekranda sabit dursun */
+  inset: 0;                            /* Ekranın dört kenarına yapış = tam ekran */
+  z-index: 10;                         /* Her şeyin üstünde görünsün */
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: zoom-out;
+}
+.qr-kutusu.buyuk img { max-width: min(80vw, 75vh); }   /* Ekranın kısa kenarına sığsın */
+.qr-kutusu.buyuk .qr-buyuk-kod { display: block; font-size: 72px; }
+
 /* Geri sayım sayacı: büyük ve ortada */
 .sayac {
   font-size: 40px;

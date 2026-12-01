@@ -184,3 +184,25 @@ Yeni kütüphane kurulmadı.
 5. Süre dolduktan sonra gelen oy, zamanlayıcı henüz çalışmamış olsa bile reddedilir (`Date.now() > soru.bitis`).
 6. Öğretmen süreyi beklemeden "Cevabı Göster"e basabilir. `soruyuKapat` zamanlayıcıyı `clearTimeout` ile iptal eder. Yeni soru gönderilince ya da öğretmen çıkınca da eski zamanlayıcı iptal edilir.
 7. Sayfayı yenileyen öğrenci sayacı kaldığı yerden görür, çünkü sunucu o anki kalan süreyi gönderir.
+
+## Parça 7 - QR kodla katılım
+
+**Kurulan kütüphane (npm ile):**
+- **qrcode** (1.5.x): Bir yazıyı (bizde katılım adresini) QR kod resmine çevirir. Sunucuda çalışır, internet gerektirmez.
+
+**Kararımız:** Telefonlar bilgisayara **aynı Wi-Fi** üzerinden bağlanır (`http://<bilgisayarın-wifi-adresi>:3000`). Hesap, ücret ya da internet gerekmez, veriler bilgisayarda kalır.
+
+**Dosyalar:**
+- `server.js`: `yerelAdresBul()` fonksiyonu Node'un `os` modülüyle bilgisayarın Wi-Fi adresini bulur (sanal ağ kartlarını ve 127.x / 169.254.x adreslerini atlar). Oda açılınca `http://<adres>:3000/?kod=4821` adresi için `QRCode.toDataURL` ile QR resmi üretilip öğretmene gönderilir. Sunucu açılınca terminale "Telefondan (aynı Wi-Fi): ..." adresi yazılır. IP kaydındaki `::ffff:` öneki silindi.
+- `public/ogretmen.html`: Oda kodunun altında QR kod ve elle yazılabilecek adres. QR'a dokununca tam ekran büyür (projeksiyon için), tekrar dokununca küçülür.
+- `public/index.html`: Adresteki `?kod=` bilgisi `URLSearchParams` ile okunup oda kodu kutusuna yazılır. Öğrenci daha önce başka bir odadaysa eski odaya otomatik dönmez.
+- `public/stil.css`: QR kutusu ve tam ekran (`position: fixed; inset: 0`) stilleri.
+
+**Nasıl çalışıyor:**
+1. Sunucu `server.listen(3000)` ile bütün ağ kartlarını dinler, yani aynı Wi-Fi'daki telefonlar da bağlanabilir.
+2. Öğretmen oda açınca sunucu o anki Wi-Fi adresini bulur, katılım adresini oluşturur ve QR'a çevirir. QR resmi `data:image/png;base64,...` biçiminde bir yazı olarak gider ve doğrudan `<img src>` içine konur, ayrı bir dosya gerekmez.
+3. Öğrenci telefon kamerasıyla QR'ı okutunca tarayıcı `http://<adres>:3000/?kod=4821` adresini açar. Kod kutusu dolu gelir, öğrenci sadece adını yazar.
+
+**Dikkat:**
+- Bilgisayar ile telefonlar **aynı Wi-Fi'da** olmalı. Bazı okul/kurum ağları cihazların birbirini görmesini engeller (buna "istemci izolasyonu" denir). O zaman telefonun hotspot'u kullanılabilir.
+- Windows Güvenlik Duvarı Node.js'i engelliyorsa telefon bağlanamaz. Node.js için "Özel ağ" izni verilmiş olmalı.
