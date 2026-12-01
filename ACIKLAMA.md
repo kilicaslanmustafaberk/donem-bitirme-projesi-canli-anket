@@ -161,3 +161,26 @@ Formül: `puan = max(100 − 5 × (doğru sırası − 1), 5)` → `db.js` için
 6. Puan tablosu SQL ile hesaplanır: odaya katılan her tarayıcı için bütün sorulardaki `puan` toplamı (`SUM`). Eşit puanlılar aynı sırayı alır (1, 2, 2, 4).
 7. Öğrencilere ilk 10 kişi + kendi sırası gönderilir. Tarayıcı kimlikleri hiç gönderilmez (başkasının yerine geçilmesin diye). Kendi satırı sunucunun koyduğu `ben: true` işaretiyle vurgulanır.
 8. Sayfa yenilenirse ya da cevap gösterildikten sonra katılınırsa aynı kapalı görünüm tekrar gelir.
+
+## Parça 6 - Geri sayım süresi
+
+Yeni kütüphane kurulmadı.
+
+**Kararlarımız:** Puan yine sıraya göre (100, 95, 90...). Süre bitince oylama kapanır ve cevap **otomatik** gösterilir. Süre kutusunda 30 saniye hazır gelir, öğretmen değiştirirse sonraki sorularda da aynı kalır. "Süresiz" işareti de var.
+
+**Dosyalar:**
+- `public/sayac.js` (yeni): İki sayfanın ortak geri sayım kodu. `sayaciBaslat(eleman, kalanMs, bitince)` ve `sayaciDurdur(eleman)`.
+- `db.js`: `sorular` tablosuna `sure_sn` sütunu eklendi (süresizse boş).
+- `server.js`: Soru gönderilirken süre alınır (5-300 sn ya da süresiz). Zamanlayıcı kurulur (`setTimeout`). "Cevabı Göster" işi `soruyuKapat(kod)` fonksiyonuna taşındı, böylece hem düğme hem zamanlayıcı aynı fonksiyonu kullanır. `kalanSure(soru)` eklendi.
+- `public/ogretmen.html`: Süre kutusu + "Süresiz" işareti, sonuçların üstünde geri sayım.
+- `public/index.html`: Sorunun üstünde geri sayım. Süre bitince oy vermediyse düğmeler kilitlenir.
+- `public/stil.css`: Sayaç stili (son 5 saniye kırmızı), süre satırı.
+
+**Nasıl çalışıyor:**
+1. Öğretmen soruyu gönderince sunucu bitiş anını hesaplar (`Date.now() + sure * 1000`) ve `setTimeout(() => soruyuKapat(kod), sure * 1000)` ile zamanlayıcı kurar.
+2. Tarayıcılara bitiş saati değil **kalan süre** (`kalanMs`) gönderilir. Tarayıcı kendi saatine göre "şimdi + kalan süre" hesaplar. Böylece telefonun saati yanlış olsa da sayaç doğru çalışır.
+3. Sayaç saniyede 4 kez güncellenir (`setInterval` 250 ms), son 5 saniyede kırmızı olur.
+4. Süre bitince sunucu `soruyuKapat`ı çalıştırır: oylama kapanır, doğru cevap ve puan tablosu herkese gider, öğretmene `soru-kapandi` haberi gider.
+5. Süre dolduktan sonra gelen oy, zamanlayıcı henüz çalışmamış olsa bile reddedilir (`Date.now() > soru.bitis`).
+6. Öğretmen süreyi beklemeden "Cevabı Göster"e basabilir. `soruyuKapat` zamanlayıcıyı `clearTimeout` ile iptal eder. Yeni soru gönderilince ya da öğretmen çıkınca da eski zamanlayıcı iptal edilir.
+7. Sayfayı yenileyen öğrenci sayacı kaldığı yerden görür, çünkü sunucu o anki kalan süreyi gönderir.

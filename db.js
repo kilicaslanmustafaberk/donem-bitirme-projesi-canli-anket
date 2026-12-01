@@ -41,7 +41,8 @@ db.exec(`
     oda_id  INTEGER NOT NULL REFERENCES odalar(id),
     metin   TEXT NOT NULL,
     zaman   TEXT NOT NULL,
-    dogru_secenek_id INTEGER                -- doğru seçenek (anket sorusunda boş)
+    dogru_secenek_id INTEGER,               -- doğru seçenek (anket sorusunda boş)
+    sure_sn INTEGER                         -- soru süresi, saniye (süresizse boş)
   );
 
   CREATE TABLE IF NOT EXISTS secenekler (
@@ -75,6 +76,7 @@ function sutunEkle(tablo, sutun, tanim) {
 }
 sutunEkle("sorular", "dogru_secenek_id", "INTEGER");
 sutunEkle("oylar", "puan", "INTEGER NOT NULL DEFAULT 0");
+sutunEkle("sorular", "sure_sn", "INTEGER");
 
 // ---------- SUNUCU AÇILIRKEN TEMİZLİK ----------
 // Sunucu kapanınca hafızadaki odalar silinir. Veri tabanında "açık" görünen odaları kapalı yap.
@@ -118,7 +120,8 @@ function katilimciEkle(odaId, isim, tarayiciId, ip) {
 
 // Soruyu ve seçeneklerini kaydeder. Kaydedilen soruyu id'leriyle birlikte döndürür.
 // dogruSira: doğru seçeneğin sırası (0 = A, 1 = B...). Anket sorusunda null.
-function soruEkle(odaId, metin, secenekMetinleri, dogruSira) {
+// sureSn: sorunun süresi (saniye). Süresiz soruda null.
+function soruEkle(odaId, metin, secenekMetinleri, dogruSira, sureSn) {
   // BEGIN ... COMMIT: ya hepsi kaydedilir ya hiçbiri (yarım soru kalmasın).
   db.exec("BEGIN");
   try {
@@ -133,7 +136,7 @@ function soruEkle(odaId, metin, secenekMetinleri, dogruSira) {
 
     // Doğru seçenek işaretlendiyse onun id'sini soruya yaz.
     const dogruSecenekId = dogruSira === null ? null : secenekler[dogruSira].id;
-    db.prepare("UPDATE sorular SET dogru_secenek_id = ? WHERE id = ?").run(dogruSecenekId, soruId);
+    db.prepare("UPDATE sorular SET dogru_secenek_id = ?, sure_sn = ? WHERE id = ?").run(dogruSecenekId, sureSn, soruId);
 
     db.exec("COMMIT");
     return { id: soruId, metin, secenekler, dogruSecenekId };

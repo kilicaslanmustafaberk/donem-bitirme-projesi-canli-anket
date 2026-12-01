@@ -151,6 +151,22 @@ button.ikincil { background: #fff; color: #2f6fed; border: 2px solid #2f6fed; }
 .oy-dugmeleri button.dogru  { background: #2e7d32; border-color: #2e7d32; color: #fff; opacity: 1; }
 .oy-dugmeleri button.yanlis { background: #c62828; border-color: #c62828; color: #fff; opacity: 1; }
 
+/* Geri sayım sayacı: büyük ve ortada */
+.sayac {
+  font-size: 40px;
+  font-weight: bold;
+  text-align: center;
+  color: #2f6fed;
+  margin: 4px 0 8px;
+}
+/* Son 5 saniye: kırmızı */
+.sayac.az-kaldi { color: #c62828; }
+
+/* Süre kutusu ve "Süresiz" işareti yan yana */
+.sure-satiri { display: flex; align-items: center; gap: 12px; }
+.sure-satiri input[type="number"] { width: 110px; }
+.sure-satiri input:disabled { background: #eee; color: #999; }
+
 /* Olumsuz sonuç mesajı (yanlış cevap) kırmızı */
 .basari.olumsuz { color: #c62828; }
 

@@ -115,8 +115,38 @@ function ogrenciIcinSoru(soru, tarayiciId) {
     verilenOy: oy ? oy.secenekId : null,              // oy vermediyse null
     kapandi: soru.kapandi,
     dogruSecenekId: soru.kapandi ? soru.dogruSecenekId : null,
-    kazanilanPuan: soru.kapandi && oy ? oy.puan : null
+    kazanilanPuan: soru.kapandi && oy ? oy.puan : null,
+    kalanMs: kalanSure(soru)                          // Geri sayım için kalan süre (süresizse null)
   };
+}
+
+// Sorunun bitmesine kaç milisaniye kaldığını hesaplar.
+// Süresiz ya da kapanmış soruda null döner.
+// Not: Tarayıcılara "bitiş saati" değil "kalan süre" gönderiyoruz,
+// çünkü öğrencinin telefonunun saati yanlış olabilir.
+function kalanSure(soru) {
+  if (soru.kapandi || soru.bitis === null) return null;
+  return Math.max(soru.bitis - Date.now(), 0);
+}
+
+// Aktif soruyu kapatır: oylama biter, doğru cevap ve puanlar herkese gösterilir.
+// Hem öğretmen "Cevabı Göster"e basınca hem de süre bitince (zamanlayıcı) çalışır.
+function soruyuKapat(kod) {
+  const oda = odalar[kod];
+  if (!oda || !oda.aktifSoru || oda.aktifSoru.kapandi) return; // Oda kapanmış ya da soru zaten kapalı
+
+  clearTimeout(oda.aktifSoru.zamanlayici);  // Öğretmen erken bitirdiyse zamanlayıcıyı iptal et
+  oda.aktifSoru.kapandi = true;             // Artık oy kabul edilmez
+  console.log("Soru kapandı:", kod, "-", oda.aktifSoru.metin);
+
+  // Her öğrenciye sorunun son halini gönder: doğru cevap, kendi puanı ve grafik.
+  for (const [ogrenciSoketId, kisi] of Object.entries(oda.katilimcilar)) {
+    soruyuOgrenciyeGonder(oda, ogrenciSoketId, kisi.tarayiciId);
+  }
+  // Puan tablosunu herkese göster (sadece yarışma sorusunda).
+  puanTablosunuGonder(kod, oda.aktifSoru.dogruSecenekId !== null);
+  // Öğretmenin ekranına da "soru kapandı" haberi ver (süre bittiğinde düğmesi güncellensin).
+  io.to(oda.ogretmenId).emit("soru-kapandi");
 }
 
 // Aktif soruyu tek bir öğrenciye, onun durumuna göre gönderir:
@@ -224,6 +254,11 @@ io.on("connection", (socket) => {
     const hamSecenekler = Array.isArray(bilgi.secenekler) ? bilgi.secenekler : [];
     // dogruSira: işaretlenen doğru seçeneğin formdaki sırası (anket sorusunda null).
     const dogruSira = Number.isInteger(bilgi.dogruSira) ? bilgi.dogruSira : null;
+    // sure: sorunun süresi (saniye). null = süresiz.
+    const sure = bilgi.sure === null ? null : Number(bilgi.sure);
+    if (sure !== null && (!Number.isInteger(sure) || sure < 5 || sure > 300)) {
+      return cevap({ hata: "Süre 5 ile 300 saniye arasında bir tam sayı olmalı." });
+    }
 
     // Doğru işaretlenen seçenek boş bırakılmış olmasın.
     if (dogruSira !== null && String(hamSecenekler[dogruSira] || "").trim() === "") {
@@ -247,10 +282,23 @@ io.on("connection", (socket) => {
     if (secenekler.length > 6) return cevap({ hata: "En fazla 6 seçenek olabilir." });
     if (secenekler.some((s) => s.length > 100)) return cevap({ hata: "Bir seçenek en fazla 100 karakter olabilir." });
 
+    // Önceki soru hâlâ açıksa onun zamanlayıcısını iptal et (eski soru kendiliğinden kapanmasın).
+    if (oda.aktifSoru) clearTimeout(oda.aktifSoru.zamanlayici);
+
     // Veri tabanına kaydet ve odanın aktif sorusu yap.
-    oda.aktifSoru = vt.soruEkle(oda.id, metin, secenekler, yeniDogruSira);
+    oda.aktifSoru = vt.soruEkle(oda.id, metin, secenekler, yeniDogruSira, sure);
     oda.aktifSoru.kapandi = false;
-    console.log("Soru gönderildi:", kod, "-", metin, yeniDogruSira === null ? "(anket)" : "(yarışma)");
+
+    // Süreli soruysa: bitiş anını not et ve süre bitince soruyu otomatik kapatacak zamanlayıcıyı kur.
+    // Date.now() = şu anki zaman (milisaniye). setTimeout = "şu kadar milisaniye sonra şunu yap".
+    if (sure !== null) {
+      oda.aktifSoru.bitis = Date.now() + sure * 1000;
+      oda.aktifSoru.zamanlayici = setTimeout(() => soruyuKapat(kod), sure * 1000);
+    } else {
+      oda.aktifSoru.bitis = null;
+    }
+    console.log("Soru gönderildi:", kod, "-", metin, yeniDogruSira === null ? "(anket)" : "(yarışma)",
+      sure === null ? "süresiz" : sure + " sn");
 
     // Odadaki her öğrenciye soruyu gönder (doğru cevap bilgisi gitmez).
     // (Herkesin kendi tarayıcı kimliği farklı olduğu için tek tek gönderiyoruz.)
@@ -258,12 +306,18 @@ io.on("connection", (socket) => {
       soruyuOgrenciyeGonder(oda, ogrenciSoketId, kisi.tarayiciId);
     }
 
-    // Öğretmene doğru seçeneğin id'sini de söyle (kendi ekranında göstermek için).
-    cevap({ basarili: true, dogruSecenekId: oda.aktifSoru.dogruSecenekId, secenekler: oda.aktifSoru.secenekler });
+    // Öğretmene doğru seçeneğin id'sini ve kalan süreyi de söyle (kendi ekranında göstermek için).
+    cevap({
+      basarili: true,
+      dogruSecenekId: oda.aktifSoru.dogruSecenekId,
+      secenekler: oda.aktifSoru.secenekler,
+      kalanMs: kalanSure(oda.aktifSoru)
+    });
     sonuclariGonder(kod);           // Öğretmen ekranında sayılar 0'dan başlasın
   });
 
   // ---------- ÖĞRETMEN: CEVABI GÖSTER / OYLAMAYI BİTİR ----------
+  // (Süreli sorularda süre bitince aynı işi zamanlayıcı yapar. Öğretmen erken de bitirebilir.)
   socket.on("cevabi-goster", (cevap) => {
     const kod = socket.data.odaKodu;
     const oda = odalar[kod];
@@ -273,16 +327,7 @@ io.on("connection", (socket) => {
     if (!oda.aktifSoru) return cevap({ hata: "Aktif bir soru yok." });
     if (oda.aktifSoru.kapandi) return cevap({ hata: "Bu soru zaten kapandı." });
 
-    oda.aktifSoru.kapandi = true;   // Artık oy kabul edilmez
-    console.log("Soru kapandı:", kod, "-", oda.aktifSoru.metin);
-
-    // Her öğrenciye sorunun son halini gönder: doğru cevap, kendi puanı ve grafik.
-    for (const [ogrenciSoketId, kisi] of Object.entries(oda.katilimcilar)) {
-      soruyuOgrenciyeGonder(oda, ogrenciSoketId, kisi.tarayiciId);
-    }
-    // Puan tablosunu herkese göster (sadece yarışma sorusunda).
-    puanTablosunuGonder(kod, oda.aktifSoru.dogruSecenekId !== null);
-
+    soruyuKapat(kod);
     cevap({ basarili: true });
   });
 
@@ -296,6 +341,8 @@ io.on("connection", (socket) => {
     const soru = oda.aktifSoru;
     if (!soru || soru.id !== bilgi.soruId) return cevap({ hata: "Bu soru artık aktif değil." });
     if (soru.kapandi) return cevap({ hata: "Oylama bitti." });
+    // Süre dolduysa (zamanlayıcı henüz çalışmamış olsa bile) oyu kabul etme.
+    if (soru.bitis !== null && Date.now() > soru.bitis) return cevap({ hata: "Süre doldu." });
     if (!soru.secenekler.some((s) => s.id === bilgi.secenekId)) return cevap({ hata: "Geçersiz seçenek." });
 
     // Veri tabanına yazmayı dene (puan da burada hesaplanır).
@@ -357,6 +404,7 @@ io.on("connection", (socket) => {
     if (socket.data.rol === "ogretmen") {
       // Öğretmen çıkarsa oda kapanır, öğrencilere haber verilir.
       io.to(kod).emit("oda-kapandi");
+      if (oda.aktifSoru) clearTimeout(oda.aktifSoru.zamanlayici); // Bekleyen zamanlayıcı kalmasın
       vt.odaKapat(oda.id);          // Kapanış zamanını kaydet (IP silme süresi buradan başlar)
       delete odalar[kod];
       console.log("Oda kapandı:", kod);

@@ -53,6 +53,8 @@
     <!-- 3. bölüm: Soru ve oy düğmeleri (başta gizli) -->
     <div id="soruBolumu" class="gizli">
       <p id="soruTuru" class="bilgi kucuk"></p>
+      <!-- Geri sayım (süresiz soruda gizli) -->
+      <div id="sayac" class="sayac gizli"></div>
       <h2 id="soruMetni"></h2>
       <div id="oyDugmeleri" class="oy-dugmeleri"></div>
       <p id="oyMesaji" class="basari"></p>
@@ -84,6 +86,8 @@
   <!-- Chart.js kütüphanesi (kendi sunucumuzdan) ve bizim ortak grafik kodumuz -->
   <script src="/kutuphane/chart.umd.min.js"></script>
   <script src="grafik.js"></script>
+  <!-- Bizim ortak geri sayım kodumuz -->
+  <script src="sayac.js"></script>
   <script>
     // Sunucuya bağlan.
     const socket = io();
@@ -152,6 +156,7 @@
     const puanBolumu = document.getElementById("puanBolumu");
     const puanListesi = document.getElementById("puanListesi");
     const benimSiram = document.getElementById("benimSiram");
+    const sayac = document.getElementById("sayac");
 
     // Boş grafiği bir kere oluşturuyoruz, oy verince verileriyle dolduracağız.
     const grafik = grafikOlustur(document.getElementById("grafikAlani"));
@@ -163,6 +168,7 @@
     // Odadan çıkıldığı için hatırlanan oda bilgisi de silinir.
     function formaDon(mesaj) {
       oturumuSil();
+      sayaciDurdur(sayac);
       baglaniyor.classList.add("gizli");
       bekleme.classList.add("gizli");
       soruBolumu.classList.add("gizli");
@@ -272,6 +278,18 @@
         dugmeleriKilitle(kapanisMesaji(soru));
       } else if (soru.verilenOy !== null) {
         dugmeleriKilitle("Bu soruya zaten oy verdin ✔");
+      }
+
+      // Geri sayım: soru açıksa başlat, kapandıysa durdur.
+      if (soru.kapandi) {
+        sayaciDurdur(sayac);
+      } else {
+        sayaciBaslat(sayac, soru.kalanMs, () => {
+          // Süre bitti ve hâlâ oy vermediysem düğmeleri kapat.
+          // (Sunucu da süre dolduktan sonra gelen oyu kabul etmez. Az sonra cevap gösterilecek.)
+          const oyVerdim = oyDugmeleri.querySelector(".secildi") !== null;
+          if (!oyVerdim) dugmeleriKilitle("Süre doldu ⏱");
+        });
       }
     });
 
