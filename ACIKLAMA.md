@@ -235,3 +235,19 @@ Yeni kütüphane kurulmadı.
 - `prefers-reduced-motion`: Telefonda "hareketi azalt" açıksa bütün animasyonlar kapanır.
 
 **Mobil uyum:** Öğretmen sayfasındaki iki sütun `grid-template-columns: 360px minmax(0, 1fr)` ile yapıldı. `minmax(0, 1fr)` ve `min-width: 0` olmadan grafik sütunu daraltmıyordu ve telefonda sayfa yana taşıyordu (test sırasında bulundu ve düzeltildi).
+
+## Parça 8 - Test ve hata düzeltme
+
+Yeni paket kurulmadı. 48 durum denendi, sonuçlar `TEST-SONUCLARI.md` dosyasında tablo halinde (durum, beklenen, gerçekleşen, sonuç).
+
+**Nasıl test edildi:**
+- Gerçek öğretmen ve öğrenci sayfalarında gerçek tıklamalarla ("Çıkar", "Odadan çık", tema düğmesi...).
+- Kalabalık sınıf (25 öğrenci) ve hile denemeleri için tarayıcının konsolunda `io({ forceNew: true })` ile ayrı Socket.IO bağlantıları açıldı. Her bağlantı ayrı bir öğrenci gibi davrandı.
+- KVKK'daki 14 günlük IP silme kuralı, veri tabanının **kopyası** üzerinde tarihler geriye alınarak denendi (gerçek veriye dokunulmadı).
+
+**Bulunan ve düzeltilen hatalar (server.js):**
+1. **Sunucu çöküyordu:** F12 konsolundan `socket.emit("odaya-katil", null)` gönderilince `bilgi.kod` satırı hata veriyor ve bütün sunucu kapanıyordu. Çözüm: `guvenliNesne(veri)` (nesne değilse `{}` kullan) ve `guvenliCevap(cevap)` (fonksiyon değilse boş fonksiyon kullan). Bu ikisi her olayın ilk satırında çağrılıyor.
+2. **Öğretmenin odası sahipsiz kalabiliyordu:** Öğretmen bağlantısı "odadan-cik" ya da "odaya-katil" gönderirse oda öğretmensiz kalıyor, hiç kapanmıyordu. Çözüm: rol kontrolleri (`socket.data.rol`). Öğrenciyi odadan çıkarma işi `ogrenciyiOdadanCikar(socket)` fonksiyonunda toplandı. Başka odaya geçen öğrenci de önce eski odasından çıkarılıyor.
+3. **Türkçe büyük/küçük harf:** "İSMAİL".toLowerCase() → "i̇smai̇l" (noktalı i) olduğu için "ismail" ile eşleşmiyordu. Çözüm: `kucukHarf()` → `toLocaleLowerCase("tr")`.
+
+**Öğrenilen ders:** Sayfadaki kontroller (maxlength, disabled düğme, onay kutusu) sadece kolaylık içindir. Asıl kontrol sunucuda olmalı, çünkü tarayıcıdaki her şey değiştirilebilir.

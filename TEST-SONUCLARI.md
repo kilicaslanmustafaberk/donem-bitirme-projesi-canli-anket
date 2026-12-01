@@ -1,0 +1,104 @@
+# Test Sonuçları (Parça 8)
+
+Testler 2 Aralık 2026'da yapıldı. Uygulama bilgisayarda çalıştırıldı (`npm start`), tarayıcıda gerçek öğretmen ve öğrenci sayfaları açıldı. Kalabalık sınıf ve hile denemeleri için sayfa içinden ayrı Socket.IO bağlantıları ("sahte öğrenciler") açıldı. Telefon testi Parça 7'de gerçek bir telefonla yapıldı.
+
+Bu tablo teknik rapordaki "Test" bölümünde kullanılacak.
+
+## 1. Oda açma ve katılım
+
+| No | Durum | Beklenen | Gerçekleşen | Sonuç |
+|---|---|---|---|---|
+| 1 | Öğretmen "Oda aç"a basar | 4 haneli kod ve QR kod çıkar | Kod 4 kutuda, QR altında çıktı | Geçti |
+| 2 | Yanlış oda koduyla katılma | "Böyle bir oda yok" uyarısı | Uyarı çıktı | Geçti |
+| 3 | Ad boş ya da sadece boşluk | "Lütfen adını yaz." | Uyarı çıktı | Geçti |
+| 4 | 21 karakterlik ad (sayfa sınırı atlatılarak) | Sunucu reddeder | "Ad en fazla 20 karakter olabilir." | Geçti |
+| 5 | Odada olan adla katılma ("ayşe" / "Ayşe") | "Bu ad odada zaten var." | Uyarı çıktı | Geçti |
+| 6 | Türkçe büyük harfli ad ("İSMAİL" varken "ismail") | Aynı ad sayılır, reddedilir | **İlk denemede ikisi de girdi (hata).** Düzeltmeden sonra reddedildi | Düzeltildi |
+| 7 | KVKK kutusu işaretlenmeden katılma | Sayfa ve sunucu reddeder | İkisi de reddetti | Geçti |
+| 8 | QR'dan gelince (`?kod=4881`) | Kod kutusu dolu gelir | Dolu geldi (gerçek telefonla da denendi) | Geçti |
+| 9 | Oy verdikten sonra sayfayı yenileme | Form çıkmadan odaya ve soruya dönülür | Döndü, "zaten oy verdin" görünümü geldi | Geçti |
+| 10 | "Odadan çık" | Form açılır, öğretmen listesinden silinir, yenileyince geri dönmez | Hepsi oldu | Geçti |
+| 11 | Öğretmen sayfayı kapatır | Öğrencilere "Oda kapandı", oda koduyla tekrar girilemez | İkisi de oldu | Geçti |
+
+## 2. Öğretmenin "Çıkar" düğmesi
+
+| No | Durum | Beklenen | Gerçekleşen | Sonuç |
+|---|---|---|---|---|
+| 12 | "Çıkar"a basıp onay penceresinde vazgeçme | Kimse çıkarılmaz | Onay penceresi "Mehmet odadan çıkarılsın mı?" dedi, liste değişmedi | Geçti |
+| 13 | "Çıkar"a basıp onaylama | Sadece o öğrenci çıkar, sayı azalır | Ayşe çıktı (3 → 2 kişi), diğerlerine haber gitmedi | Geçti |
+| 14 | Çıkarılan öğrencinin ekranı | Form açılır, "Öğretmen seni odadan çıkardı.", ad ve kod dolu | Öyle oldu, oturum kaydı silindi | Geçti |
+| 15 | Çıkarılan öğrenci F12 ile oy göndermeye çalışır | Reddedilir | "Odada değilsin." | Geçti |
+| 16 | Çıkarıldıktan sonra yeni soru gönderilir | Çıkarılan öğrenciye hiçbir şey gitmez | Hiçbir olay almadı | Geçti |
+| 17 | Çıkarılan öğrenci sayfayı yeniler | Odaya kendiliğinden dönmez | Form açıldı | Geçti |
+| 18 | Çıkarılan öğrenci kodu elle yazıp tekrar katılır | Katılabilir (Parça 3 kararı) | Katıldı, aktif soruyu gördü | Geçti |
+| 19 | Bir öğrenci F12 ile başka öğrenciyi çıkarmaya çalışır | Sunucu yok sayar | Kimse çıkarılmadı | Geçti |
+
+## 3. Soru, oy, grafik
+
+| No | Durum | Beklenen | Gerçekleşen | Sonuç |
+|---|---|---|---|---|
+| 20 | Boş soru / tek seçenek / 7 seçenek / 201 karakter soru / 101 karakter seçenek | Hepsi reddedilir | Her biri kendi uyarısıyla reddedildi | Geçti |
+| 21 | Doğru işaretli seçenek boş ya da sıra dışı (99, -1) | Reddedilir | "Doğru olarak işaretlenen seçenek boş olamaz." | Geçti |
+| 22 | Öğrenci F12 ile soru göndermeye / cevabı göstermeye çalışır | Reddedilir | "Önce oda açmalısın." | Geçti |
+| 23 | Aynı öğrenci ikinci kez oy verir (F12 ile de) | Reddedilir | "Bu soruya zaten oy verdin." | Geçti |
+| 24 | Oy vermeyen öğrenci sonuç alır mı? | Almaz | 0 sonuç paketi | Geçti |
+| 25 | Oy verince grafik | Herkesin ekranında sayfa yenilenmeden değişir | 4 ekranda aynı anda değişti | Geçti |
+| 26 | 25 kişilik sınıfta 23 doğru oy | Grafik 23 gösterir | "B şıkkı (23)" | Geçti |
+
+## 4. Puan tablosu
+
+| No | Durum | Beklenen | Gerçekleşen | Sonuç |
+|---|---|---|---|---|
+| 27 | Öğrenciye giden soruda doğru cevap var mı? | Yok (cevap gösterilene kadar) | `dogruSecenekId: null` | Geçti |
+| 28 | Doğru cevap sırasına göre puan | 100, 95, 90 ... | 1. doğru 100, 2. doğru 95, 3. doğru 90 | Geçti |
+| 29 | 20. doğrudan sonrakiler | En az 5 puan | 20., 21., 22., 23. doğru: hepsi 5 puan | Geçti |
+| 30 | Eşit puanlılar | Aynı sırayı alır | 5 puanlı 4 kişi hep birlikte 20. | Geçti |
+| 31 | Yanlış cevap / oy vermeme | 0 puan | 0 puan, ikisi de 24. sırada | Geçti |
+| 32 | Cevap gösterilmeden öğrenciye tablo gider mi? | Gitmez | 0 tablo paketi | Geçti |
+| 33 | 10 kişiden sonra gelen öğrenci | İlk 10 + "Senin sıran: 24. (0 puan)" | Öyle göründü | Geçti |
+| 34 | Tabloda başkalarının tarayıcı kimliği sızar mı? | Sızmaz | Pakette kimlik yok | Geçti |
+| 35 | Öğretmen ekranında doğru cevap (projeksiyon) | Varsayılan gizli, "Doğru cevabı gör" ile açılır | Öyle | Geçti |
+
+## 5. Süre
+
+| No | Durum | Beklenen | Gerçekleşen | Sonuç |
+|---|---|---|---|---|
+| 36 | 5 sn'lik yarışma sorusu | Süre bitince otomatik kapanır, cevap ve puanlar gösterilir | Kapandı, öğretmene "soru-kapandi" gitti | Geçti |
+| 37 | Süre dolduktan sonra oy | Reddedilir | "Oylama bitti." | Geçti |
+| 38 | Geçersiz süre (2, 301, "abc", 10.5) | Reddedilir | "Süre 5 ile 300 saniye arasında bir tam sayı olmalı." | Geçti |
+| 39 | Soru sürerken sayfayı yenileme | Sayaç kaldığı yerden devam eder | 20 → 15'ten devam etti (Parça 6) | Geçti |
+
+## 6. Güvenlik ve dayanıklılık
+
+| No | Durum | Beklenen | Gerçekleşen | Sonuç |
+|---|---|---|---|---|
+| 40 | F12 ile bozuk mesaj: `socket.emit("odaya-katil", null)` | Sunucu çökmez | **İlk denemede SUNUCU ÇÖKTÜ (hata).** Düzeltmeden sonra 7 olaya 252 bozuk mesaj gönderildi, sunucu ayakta kaldı | Düzeltildi |
+| 41 | Öğretmen bağlantısı F12 ile "odadan-cik", "odaya-katil" ya da ikinci "oda-ac" gönderir | Öğretmenin odası bozulmaz | **İlk denemede oda sahipsiz kaldı (hata).** Düzeltmeden sonra üçü de reddedildi, öğretmen soru göndermeye devam edebildi | Düzeltildi |
+| 42 | Öğrenci bir odadayken başka odaya katılır | Eski odada "hayalet" kayıt kalmaz | Eski odanın listesi boşaldı | Geçti |
+| 43 | Ada HTML kodu yazma (`<img src=x>`, `<b>Kalın</b>`) | Kod çalışmaz, düz yazı görünür | Düz yazı göründü, sayfada etiket oluşmadı | Geçti |
+| 44 | KVKK: 14 gün önce kapanan odanın IP'leri | Silinir; 13 gün önceki silinmez | Veri tabanı kopyasında: 15 günlük 4 IP silindi, 13 günlük 2 IP kaldı | Geçti |
+| 45 | IP ekranda görünür mü? | Görünmez | Hiçbir pakette ve ekranda yok | Geçti |
+
+## 7. Görünüm
+
+| No | Durum | Beklenen | Gerçekleşen | Sonuç |
+|---|---|---|---|---|
+| 46 | Telefon genişliği (375 px), öğrenci ve öğretmen sayfaları | Yana taşma yok | **Parça 7.5'te öğretmen sayfası taştı (hata).** Düzeltmeden sonra taşma yok | Düzeltildi |
+| 47 | Tema düğmesi | Koyu temaya geçer, yenileyince kalır | Öyle | Geçti |
+| 48 | Gerçek telefonla QR okutup katılma ve oy verme | Çalışır | Çalıştı (IP 172.20.10.1 kaydedildi) | Geçti |
+
+## Bulunan ve düzeltilen hatalar
+
+| Hata | Sebep | Düzeltme |
+|---|---|---|
+| Tek bir bozuk mesaj sunucuyu çökertiyordu (no. 40) | Sunucu gelen verinin nesne olduğunu ve cevap fonksiyonunun gönderildiğini kontrol etmiyordu | `guvenliNesne()` ve `guvenliCevap()` fonksiyonları her olayın başına eklendi |
+| Öğretmen bağlantısı kendi odasını sahipsiz bırakabiliyordu (no. 41) | Olaylar bağlantının rolünü (öğretmen/öğrenci) kontrol etmiyordu | Rol kontrolleri eklendi; öğrenciyi odadan çıkarma işi tek fonksiyonda toplandı (`ogrenciyiOdadanCikar`) |
+| "İSMAİL" ve "ismail" farklı kişi sayılıyordu (no. 6) | `toLowerCase()` Türkçe "İ" harfini "i" yapmıyor | `toLocaleLowerCase("tr")` kullanan `kucukHarf()` fonksiyonu |
+| Telefonda öğretmen sayfası yana taşıyordu (no. 46, Parça 7.5'te) | CSS Grid sütunu grafikten daha dar olamıyordu | `minmax(0, 1fr)` ve `min-width: 0` |
+
+## Bilinen sınırlar (hata değil, bilerek böyle)
+
+- Aynı tarayıcının sekmeleri aynı öğrenci sayılır. Farklı tarayıcı ya da gizli pencere farklı öğrenci sayılır.
+- Çıkarılan öğrenci tekrar katılabilir (Parça 3 kararı).
+- Odalar sunucunun hafızasında tutulur. Sunucu yeniden başlarsa ya da öğretmen sayfayı yenilerse oda kapanır.
+- Telefonlar bilgisayarla aynı Wi-Fi'da olmalı. Bazı okul ağları cihazların birbirini görmesini engelleyebilir.

@@ -173,6 +173,21 @@ function soruyuKapat(kod) {
   io.to(oda.ogretmenId).emit("soru-kapandi");
 }
 
+// Öğrenciyi bulunduğu odadan çıkarır: listeden siler, Socket.IO odasından ayırır,
+// öğretmenin listesini günceller. Verdiği oylar silinmez.
+// "Odadan Çık" düğmesi ve başka odaya katılma bu fonksiyonu kullanır.
+function ogrenciyiOdadanCikar(socket) {
+  const kod = socket.data.odaKodu;
+  const oda = odalar[kod];
+  if (oda && oda.katilimcilar[socket.id]) {
+    console.log(oda.katilimcilar[socket.id].isim, "odadan çıktı:", kod);
+    delete oda.katilimcilar[socket.id];
+    listeyiGonder(kod);
+  }
+  if (kod) socket.leave(kod);
+  socket.data.odaKodu = null;
+}
+
 // Aktif soruyu tek bir öğrenciye, onun durumuna göre gönderir:
 // soru + (oy verdiyse ya da soru kapandıysa) grafik + (soru kapandıysa) puan tablosu.
 function soruyuOgrenciyeGonder(oda, ogrenciSoketId, tarayiciId) {
@@ -184,6 +199,26 @@ function soruyuOgrenciyeGonder(oda, ogrenciSoketId, tarayiciId) {
   }
 }
 
+// ---------- GELEN VERİYİ GÜVENLİ HALE GETİRME ----------
+// Tarayıcıdan gelen her şey değiştirilebilir (F12 konsolu). Biri bozuk veri gönderirse
+// (örneğin nesne yerine null) sunucu çökmesin diye her olayın başında bu iki fonksiyonu kullanıyoruz.
+
+// Gelen veri bir nesne değilse boş nesne {} kullan.
+function guvenliNesne(veri) {
+  return veri !== null && typeof veri === "object" ? veri : {};
+}
+
+// Cevap fonksiyonu gönderilmediyse hiçbir şey yapmayan boş bir fonksiyon kullan.
+function guvenliCevap(cevap) {
+  return typeof cevap === "function" ? cevap : () => {};
+}
+
+// İsimleri karşılaştırmak için Türkçe kurallarıyla küçük harfe çevirir ("İSMAİL" → "ismail").
+// (Normal toLowerCase() Türkçe "İ" harfini doğru çevirmez.)
+function kucukHarf(metin) {
+  return metin.toLocaleLowerCase("tr");
+}
+
 // 5) Bir tarayıcı Socket.IO ile bağlandığında bu fonksiyon çalışır.
 //    "socket" = o tarayıcıyla kurulan bağlantı.
 io.on("connection", (socket) => {
@@ -193,6 +228,10 @@ io.on("connection", (socket) => {
   // "cevap" bir geri dönüş fonksiyonudur: sonucu, isteği gönderen tarayıcıya iletir.
   // "async": içinde "await" ile bir işin bitmesini bekleyebileceğimiz fonksiyon.
   socket.on("oda-ac", async (cevap) => {
+    cevap = guvenliCevap(cevap);
+    // Bu bağlantı zaten bir odadaysa (öğretmen ya da öğrenci) ikinci oda açılmasın.
+    // Yoksa eski oda sahipsiz kalır ve hiç kapanmaz.
+    if (socket.data.odaKodu && odalar[socket.data.odaKodu]) return cevap({ hata: "Zaten bir odadasın." });
     const kod = yeniKodUret();
     const id = vt.odaOlustur(kod);    // Veri tabanına kaydet
     odalar[kod] = { id, ogretmenId: socket.id, katilimcilar: {}, aktifSoru: null };
@@ -215,6 +254,12 @@ io.on("connection", (socket) => {
 
   // ---------- ÖĞRENCİ: ODAYA KATIL ----------
   socket.on("odaya-katil", (bilgi, cevap) => {
+    bilgi = guvenliNesne(bilgi);
+    cevap = guvenliCevap(cevap);
+    // Öğretmen bağlantısı öğrenci olarak katılamaz (kendi odası sahipsiz kalırdı).
+    if (socket.data.rol === "ogretmen") return cevap({ hata: "Öğretmen bağlantısıyla öğrenci olarak katılamazsın." });
+    // Öğrenci zaten başka bir odadaysa önce oradan çıkar (eski odada hayalet kayıt kalmasın).
+    ogrenciyiOdadanCikar(socket);
     // Gelen veriyi temizle: baştaki/sondaki boşlukları sil.
     const kod = String(bilgi.kod || "").trim();
     const isim = String(bilgi.isim || "").trim();
@@ -246,8 +291,8 @@ io.on("connection", (socket) => {
     }
 
     // Aynı odada aynı isim varsa izin verme (öğretmen listede kimin kim olduğunu karıştırmasın).
-    const isimler = Object.values(oda.katilimcilar).map((k) => k.isim.toLowerCase());
-    if (isimler.includes(isim.toLowerCase())) {
+    const isimler = Object.values(oda.katilimcilar).map((k) => kucukHarf(k.isim));
+    if (isimler.includes(kucukHarf(isim))) {
       return cevap({ hata: "Bu ad odada zaten var. Başka bir ad dene." });
     }
 
@@ -278,6 +323,8 @@ io.on("connection", (socket) => {
 
   // ---------- ÖĞRETMEN: SORU GÖNDER ----------
   socket.on("soru-gonder", (bilgi, cevap) => {
+    bilgi = guvenliNesne(bilgi);
+    cevap = guvenliCevap(cevap);
     const kod = socket.data.odaKodu;
     const oda = odalar[kod];
 
@@ -355,6 +402,7 @@ io.on("connection", (socket) => {
   // ---------- ÖĞRETMEN: CEVABI GÖSTER / OYLAMAYI BİTİR ----------
   // (Süreli sorularda süre bitince aynı işi zamanlayıcı yapar. Öğretmen erken de bitirebilir.)
   socket.on("cevabi-goster", (cevap) => {
+    cevap = guvenliCevap(cevap);
     const kod = socket.data.odaKodu;
     const oda = odalar[kod];
 
@@ -369,6 +417,8 @@ io.on("connection", (socket) => {
 
   // ---------- ÖĞRENCİ: OY VER ----------
   socket.on("oy-ver", (bilgi, cevap) => {
+    bilgi = guvenliNesne(bilgi);
+    cevap = guvenliCevap(cevap);
     const kod = socket.data.odaKodu;
     const oda = odalar[kod];
 
@@ -395,21 +445,16 @@ io.on("connection", (socket) => {
 
   // ---------- ÖĞRENCİ: ODADAN ÇIK ----------
   socket.on("odadan-cik", (cevap) => {
-    const kod = socket.data.odaKodu;
-    const oda = odalar[kod];
-
-    if (oda && oda.katilimcilar[socket.id]) {
-      console.log(oda.katilimcilar[socket.id].isim, "odadan çıktı:", kod);
-      delete oda.katilimcilar[socket.id];     // Listeden sil (verdiği oylar silinmez)
-      listeyiGonder(kod);                     // Öğretmenin listesini güncelle
-    }
-    socket.leave(kod);
-    socket.data.odaKodu = null;
+    cevap = guvenliCevap(cevap);
+    // Sadece öğrenciler çıkabilir (öğretmen çıkarsa oda sahipsiz kalırdı; öğretmen sayfayı kapatınca oda kapanır).
+    if (socket.data.rol !== "ogrenci") return cevap({ hata: "Sadece öğrenciler odadan çıkabilir." });
+    ogrenciyiOdadanCikar(socket);
     cevap({ basarili: true });
   });
 
   // ---------- ÖĞRETMEN: ÖĞRENCİYİ AT ----------
   socket.on("ogrenci-at", (ogrenciId) => {
+    if (typeof ogrenciId !== "string") return;  // Bozuk veri: yok say
     const kod = socket.data.odaKodu;
     const oda = odalar[kod];
 
