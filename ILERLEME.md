@@ -19,7 +19,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 ## Alınan kararlar
 - Parça 1: Sunucu için Express + Socket.IO kullanılacak.
 - 1 Aralık: Uygulama tamamen mobil uyumlu olacak. Bütün sayfalar telefonda rahat kullanılabilmeli (dar ekran, büyük düğmeler, yatay kaydırma yok).
-- 1 Aralık: Kötüye kullanımı (argo, siyaset gibi derse uygun olmayan içerik) engellemek için katılımcıların IP adresi veri tabanında saklanacak, ekranda gösterilmeyecek. MAC adresi tarayıcıdan alınamadığı için toplanmayacak. Katılmadan önce KVKK aydınlatma metni ve onay ekranı gösterilecek. Hangi parçada yapılacağı henüz belirlenmedi.
+- 1 Aralık: Kötüye kullanımı (argo, siyaset gibi derse uygun olmayan içerik) engellemek için katılımcıların IP adresi veri tabanında saklanacak, ekranda gösterilmeyecek. MAC adresi tarayıcıdan alınamadığı için toplanmayacak. Katılmadan önce KVKK aydınlatma metni ve onay ekranı gösterilecek. Parça 3'te (veri tabanıyla birlikte) yapılacak.
 
 ## Sıradaki parça
 Parça 2 - Oda açma ve oda koduyla katılım: öğretmen oda açınca 4 haneli kod çıkacak, öğrenci kodla katılacak, yanlış kodda uyarı verilecek, katılanlar öğretmen ekranında listelenecek.
