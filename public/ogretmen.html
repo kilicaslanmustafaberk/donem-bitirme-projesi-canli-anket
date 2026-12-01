@@ -6,21 +6,43 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Canlı Anket - Öğretmen</title>
   <link rel="stylesheet" href="stil.css">
+  <!-- Tema dosyası sayfa çizilmeden önce yüklensin (açılışta yanlış tema görünmesin) -->
+  <script src="tema.js"></script>
 </head>
 <body>
-  <div class="kutu">
-    <h1>Öğretmen Ekranı</h1>
+  <!-- Üst şerit: logo ve tema düğmesi -->
+  <header class="ust-serit">
+    <div class="logo"><span class="logo-yuvarlak" aria-hidden="true"></span>Canlı Anket <small>öğretmen</small></div>
+    <button id="temaDugmesi" class="tema-dugmesi" type="button" aria-label="Karanlık temaya geç">
+      <!-- Ay simgesi (aydınlık temada görünür) -->
+      <svg class="ikon-ay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+      </svg>
+      <!-- Güneş simgesi (karanlık temada görünür) -->
+      <svg class="ikon-gunes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+      </svg>
+    </button>
+  </header>
 
+  <main class="sayfa genis">
     <!-- 1. bölüm: Oda açılmadan önce -->
-    <div id="baslangic">
-      <p class="bilgi">Bir oda aç, öğrencilere çıkan kodu söyle.</p>
-      <button id="odaAcDugmesi">Oda Aç</button>
+    <div id="baslangic" class="kart dar">
+      <h1>Yeni oda</h1>
+      <p class="bilgi">Oda açınca 4 haneli bir kod ve QR kod çıkar. Öğrenciler telefonlarıyla bu kodla katılır.</p>
+      <button id="odaAcDugmesi">Oda aç</button>
     </div>
 
-    <!-- 2. bölüm: Oda açıldıktan sonra (başta gizli) -->
-    <div id="odaBolumu" class="gizli">
-      <p class="bilgi">Oda kodu:</p>
-      <div id="odaKodu" class="oda-kodu"></div>
+    <!-- 2. bölüm: Oda açıldıktan sonra (başta gizli). Geniş ekranda iki sütun. -->
+    <div id="odaBolumu" class="sutunlar gizli">
+
+    <!-- SOL SÜTUN: kod, QR, katılanlar -->
+    <div class="sol-sutun">
+    <div class="kart">
+      <p class="bilgi orta">Oda kodu</p>
+      <!-- Rakamlar JavaScript ile 4 ayrı kutu olarak yazılır -->
+      <div id="odaKodu" class="oda-kodu" aria-live="polite"></div>
 
       <!-- QR kod: telefonla okutunca katılım sayfası oda koduyla açılır.
            Dokununca tam ekran büyür (projeksiyonda göstermek için), tekrar dokununca küçülür. -->
@@ -28,18 +50,49 @@
         <img id="qrResmi" alt="Odaya katılım QR kodu">
         <div id="qrBuyukKod" class="oda-kodu qr-buyuk-kod"></div>
       </div>
-      <p class="bilgi kucuk orta">QR'ı büyütmek için üzerine dokun.<br>
-        Okutamayan öğrenci şu adrese girsin: <b id="katilimAdresi"></b></p>
+      <p class="bilgi kucuk orta">Büyütmek için QR'a dokun.<br>
+        QR okutamayan öğrenci şu adrese girip kodu yazsın:<br><b id="katilimAdresi" class="qr-adres"></b></p>
+    </div>
+
+    <!-- Katılımcı listesi -->
+    <div class="kart">
+      <h2>Katılanlar (<span id="sayi">0</span>)</h2>
+      <ul id="liste" class="liste"></ul>
+      <p id="bosMesaj" class="bilgi">Henüz kimse katılmadı. Kodu ya da QR'ı sınıfa göster.</p>
+    </div>
+    </div>
+
+    <!-- SAĞ SÜTUN: soru formu, sonuçlar, puan tablosu -->
+    <div class="sag-sutun">
+      <!-- Aktif sorunun canlı sonuç grafiği (başta gizli). Projeksiyonda en çok bu bakılır, en üstte. -->
+      <div id="sonucBolumu" class="kart gizli">
+        <!-- Geri sayım: büyük sayı + kısalan çubuk (süresiz soruda gizli) -->
+        <div id="sayac" class="sayac gizli" role="timer" aria-label="Kalan süre">
+          <span class="sayac-sayi"></span>
+          <span class="sayac-cubuk"><span></span></span>
+        </div>
+        <h2 id="aktifSoru" class="soru-metni"></h2>
+        <!-- Sadece öğretmen görür: yarışma sorusunun doğru cevabı. Projeksiyonda görünmesin diye başta gizli. -->
+        <div class="gizli-cevap">
+          <button id="dogruyuGorDugmesi" type="button">Doğru cevabı gör</button>
+          <span id="dogruCevapYazisi" class="gizli"></span>
+        </div>
+        <!-- Chart.js grafiği bu canvas'ın içine çizer -->
+        <div class="grafik-kutusu"><canvas id="grafikAlani"></canvas></div>
+        <p id="oySayisi" class="bilgi"></p>
+        <!-- Oylamayı kapatır; yarışma sorusunda doğru cevabı ve puanları öğrencilere gösterir -->
+        <button id="cevapGosterDugmesi">Cevabı göster</button>
+      </div>
 
       <!-- Soru gönderme formu -->
-      <hr class="ayrac">
+      <div class="kart">
       <form id="soruFormu">
-        <h2>Soru Gönder</h2>
+        <h2>Yeni soru</h2>
         <label for="soruMetni">Soru</label>
         <textarea id="soruMetni" maxlength="200" placeholder="Örn: Türkiye'nin başkenti neresidir?"></textarea>
 
         <label>Seçenekler</label>
-        <p class="bilgi kucuk">Yarışma sorusu için doğru seçeneğin yanındaki "Doğru" işaretine dokun.
+        <p class="bilgi kucuk">Yarışma sorusu yapmak için doğru seçeneğin yanındaki "Doğru" işaretine dokun.
           İşaretlemezsen soru puansız anket olur.</p>
         <!-- Seçenek kutuları JavaScript ile buraya eklenir -->
         <div id="secenekKutulari"></div>
@@ -61,40 +114,19 @@
             Süresiz
           </label>
         </div>
-        <button type="submit" id="soruGonderDugmesi">Soruyu Gönder</button>
+        <button type="submit" id="soruGonderDugmesi">Soruyu gönder</button>
         <p id="soruHata" class="hata"></p>
       </form>
-
-      <!-- Aktif sorunun canlı sonuç grafiği (başta gizli) -->
-      <div id="sonucBolumu" class="gizli">
-        <hr class="ayrac">
-        <h2>Sonuçlar</h2>
-        <!-- Geri sayım (süresiz soruda gizli) -->
-        <div id="sayac" class="sayac gizli"></div>
-        <p id="aktifSoru" class="bilgi"></p>
-        <!-- Sadece öğretmen görür: yarışma sorusunun doğru cevabı -->
-        <p id="dogruCevapYazisi" class="basari"></p>
-        <!-- Chart.js grafiği bu canvas'ın içine çizer -->
-        <div class="grafik-kutusu"><canvas id="grafikAlani"></canvas></div>
-        <p id="oySayisi" class="bilgi"></p>
-        <!-- Oylamayı kapatır; yarışma sorusunda doğru cevabı ve puanları öğrencilere gösterir -->
-        <button id="cevapGosterDugmesi">Cevabı Göster</button>
       </div>
 
       <!-- Puan tablosu (ilk yarışma sorusu gönderilince görünür) -->
-      <div id="puanBolumu" class="gizli">
-        <hr class="ayrac">
-        <h2>Puan Tablosu</h2>
+      <div id="puanBolumu" class="kart gizli">
+        <h2>Puan tablosu</h2>
         <ol id="puanListesi" class="liste puan-listesi"></ol>
       </div>
-
-      <!-- Katılımcı listesi -->
-      <hr class="ayrac">
-      <h2>Katılanlar (<span id="sayi">0</span>)</h2>
-      <ul id="liste" class="liste"></ul>
-      <p id="bosMesaj" class="bilgi">Henüz kimse katılmadı.</p>
     </div>
-  </div>
+    </div>
+  </main>
 
   <!-- Socket.IO'nun tarayıcı tarafı. Bu dosyayı sunucumuz kendisi veriyor. -->
   <script src="/socket.io/socket.io.js"></script>
@@ -103,6 +135,7 @@
   <script src="grafik.js"></script>
   <!-- Bizim ortak geri sayım kodumuz -->
   <script src="sayac.js"></script>
+  <!-- Bu sayfanın kendi kodu -->
   <script>
     // Sunucuya bağlan.
     const socket = io();
@@ -126,6 +159,7 @@
     const aktifSoru = document.getElementById("aktifSoru");
     const oySayisi = document.getElementById("oySayisi");
     const dogruCevapYazisi = document.getElementById("dogruCevapYazisi");
+    const dogruyuGorDugmesi = document.getElementById("dogruyuGorDugmesi");
     const cevapGosterDugmesi = document.getElementById("cevapGosterDugmesi");
     const puanBolumu = document.getElementById("puanBolumu");
     const puanListesi = document.getElementById("puanListesi");
@@ -154,20 +188,37 @@
     // Odada kaç kişi olduğunu burada tutuyoruz ("Odada 5 kişi" yazısı için).
     let katilimciSayisi = 0;
     let sonSonuclar = [];
+    // Aktif sorunun doğru seçeneği ve kapanıp kapanmadığı (grafikte doğru çubuğu boyamak için).
+    let aktifDogruSecenekId = null;
+    let soruKapandi = false;
 
     // ---------- ODA AÇ ----------
     odaAcDugmesi.addEventListener("click", () => {
       odaAcDugmesi.disabled = true;          // İki kez basılmasın
       socket.emit("oda-ac", (cevap) => {
         // Sunucu kodu gönderince ekranı değiştir.
-        odaKodu.textContent = cevap.kod;
+        kodRakamlariniYaz(odaKodu, cevap.kod);       // 4 kutu, rakamlar sırayla dönerek belirir
         qrResmi.src = cevap.qrResmi;                 // QR resmi (data:image/png;base64,...)
-        qrBuyukKod.textContent = cevap.kod;          // Büyük gösterimde QR'ın altında da kod yazsın
-        katilimAdresi.textContent = cevap.katilimAdresi.replace("/?kod=", " → kod: ");
+        kodRakamlariniYaz(qrBuyukKod, cevap.kod);    // Büyük gösterimde QR'ın altında da kod yazsın
+        // Elle girilecek adres: "?kod=..." kısmı olmadan (kodu öğrenci kutuya kendisi yazar).
+        katilimAdresi.textContent = cevap.katilimAdresi.split("/?")[0];
         baslangic.classList.add("gizli");
         odaBolumu.classList.remove("gizli");
       });
     });
+
+    // Oda kodunu her rakamı ayrı bir kutuda olacak şekilde yazar.
+    // "--sira" değişkeni animasyonun gecikmesi için: 1. rakam hemen, 2. rakam biraz sonra döner...
+    function kodRakamlariniYaz(kutu, kod) {
+      kutu.innerHTML = "";
+      kod.split("").forEach((rakam, sira) => {
+        const span = document.createElement("span");
+        span.className = "rakam";
+        span.style.setProperty("--sira", sira);
+        span.textContent = rakam;
+        kutu.appendChild(span);
+      });
+    }
 
     // ---------- SEÇENEK KUTULARI ----------
     // Yeni bir seçenek kutusu ekler (en fazla 6).
@@ -178,7 +229,8 @@
       const satir = document.createElement("div");
       satir.className = "secenek-satiri";
 
-      const harf = document.createElement("span");
+      const harf = document.createElement("span");   // Optik form yuvarlağı (A, B, C...)
+      harf.className = "balon";
       harf.textContent = HARFLER[adet];
 
       const kutu = document.createElement("input");
@@ -247,23 +299,40 @@
         sonucBolumu.classList.remove("gizli");
 
         const yarisma = cevap.dogruSecenekId !== null;
+        aktifDogruSecenekId = cevap.dogruSecenekId;
+        soruKapandi = false;
+        sonSonuclar = [];
+
+        // Doğru cevap yazısı başta GİZLİ: öğretmen ekranı projeksiyona yansıtılırsa öğrenciler görmesin.
+        dogruCevapYazisi.classList.add("gizli");
+        dogruyuGorDugmesi.textContent = "Doğru cevabı gör";
         if (yarisma) {
-          // Doğru seçeneğin harfini ve metnini bul, sadece öğretmene göster.
+          // Doğru seçeneğin harfini ve metnini bul.
           const sira = cevap.secenekler.findIndex((s) => s.id === cevap.dogruSecenekId);
-          dogruCevapYazisi.textContent = "Doğru cevap: " + HARFLER[sira] + ") " + cevap.secenekler[sira].metin;
+          dogruCevapYazisi.textContent = "Doğru cevap: " + HARFLER[sira] + "  " + cevap.secenekler[sira].metin;
+          dogruyuGorDugmesi.classList.remove("gizli");
           puanBolumu.classList.remove("gizli");  // İlk yarışma sorusuyla puan tablosu görünür
         } else {
-          dogruCevapYazisi.textContent = "Anket sorusu (puan yok)";
+          // Anket sorusunda gizlenecek bir şey yok, düğmeye gerek yok.
+          dogruCevapYazisi.textContent = "Anket sorusu, puan verilmez.";
+          dogruCevapYazisi.classList.remove("gizli");
+          dogruyuGorDugmesi.classList.add("gizli");
         }
 
         // Soruyu kapatma düğmesini hazırla. Süreli soruda da erken bitirmek için kullanılabilir.
-        cevapGosterDugmesi.textContent = yarisma ? "Cevabı Göster" : "Oylamayı Bitir";
+        cevapGosterDugmesi.textContent = yarisma ? "Cevabı göster" : "Oylamayı bitir";
         cevapGosterDugmesi.disabled = false;
 
         // Geri sayımı başlat (süresiz soruda kalanMs = null, sayaç gizli kalır).
-        sayaciBaslat(sayac, cevap.kalanMs);
+        sayaciBaslat(sayac, cevap.kalanMs, null, cevap.sureMs);
         formuSifirla();
       });
+    });
+
+    // "Doğru cevabı gör / gizle": doğru cevap yazısını sadece öğretmen isteyince göster.
+    dogruyuGorDugmesi.addEventListener("click", () => {
+      const gizliMi = dogruCevapYazisi.classList.toggle("gizli");
+      dogruyuGorDugmesi.textContent = gizliMi ? "Doğru cevabı gör" : "Gizle";
     });
 
     // ---------- CEVABI GÖSTER / OYLAMAYI BİTİR ----------
@@ -280,33 +349,29 @@
       sayaciDurdur(sayac);
       cevapGosterDugmesi.disabled = true;
       cevapGosterDugmesi.textContent = "Oylama bitti";
+      // Artık herkes doğru cevabı görüyor: öğretmen ekranında da doğru çubuğu yeşil yap.
+      soruKapandi = true;
+      if (sonSonuclar.length > 0) sonuclariCiz();
     });
 
     // ---------- PUAN TABLOSU ----------
     // Sunucu her oyda ve her katılımda güncel tabloyu gönderir.
     socket.on("puan-tablosu", (paket) => {
       puanListesi.innerHTML = "";
-      paket.liste.forEach((kisi) => {
-        const satir = document.createElement("li");
-        const ad = document.createElement("span");
-        ad.textContent = kisi.sira + ". " + kisi.isim;
-        const puan = document.createElement("b");
-        puan.textContent = kisi.puan + " puan";
-        satir.appendChild(ad);
-        satir.appendChild(puan);
-        puanListesi.appendChild(satir);
-      });
+      // puanSatiriOlustur grafik.js içinde (öğrenci sayfasıyla aynı görünüm).
+      paket.liste.forEach((kisi) => puanListesi.appendChild(puanSatiriOlustur(kisi)));
     });
 
     // ---------- SONUÇ GRAFİĞİ ----------
     // Grafiği ve altındaki "Toplam X oy" yazısını günceller.
     function sonuclariCiz() {
-      grafigiGuncelle(grafik, sonSonuclar);   // grafik.js içindeki ortak fonksiyon
+      // grafik.js içindeki ortak fonksiyon. Doğru çubuk sadece soru kapanınca yeşil olur.
+      grafigiGuncelle(grafik, sonSonuclar, soruKapandi ? aktifDogruSecenekId : null);
 
       // Toplam oy = bütün seçeneklerin oy sayılarının toplamı.
       const toplam = sonSonuclar.reduce((t, s) => t + s.sayi, 0);
       // Odadan çıkanların oyları da sayılır, bu yüzden "x / y" yerine iki sayıyı ayrı yazıyoruz.
-      oySayisi.textContent = "Toplam " + toplam + " oy · Odada " + katilimciSayisi + " kişi";
+      oySayisi.textContent = toplam + " oy geldi, odada " + katilimciSayisi + " kişi var.";
     }
 
     // Sunucu yeni sayıları gönderince grafiği güncelle (sayfa yenilenmeden).
@@ -331,10 +396,10 @@
         isim.textContent = kisi.isim;        // textContent: HTML kodu çalıştırılmaz, güvenli
 
         const atDugmesi = document.createElement("button");
-        atDugmesi.textContent = "At";
+        atDugmesi.textContent = "Çıkar";
         atDugmesi.addEventListener("click", () => {
           // Yanlışlıkla basılmasın diye onay sor.
-          if (confirm(kisi.isim + " odadan atılsın mı?")) {
+          if (confirm(kisi.isim + " odadan çıkarılsın mı?")) {
             socket.emit("ogrenci-at", kisi.id);
           }
         });

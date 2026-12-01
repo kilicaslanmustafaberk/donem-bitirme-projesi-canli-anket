@@ -25,6 +25,9 @@ app.use(express.static("public"));
 // Tarayıcı "/kutuphane/chart.umd.min.js" isteyince node_modules içindeki dosya gönderilir.
 app.use("/kutuphane", express.static("node_modules/chart.js/dist"));
 
+// Lexend yazı tipi dosyalarını da kendi sunucumuzdan veriyoruz (Google'a istek gitmesin, internet gerekmesin).
+app.use("/fontlar", express.static("node_modules/@fontsource-variable/lexend/files"));
+
 // 4) Açık odaların CANLI durumu sunucunun hafızasında tutulur (hızlı erişim için).
 //    Kalıcı kayıtlar (soru, oy, katılımcı, IP) ayrıca veri tabanına yazılır.
 //    Yapısı şöyle:
@@ -136,7 +139,8 @@ function ogrenciIcinSoru(soru, tarayiciId) {
     kapandi: soru.kapandi,
     dogruSecenekId: soru.kapandi ? soru.dogruSecenekId : null,
     kazanilanPuan: soru.kapandi && oy ? oy.puan : null,
-    kalanMs: kalanSure(soru)                          // Geri sayım için kalan süre (süresizse null)
+    kalanMs: kalanSure(soru),                         // Geri sayım için kalan süre (süresizse null)
+    sureMs: soru.sureMs                               // Toplam süre (sayaç çubuğu için; süresizse null)
   };
 }
 
@@ -321,6 +325,7 @@ io.on("connection", (socket) => {
 
     // Süreli soruysa: bitiş anını not et ve süre bitince soruyu otomatik kapatacak zamanlayıcıyı kur.
     // Date.now() = şu anki zaman (milisaniye). setTimeout = "şu kadar milisaniye sonra şunu yap".
+    oda.aktifSoru.sureMs = sure === null ? null : sure * 1000;  // Toplam süre (sayaç çubuğu için)
     if (sure !== null) {
       oda.aktifSoru.bitis = Date.now() + sure * 1000;
       oda.aktifSoru.zamanlayici = setTimeout(() => soruyuKapat(kod), sure * 1000);
@@ -341,7 +346,8 @@ io.on("connection", (socket) => {
       basarili: true,
       dogruSecenekId: oda.aktifSoru.dogruSecenekId,
       secenekler: oda.aktifSoru.secenekler,
-      kalanMs: kalanSure(oda.aktifSoru)
+      kalanMs: kalanSure(oda.aktifSoru),
+      sureMs: oda.aktifSoru.sureMs
     });
     sonuclariGonder(kod);           // Öğretmen ekranında sayılar 0'dan başlasın
   });
