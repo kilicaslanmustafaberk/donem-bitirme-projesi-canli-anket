@@ -1,0 +1,26 @@
+# Git'in takip etmeyeceği (GitHub'a gönderilmeyecek) dosyalar
+
+# npm ile indirilen kütüphaneler (çok büyük, npm install ile tekrar indirilir)
+node_modules/
+
+# Gizli bilgiler (şifre, token, API anahtarı) burada durur, asla paylaşılmaz
+.env
+.env.*
+
+# Veri tabanı dosyaları
+*.db
+*.sqlite
+*.sqlite3
+
+# Hata kayıtları
+*.log
+npm-debug.log*
+
+# İşletim sistemi ve editör dosyaları
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Claude Code'un bu bilgisayara özel ayarları
+.claude/settings.local.json
