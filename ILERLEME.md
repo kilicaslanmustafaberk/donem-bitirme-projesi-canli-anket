@@ -6,7 +6,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 |---|---|---|---|
 | Parça 0 | Hazırlık (Node.js, Git, GitHub deposu) | 3 Aralık | bitti |
 | Parça 1 | Çalışan iskelet (sunucu + Socket.IO testi) | 6 Aralık | bitti |
-| Parça 2 | Oda açma ve oda koduyla katılım | 9 Aralık | yapılacak |
+| Parça 2 | Oda açma ve oda koduyla katılım | 9 Aralık | bitti |
 | Parça 3 | Soru gönderme ve oy verme (+ veri tabanı) | 13 Aralık | yapılacak |
 | Parça 4 | Anlık sonuç grafiği | 16 Aralık | yapılacak |
 | Parça 5 | Puan tablosu | 19 Aralık | yapılacak |
@@ -20,6 +20,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Parça 1: Sunucu için Express + Socket.IO kullanılacak.
 - 1 Aralık: Uygulama tamamen mobil uyumlu olacak. Bütün sayfalar telefonda rahat kullanılabilmeli (dar ekran, büyük düğmeler, yatay kaydırma yok).
 - 1 Aralık: Kötüye kullanımı (argo, siyaset gibi derse uygun olmayan içerik) engellemek için katılımcıların IP adresi veri tabanında saklanacak, ekranda gösterilmeyecek. MAC adresi tarayıcıdan alınamadığı için toplanmayacak. Katılmadan önce KVKK aydınlatma metni ve onay ekranı gösterilecek. Parça 3'te (veri tabanıyla birlikte) yapılacak.
+- 1 Aralık: Argo/siyaset için yasaklı kelime filtresi yapılmayacak. Onun yerine öğretmen ekranında her öğrencinin yanında "At" düğmesi olacak (Parça 2'de yapıldı).
 
 ## Sıradaki parça
-Parça 2 - Oda açma ve oda koduyla katılım: öğretmen oda açınca 4 haneli kod çıkacak, öğrenci kodla katılacak, yanlış kodda uyarı verilecek, katılanlar öğretmen ekranında listelenecek.
+Parça 3 - Soru gönderme ve oy verme: öğretmen soru ve seçenekleri gönderecek, öğrenci bir kez oy verecek. Veri tabanı seçimi sorulacak. Ayrıca IP kaydı ve KVKK onay ekranı bu parçada yapılacak.

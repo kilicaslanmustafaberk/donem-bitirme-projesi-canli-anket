@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <!-- Telefonda sayfanın küçültülmeden, ekran genişliğinde açılmasını sağlar -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Canlı Anket - Öğretmen</title>
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <div class="kutu">
+    <h1>Öğretmen Ekranı</h1>
+
+    <!-- 1. bölüm: Oda açılmadan önce -->
+    <div id="baslangic">
+      <p class="bilgi">Bir oda aç, öğrencilere çıkan kodu söyle.</p>
+      <button id="odaAcDugmesi">Oda Aç</button>
+    </div>
+
+    <!-- 2. bölüm: Oda açıldıktan sonra (başta gizli) -->
+    <div id="odaBolumu" class="gizli">
+      <p class="bilgi">Oda kodu:</p>
+      <div id="odaKodu" class="oda-kodu"></div>
+
+      <h2>Katılanlar (<span id="sayi">0</span>)</h2>
+      <ul id="liste" class="liste"></ul>
+      <p id="bosMesaj" class="bilgi">Henüz kimse katılmadı.</p>
+    </div>
+  </div>
+
+  <!-- Socket.IO'nun tarayıcı tarafı. Bu dosyayı sunucumuz kendisi veriyor. -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    // Sunucuya bağlan.
+    const socket = io();
+
+    // Sayfadaki elemanları değişkenlere alıyoruz.
+    const odaAcDugmesi = document.getElementById("odaAcDugmesi");
+    const baslangic = document.getElementById("baslangic");
+    const odaBolumu = document.getElementById("odaBolumu");
+    const odaKodu = document.getElementById("odaKodu");
+    const liste = document.getElementById("liste");
+    const sayi = document.getElementById("sayi");
+    const bosMesaj = document.getElementById("bosMesaj");
+
+    // "Oda Aç" düğmesine basılınca sunucudan yeni oda iste.
+    odaAcDugmesi.addEventListener("click", () => {
+      odaAcDugmesi.disabled = true;          // İki kez basılmasın
+      socket.emit("oda-ac", (cevap) => {
+        // Sunucu kodu gönderince ekranı değiştir.
+        odaKodu.textContent = cevap.kod;
+        baslangic.classList.add("gizli");
+        odaBolumu.classList.remove("gizli");
+      });
+    });
+
+    // Sunucu katılımcı listesini gönderdiğinde ekrandaki listeyi baştan çiz.
+    socket.on("katilimci-listesi", (katilimcilar) => {
+      liste.innerHTML = "";                  // Eski listeyi temizle
+      sayi.textContent = katilimcilar.length;
+      bosMesaj.classList.toggle("gizli", katilimcilar.length > 0);
+
+      katilimcilar.forEach((kisi) => {
+        const satir = document.createElement("li");
+
+        const isim = document.createElement("span");
+        isim.textContent = kisi.isim;        // textContent: HTML kodu çalıştırılmaz, güvenli
+
+        const atDugmesi = document.createElement("button");
+        atDugmesi.textContent = "At";
+        atDugmesi.addEventListener("click", () => {
+          // Yanlışlıkla basılmasın diye onay sor.
+          if (confirm(kisi.isim + " odadan atılsın mı?")) {
+            socket.emit("ogrenci-at", kisi.id);
+          }
+        });
+
+        satir.appendChild(isim);
+        satir.appendChild(atDugmesi);
+        liste.appendChild(satir);
+      });
+    });
+
+    // Bağlantı koparsa uyar (sunucu kapanınca oda da silinir).
+    socket.on("disconnect", () => {
+      alert("Sunucu bağlantısı koptu. Oda kapandı, sayfayı yenileyip yeni oda açın.");
+    });
+  </script>
+</body>
+</html>

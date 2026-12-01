@@ -1,0 +1,89 @@
+/* stil.css - Bütün sayfaların ortak görünümü.
+   Önce telefona göre yazıldı, geniş ekranda sadece ortada sabit genişlikte durur. */
+
+/* Kenar boşluklarını genişliğe dahil et (taşmaları önler) */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 16px;                       /* Telefonda kenarlardan boşluk */
+  font-family: Arial, sans-serif;
+  font-size: 18px;                     /* Telefonda rahat okunur boyut */
+  background: #f4f6fb;
+  color: #222;
+}
+
+/* İçerik kutusu: telefonda tam genişlik, büyük ekranda en fazla 480px */
+.kutu {
+  max-width: 480px;
+  margin: 0 auto;
+  background: #fff;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+h1 { font-size: 24px; margin-top: 0; }
+
+label { display: block; margin: 12px 0 4px; font-weight: bold; }
+
+/* Yazı kutuları ve düğmeler tam genişlik ve parmakla basılacak büyüklükte (en az 48px) */
+input, button {
+  width: 100%;
+  min-height: 48px;
+  font-size: 18px;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+input { border: 1px solid #bbb; }
+
+button {
+  margin-top: 16px;
+  border: none;
+  background: #2f6fed;
+  color: #fff;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+button:disabled { background: #9db6ee; }
+
+/* Hata ve bilgi mesajları */
+.hata  { color: #c62828; min-height: 24px; margin-top: 12px; }
+.bilgi { color: #555; }
+
+/* Oda kodunu büyük göster (tahtaya yansıtılınca uzaktan okunsun) */
+.oda-kodu {
+  font-size: 56px;
+  font-weight: bold;
+  letter-spacing: 8px;
+  text-align: center;
+  color: #2f6fed;
+  margin: 8px 0;
+}
+
+/* Katılımcı listesi */
+.liste { list-style: none; padding: 0; margin: 0; }
+.liste li {
+  display: flex;                       /* İsim solda, "At" düğmesi sağda */
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #eee;
+  word-break: break-word;              /* Uzun isimler satırı taşırmasın */
+}
+
+/* Listedeki "At" düğmesi küçük ama yine de parmakla basılabilir */
+.liste li button {
+  width: auto;
+  margin: 0;
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 16px;
+  background: #c62828;
+}
+
+/* Gizlenecek bölümler için */
+.gizli { display: none; }
