@@ -25,3 +25,10 @@ Thumbs.db
 
 # Claude Code'un bu bilgisayara özel ayarları (sunucuyu önizlemede açma ayarı vb.)
 .claude/
+
+# Sadece bizim bilgisayarımızda kalacak belgeler (hocaya anlatım hazırlığı)
+KOD-ACIKLAMASI.md
+AI-KULLANIM.md
+
+# Teslim zip'i (GitHub'a değil, hocaya gönderilecek)
+*.zip

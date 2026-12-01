@@ -53,8 +53,20 @@ Tarihler ders takvimine göre hedeftir.
 - Denenen durumları tablo halinde yaz: durum, beklenen, gerçekleşen, sonuç.
 - Bulunan hataları düzelt. Bu tablo teknik rapordaki "Test" bölümünde kullanılacak.
 
+## Parça 8.5 - Çoklu soru (test modu) (Parça 9'dan önce)
+- Öğretmen tek seferde birden fazla soru yazar (soru sayısı değişebilir, "+ Soru ekle"), her sorunun doğru cevabını işaretler ve testi başlatır.
+- Öğretmen ekranında iki sekme olur: "Hızlı soru" (şimdiki tek soru modu aynen kalır) ve "Test" (çoklu soru).
+- Öğrenci bütün soruları tek sayfada alt alta görür (optik form gibi), üstte "7/10 cevaplandı" sayacı olur.
+- Öğrenci "Cevapları gönder"e basana kadar cevaplarını değiştirebilir. Boş soru varsa "X soru boş, yine de gönderilsin mi?" diye sorulur. Gönderince kilitlenir.
+- Teste toplam süre konur (varsayılan: soru sayısı × 30 sn, değiştirilebilir, "Süresiz" de seçilebilir). Süre bitince gönderilmemiş cevaplar otomatik gönderilir ve cevaplar gösterilir. Öğretmen erken de bitirebilir ("Cevapları göster").
+- Puan: her soruda şimdiki gibi sıra puanı (100, 95, 90 ... en az 5). Sıra, o soruyu doğru cevaplayanlar arasında **testi gönderme sırasıdır**.
+- Cevaplar gösterilince öğrenci her sorunun doğru cevabını yeşil, kendi yanlışını kırmızı görür; en üstte "8/10 doğru" ve mühürde toplam puan, altında puan tablosu olur. Öğretmen her sorunun grafiğini görür.
+- Testler kaydedilip tekrar kullanılmaz (şimdilik). Gönderilen sorular ve cevaplar yine veri tabanına kaydedilir.
+- Bitti sayılır: 10 soruluk bir test 3 öğrenciyle çözülüyor, puanlar ve sonuç ekranı doğru, tek soru modu hâlâ çalışıyor.
+
 ## Parça 9 - Teslim hazırlığı (hedef: 1 Ocak)
-- KOD-ACIKLAMASI.md, readme.md, AI-KULLANIM.md hazırla (CLAUDE.md'deki "Proje sonunda" bölümü).
-- Veri tabanı dışa aktarımını hazırla.
-- Teslim paketi: kaynak kod, veri tabanı dışa aktarımı, teknik rapor (PDF), sunum dosyası, demo video linki, readme.md.
-- Zip adı: nbp253-p06-<sozcu-ogrenci-no>-<ad-soyad>.zip (Türkçe karakter ve boşluk yok).
+- KOD-ACIKLAMASI.md, readme.md, AI-KULLANIM.md hazırla (CLAUDE.md'deki "Proje sonunda" bölümü). KOD-ACIKLAMASI.md ve AI-KULLANIM.md sadece bizim bilgisayarımızda kalır, GitHub'a gönderilmez.
+- Veri tabanı dışa aktarımını hazırla: temiz demo verisi (uydurma IP'lerle) + .sql dosyası.
+- MIT lisansı eklendi (Parça 9 başında).
+- Teslim paketi: kaynak kod, veri tabanı dışa aktarımı, teknik rapor (PDF), sunum dosyası, readme.md. Demo video yok.
+- Zip adını (nbp253-p06-<sozcu-ogrenci-no>-<ad-soyad>.zip) biz kendimiz koyacağız; Claude nötr bir adla hazırlar.

@@ -10,12 +10,13 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 3 | Soru gönderme ve oy verme (+ veri tabanı) | 13 Aralık | bitti |
 | Parça 4 | Anlık sonuç grafiği | 16 Aralık | bitti |
 | Parça 5 | Puan tablosu | 19 Aralık | bitti |
-| Ara demo | 1-3 dakikalık ekran kaydı (Parça 2-5) | 20 Aralık | yapılacak |
+| Ara demo | 1-3 dakikalık ekran kaydı (Parça 2-5) | 20 Aralık | yok (video çekilmeyecek) |
 | Parça 6 | Geri sayım süresi | 22 Aralık | bitti |
 | Parça 7 | QR kodla katılım | 24 Aralık | bitti |
 | Parça 7.5 | Görsel tasarım (CSS) | 26 Aralık | bitti |
 | Parça 8 | Test ve hata düzeltme | 27 Aralık | bitti |
-| Parça 9 | Teslim hazırlığı | 1 Ocak | yapılacak |
+| Parça 8.5 | Çoklu soru (test modu) | Parça 9 öncesi | yapılacak |
+| Parça 9 | Teslim hazırlığı (MIT lisansı eklendi) | 1 Ocak | yapılacak |
 
 ## Alınan kararlar
 - Parça 1: Sunucu için Express + Socket.IO kullanılacak.
@@ -41,6 +42,8 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Parça 7.5: Renkler okul sitesinden (lacivert + altın), yazı tipi Lexend (projede), "optik form" tasarımı, aydınlık/karanlık tema (varsayılan aydınlık, kaydedilir).
 - Parça 7.5: Öğretmen ekranında doğru cevap varsayılan olarak gizli (projeksiyonda görünmesin).
 - Parça 8: 48 durum test edildi (TEST-SONUCLARI.md). 3 sunucu hatası bulundu ve düzeltildi (bozuk mesajla çökme, öğretmenin odasının sahipsiz kalması, Türkçe İ harfi).
+- Parça 9 başı: MIT lisansı eklendi. KOD-ACIKLAMASI.md ve AI-KULLANIM.md sadece yerelde kalacak (.gitignore). Demo video yok. Zip adını ekip kendisi koyacak.
+- Parça 8.5 (çoklu soru): tek sayfada alt alta sorular, sonda "Cevapları gönder", teste toplam süre (soru × 30 sn), her soruda sıra puanı (sıra = gönderme sırası), sonuçta her soru yeşil/kırmızı + toplam. Tek soru modu da kalacak. Testler kaydedilmeyecek. Parça 9 belgelerinden önce yapılacak.
 
 ## Sıradaki parça
-Ara demo videosu (sizde). Sonra Parça 9 - Teslim hazırlığı: KOD-ACIKLAMASI.md, readme.md, AI-KULLANIM.md, veri tabanı dışa aktarımı, MIT lisansı önerisi, teslim paketi (zip).
+Parça 8.5 - Çoklu soru (test modu): ayrıntılar YOL-HARITASI.md içinde. Sonra Parça 9 belgeleri (son koda göre yazılacak).
