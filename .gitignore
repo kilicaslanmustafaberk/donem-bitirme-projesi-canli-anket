@@ -7,7 +7,8 @@ node_modules/
 .env
 .env.*
 
-# Veri tabanı dosyaları
+# Veri tabanı dosyaları (içinde IP adresleri var, asla paylaşılmaz)
+veri/
 *.db
 *.sqlite
 *.sqlite3

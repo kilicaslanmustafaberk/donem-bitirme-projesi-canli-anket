@@ -87,3 +87,59 @@ button:disabled { background: #9db6ee; }
 
 /* Gizlenecek bölümler için */
 .gizli { display: none; }
+
+/* Bölümleri birbirinden ayıran ince çizgi */
+.ayrac { border: none; border-top: 1px solid #ddd; margin: 24px 0; }
+
+/* Çok satırlı yazı kutusu (soru metni) */
+textarea {
+  width: 100%;
+  min-height: 80px;
+  font-size: 18px;
+  font-family: inherit;
+  padding: 10px;
+  border: 1px solid #bbb;
+  border-radius: 8px;
+  resize: vertical;                    /* Sadece aşağı doğru büyütülebilsin */
+}
+
+/* Seçenek kutusu satırı: harf etiketi + yazı kutusu */
+.secenek-satiri { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.secenek-satiri span { font-weight: bold; width: 24px; }
+
+/* İkincil (daha az önemli) düğme: beyaz zemin, mavi yazı */
+button.ikincil { background: #fff; color: #2f6fed; border: 2px solid #2f6fed; }
+
+/* Öğrencinin oy düğmeleri */
+.oy-dugmeleri button {
+  text-align: left;
+  margin-top: 12px;
+  background: #fff;
+  color: #222;
+  border: 2px solid #2f6fed;
+}
+.oy-dugmeleri button:disabled { opacity: 0.5; }
+/* Öğrencinin seçtiği seçenek */
+.oy-dugmeleri button.secildi { background: #2f6fed; color: #fff; opacity: 1; }
+
+/* Başarı mesajı */
+.basari { color: #2e7d32; font-weight: bold; margin-top: 12px; }
+
+/* KVKK aydınlatma metni kutusu */
+.kvkk {
+  margin-top: 16px;
+  padding: 12px;
+  background: #f4f6fb;
+  border-radius: 8px;
+  font-size: 14px;                     /* Uzun metin, biraz küçük yazı */
+  line-height: 1.5;
+}
+.kvkk p { margin: 0 0 8px; }
+
+/* Onay kutusu satırı: kutu ve yazı yan yana */
+.onay { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 16px; cursor: pointer; }
+.onay input { width: 24px; min-height: 24px; height: 24px; margin: 0; flex-shrink: 0; }
+
+/* Öğretmen ekranındaki oy sayıları */
+.sonuc-listesi li { justify-content: space-between; }
+.sonuc-listesi b { white-space: nowrap; }

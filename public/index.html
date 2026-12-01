@@ -20,14 +20,39 @@
       <!-- inputmode="numeric": telefonda rakam klavyesi açılır -->
       <input id="kod" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 haneli kod">
 
+      <!-- KVKK aydınlatma metni ve onay kutusu -->
+      <div class="kvkk">
+        <p>
+          <b>Aydınlatma Metni (KVKK):</b> Odaya katıldığında adın, cihazının
+          <b>IP adresi</b> ve tarayıcına kaydedilen rastgele bir <b>kimlik numarası</b>
+          saklanır. IP adresi yalnızca derse uygun olmayan kullanımı (argo, siyaset vb.)
+          tespit etmek için tutulur, hiçbir ekranda gösterilmez ve oda kapandıktan
+          <b>14 gün sonra</b> otomatik olarak silinir. Tarayıcı kimliği aynı soruya
+          ikinci kez oy verilmesini engellemek için kullanılır. Bu bilgiler yalnızca
+          proje ekibi tarafından görülebilir ve kimseyle paylaşılmaz.
+        </p>
+        <label class="onay">
+          <input id="kvkkOnay" type="checkbox">
+          Okudum, kabul ediyorum.
+        </label>
+      </div>
+
       <button type="submit">Katıl</button>
       <p id="hata" class="hata"></p>
     </form>
 
-    <!-- 2. bölüm: Katıldıktan sonra (başta gizli) -->
+    <!-- 2. bölüm: Katıldıktan sonra soru bekleme (başta gizli) -->
     <div id="bekleme" class="gizli">
       <h1>Hoş geldin, <span id="karsilama"></span>!</h1>
       <p class="bilgi">Oda <b id="katildigiOda"></b> içindesin. Öğretmenin soruyu göndermesini bekle.</p>
+    </div>
+
+    <!-- 3. bölüm: Soru ve oy düğmeleri (başta gizli) -->
+    <div id="soruBolumu" class="gizli">
+      <h2 id="soruMetni"></h2>
+      <div id="oyDugmeleri" class="oy-dugmeleri"></div>
+      <p id="oyMesaji" class="basari"></p>
+      <p id="oyHata" class="hata"></p>
     </div>
   </div>
 
@@ -37,28 +62,69 @@
     // Sunucuya bağlan.
     const socket = io();
 
+    // Seçeneklerin başına yazılacak harfler.
+    const HARFLER = ["A", "B", "C", "D", "E", "F"];
+
+    // ---------- TARAYICI KİMLİĞİ ----------
+    // Tarayıcıya bir kere rastgele bir kimlik yazıyoruz (localStorage = tarayıcının küçük deposu).
+    // Sayfa yenilense bile aynı kimlik kalır, böylece aynı kişi ikinci kez oy veremez.
+    function tarayiciKimligiAl() {
+      let kimlik = null;
+      try {
+        kimlik = localStorage.getItem("tarayiciId");
+      } catch (e) { /* Gizli sekme gibi durumlarda depo kapalı olabilir */ }
+
+      if (!kimlik) {
+        // Zaman + rastgele harfler: çakışma ihtimali yok denecek kadar az.
+        kimlik = Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+        try {
+          localStorage.setItem("tarayiciId", kimlik);
+        } catch (e) { /* Kaydedilemezse bu sayfa açık kaldıkça yine çalışır */ }
+      }
+      return kimlik;
+    }
+    const tarayiciId = tarayiciKimligiAl();
+
     // Sayfadaki elemanları değişkenlere alıyoruz.
     const katilFormu = document.getElementById("katilFormu");
     const isimKutusu = document.getElementById("isim");
     const kodKutusu = document.getElementById("kod");
+    const kvkkOnay = document.getElementById("kvkkOnay");
     const hata = document.getElementById("hata");
     const bekleme = document.getElementById("bekleme");
     const karsilama = document.getElementById("karsilama");
     const katildigiOda = document.getElementById("katildigiOda");
+    const soruBolumu = document.getElementById("soruBolumu");
+    const soruMetni = document.getElementById("soruMetni");
+    const oyDugmeleri = document.getElementById("oyDugmeleri");
+    const oyMesaji = document.getElementById("oyMesaji");
+    const oyHata = document.getElementById("oyHata");
 
     // Katıl formuna geri dönmek için kullandığımız yardımcı fonksiyon.
     function formaDon(mesaj) {
       bekleme.classList.add("gizli");
+      soruBolumu.classList.add("gizli");
       katilFormu.classList.remove("gizli");
       hata.textContent = mesaj;
     }
 
-    // "Katıl" düğmesine (ya da Enter'a) basılınca:
+    // ---------- KATIL ----------
     katilFormu.addEventListener("submit", (olay) => {
       olay.preventDefault();                 // Sayfanın yenilenmesini engelle
       hata.textContent = "";
 
-      const bilgi = { isim: isimKutusu.value, kod: kodKutusu.value };
+      // Onay kutusu işaretli değilse sunucuya hiç gitme.
+      if (!kvkkOnay.checked) {
+        hata.textContent = "Katılmak için aydınlatma metnini onaylamalısın.";
+        return;
+      }
+
+      const bilgi = {
+        isim: isimKutusu.value,
+        kod: kodKutusu.value,
+        tarayiciId: tarayiciId,
+        kvkkOnay: true
+      };
 
       // Bilgiyi sunucuya gönder, cevabı bekle.
       socket.emit("odaya-katil", bilgi, (cevap) => {
@@ -74,6 +140,50 @@
         bekleme.classList.remove("gizli");
       });
     });
+
+    // ---------- SORU GELİNCE ----------
+    socket.on("yeni-soru", (soru) => {
+      bekleme.classList.add("gizli");
+      soruBolumu.classList.remove("gizli");
+      soruMetni.textContent = soru.metin;
+      oyMesaji.textContent = "";
+      oyHata.textContent = "";
+      oyDugmeleri.innerHTML = "";
+
+      // Her seçenek için büyük bir düğme oluştur.
+      soru.secenekler.forEach((secenek, sira) => {
+        const dugme = document.createElement("button");
+        dugme.textContent = HARFLER[sira] + ") " + secenek.metin;
+        dugme.addEventListener("click", () => oyVer(soru.id, secenek.id, dugme));
+        oyDugmeleri.appendChild(dugme);
+
+        // Daha önce bu soruya oy verdiyse (örneğin sayfayı yeniledi) seçimini göster.
+        if (soru.verilenOy === secenek.id) dugme.classList.add("secildi");
+      });
+
+      if (soru.verilenOy !== null) dugmeleriKilitle("Bu soruya zaten oy verdin ✔");
+    });
+
+    // Bütün oy düğmelerini kapatır ve mesaj gösterir.
+    function dugmeleriKilitle(mesaj) {
+      oyDugmeleri.querySelectorAll("button").forEach((d) => (d.disabled = true));
+      oyMesaji.textContent = mesaj;
+    }
+
+    // ---------- OY VER ----------
+    function oyVer(soruId, secenekId, dugme) {
+      oyHata.textContent = "";
+      dugmeleriKilitle("");                  // Sunucu cevap verene kadar tekrar basılmasın
+
+      socket.emit("oy-ver", { soruId, secenekId }, (cevap) => {
+        if (cevap.hata) {
+          oyHata.textContent = cevap.hata;
+          return;
+        }
+        dugme.classList.add("secildi");      // Seçilen düğmeyi mavi yap
+        oyMesaji.textContent = "Oyun alındı ✔";
+      });
+    }
 
     // Öğretmen bu öğrenciyi atarsa:
     socket.on("atildin", () => {
