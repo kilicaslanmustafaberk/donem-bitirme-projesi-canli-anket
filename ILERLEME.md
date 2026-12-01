@@ -16,5 +16,9 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 8 | Test ve hata düzeltme | 27 Aralık | yapılacak |
 | Parça 9 | Teslim hazırlığı | 1 Ocak | yapılacak |
 
+## Alınan kararlar
+- Parça 1: Sunucu için Express + Socket.IO kullanılacak.
+- 1 Aralık: Uygulama tamamen mobil uyumlu olacak. Bütün sayfalar telefonda rahat kullanılabilmeli (dar ekran, büyük düğmeler, yatay kaydırma yok).
+
 ## Sıradaki parça
 Parça 2 - Oda açma ve oda koduyla katılım: öğretmen oda açınca 4 haneli kod çıkacak, öğrenci kodla katılacak, yanlış kodda uyarı verilecek, katılanlar öğretmen ekranında listelenecek.
