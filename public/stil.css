@@ -140,5 +140,24 @@ button.ikincil { background: #fff; color: #2f6fed; border: 2px solid #2f6fed; }
 .onay { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 16px; cursor: pointer; }
 .onay input { width: 24px; min-height: 24px; height: 24px; margin: 0; flex-shrink: 0; }
 
+/* Küçük açıklama yazıları */
+.kucuk { font-size: 14px; }
+
+/* Öğretmen formundaki "Doğru" işareti */
+.dogru-isaret { font-size: 14px; white-space: nowrap; width: auto; }
+.anket-isaret { margin-top: 12px; }
+
+/* Cevap gösterilince: doğru seçenek yeşil, öğrencinin yanlış seçimi kırmızı */
+.oy-dugmeleri button.dogru  { background: #2e7d32; border-color: #2e7d32; color: #fff; opacity: 1; }
+.oy-dugmeleri button.yanlis { background: #c62828; border-color: #c62828; color: #fff; opacity: 1; }
+
+/* Olumsuz sonuç mesajı (yanlış cevap) kırmızı */
+.basari.olumsuz { color: #c62828; }
+
+/* Puan tablosu satırları: ad solda, puan sağda */
+.puan-listesi li b { white-space: nowrap; }
+/* Öğrencinin kendi satırı vurgulu */
+.puan-listesi li.ben { background: #e8f0fe; font-weight: bold; padding-left: 8px; border-radius: 6px; }
+
 /* Grafiğin kutusu: tam genişlik, yüksekliği grafik.js seçenek sayısına göre ayarlar */
 .grafik-kutusu { position: relative; width: 100%; height: 160px; margin-top: 8px; }

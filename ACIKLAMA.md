@@ -137,3 +137,27 @@ Yeni kütüphane kurulmadı. Veri tabanı olarak Node.js'in içinde hazır gelen
 4. Grafik yatay çubuklu (`indexAxis: "y"`), çünkü telefonda uzun seçenek yazıları yan yana daha rahat sığar. Yüksekliği seçenek sayısına göre ayarlanır (seçenek başına 48 piksel).
 5. Oy vermemiş öğrenciye sonuç **sunucu tarafında** hiç gönderilmez. Yani F12 ile bakılsa bile sonuç görülemez. Yeni soru gelince öğrencinin grafiği tekrar gizlenir.
 6. Öğrenci oy verdikten sonra sayfayı yenilerse grafik hemen geri gelir.
+
+## Parça 5 - Puan tablosu
+
+Yeni kütüphane kurulmadı.
+
+**Puan kuralı (bizim seçimimiz):** Doğru cevap verenler arasındaki sıraya göre: 1. doğru = 100, 2. doğru = 95, 3. doğru = 90 ... en az 5 puan. Yanlış cevap ve anket sorusu = 0 puan.
+Formül: `puan = max(100 − 5 × (doğru sırası − 1), 5)` → `db.js` içindeki `puanHesapla` fonksiyonu.
+
+**Dosyalar:**
+- `db.js`: `sorular` tablosuna `dogru_secenek_id`, `oylar` tablosuna `puan` sütunu eklendi. Eski veri tabanı silinmeden `sutunEkle` ile güncellenir (`PRAGMA table_info` + `ALTER TABLE`). Yeni fonksiyonlar: `puanHesapla`, `puanTablosu`. `oyEkle` artık puanı da hesaplayıp kaydeder.
+- `server.js`: Soru gönderirken doğru seçenek alınır. Yeni olay: `cevabi-goster` (soruyu kapatır). Yeni yardımcılar: `puanTablosunuGonder`, `soruyuOgrenciyeGonder`.
+- `public/ogretmen.html`: Her seçeneğin yanında "Doğru" işareti, "Doğru cevap yok (anket)" işareti, "Cevabı Göster / Oylamayı Bitir" düğmesi ve canlı puan tablosu.
+- `public/index.html`: Yarışma sorusu etiketi, cevap gösterilince yeşil/kırmızı düğmeler, "+95 puan" mesajı, puan tablosu (ilk 10 + kendi sıram).
+- `public/stil.css`: Yeşil/kırmızı düğme, puan tablosu ve "Doğru" işareti stilleri.
+
+**Nasıl çalışıyor:**
+1. Öğretmen soru yazarken bir seçeneğin yanındaki "Doğru"yu seçerse soru yarışma sorusu olur. Seçmezse anket olur.
+2. Doğru cevabın id'si sadece sunucuda (`oda.aktifSoru.dogruSecenekId`) ve veri tabanında durur. Öğrencilere giden pakette `dogruSecenekId: null` olur, yani F12 ile de görülemez.
+3. Öğrenci oy verince sunucu, bu sorunun doğru seçeneğine daha önce kaç oy geldiğini sayar (`COUNT`). Öğrenci bir sonraki sıradadır ve puanı ona göre hesaplanıp `oylar.puan` sütununa yazılır. Öğrenciye o an doğru mu yanlış mı olduğu söylenmez.
+4. Öğretmen puan tablosunu her oyda canlı görür.
+5. Öğretmen "Cevabı Göster"e basınca `kapandi = true` olur: artık oy kabul edilmez. Sunucu her öğrenciye sorunun son halini (doğru cevap + kendi puanı) ve puan tablosunu gönderir.
+6. Puan tablosu SQL ile hesaplanır: odaya katılan her tarayıcı için bütün sorulardaki `puan` toplamı (`SUM`). Eşit puanlılar aynı sırayı alır (1, 2, 2, 4).
+7. Öğrencilere ilk 10 kişi + kendi sırası gönderilir. Tarayıcı kimlikleri hiç gönderilmez (başkasının yerine geçilmesin diye). Kendi satırı sunucunun koyduğu `ben: true` işaretiyle vurgulanır.
+8. Sayfa yenilenirse ya da cevap gösterildikten sonra katılınırsa aynı kapalı görünüm tekrar gelir.

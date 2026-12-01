@@ -9,7 +9,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 2 | Oda açma ve oda koduyla katılım | 9 Aralık | bitti |
 | Parça 3 | Soru gönderme ve oy verme (+ veri tabanı) | 13 Aralık | bitti |
 | Parça 4 | Anlık sonuç grafiği | 16 Aralık | bitti |
-| Parça 5 | Puan tablosu | 19 Aralık | yapılacak |
+| Parça 5 | Puan tablosu | 19 Aralık | bitti |
 | Ara demo | 1-3 dakikalık ekran kaydı (Parça 2-5) | 20 Aralık | yapılacak |
 | Parça 6 | Geri sayım süresi | 22 Aralık | yapılacak |
 | Parça 7 | QR kodla katılım | 24 Aralık | yapılacak |
@@ -32,6 +32,9 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - 2 Aralık: Commit'lere Efe'nin satırına ek olarak Claude'un Co-Authored-By satırı da eklenecek.
 - Parça 4: Grafik için Chart.js seçildi (npm ile kuruldu, kendi sunucumuzdan veriliyor).
 - Parça 4: Öğrenciler grafiği oy verdikten sonra görecek. Öğretmen her zaman canlı görür.
+- Parça 5: Puan doğru cevap sırasına göre: 100, 95, 90 ... en az 5. Yanlış = 0.
+- Parça 5: Doğru cevap soru yazılırken işaretlenir, isteğe bağlıdır (işaretlenmezse anket).
+- Parça 5: Öğrenciler doğru cevabı ve puan tablosunu öğretmen "Cevabı Göster" deyince görür (ilk 10 + kendi sırası).
 
 ## Sıradaki parça
-Parça 5 - Puan tablosu: öğretmen doğru cevabı belirleyecek, doğru ve hızlı cevaba puan verilecek, sıralama tablosu herkesin ekranında güncellenecek. Puan hesabı sorulacak.
+Ara demo videosu: Parça 2-5 çalışır halde 1-3 dakikalık ekran kaydı (bunu siz çekeceksiniz). Sonra Parça 6 - Geri sayım süresi: her soruya süre konacak, süre bitince oylama kendiliğinden kapanacak.
