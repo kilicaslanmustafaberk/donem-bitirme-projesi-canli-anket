@@ -42,6 +42,16 @@
         </label>
 
         <button type="button" id="secenekEkleDugmesi" class="ikincil">+ Seçenek ekle</button>
+
+        <!-- Soru süresi: 30 sn gelir. Değiştirilirse sonraki sorularda da aynı kalır. -->
+        <label for="sureKutusu">Süre (saniye)</label>
+        <div class="sure-satiri">
+          <input id="sureKutusu" type="number" inputmode="numeric" min="5" max="300" value="30">
+          <label class="onay">
+            <input id="suresizIsareti" type="checkbox">
+            Süresiz
+          </label>
+        </div>
         <button type="submit" id="soruGonderDugmesi">Soruyu Gönder</button>
         <p id="soruHata" class="hata"></p>
       </form>
@@ -50,6 +60,8 @@
       <div id="sonucBolumu" class="gizli">
         <hr class="ayrac">
         <h2>Sonuçlar</h2>
+        <!-- Geri sayım (süresiz soruda gizli) -->
+        <div id="sayac" class="sayac gizli"></div>
         <p id="aktifSoru" class="bilgi"></p>
         <!-- Sadece öğretmen görür: yarışma sorusunun doğru cevabı -->
         <p id="dogruCevapYazisi" class="basari"></p>
@@ -80,6 +92,8 @@
   <!-- Chart.js kütüphanesi (kendi sunucumuzdan) ve bizim ortak grafik kodumuz -->
   <script src="/kutuphane/chart.umd.min.js"></script>
   <script src="grafik.js"></script>
+  <!-- Bizim ortak geri sayım kodumuz -->
+  <script src="sayac.js"></script>
   <script>
     // Sunucuya bağlan.
     const socket = io();
@@ -106,6 +120,14 @@
     const cevapGosterDugmesi = document.getElementById("cevapGosterDugmesi");
     const puanBolumu = document.getElementById("puanBolumu");
     const puanListesi = document.getElementById("puanListesi");
+    const sureKutusu = document.getElementById("sureKutusu");
+    const suresizIsareti = document.getElementById("suresizIsareti");
+    const sayac = document.getElementById("sayac");
+
+    // "Süresiz" işaretlenince süre kutusu pasif olsun.
+    suresizIsareti.addEventListener("change", () => {
+      sureKutusu.disabled = suresizIsareti.checked;
+    });
 
     // Boş grafiği bir kere oluşturuyoruz, sonra sadece verilerini güncelleyeceğiz.
     const grafik = grafikOlustur(document.getElementById("grafikAlani"));
@@ -187,7 +209,11 @@
       const secili = soruFormu.querySelector('input[name="dogru"]:checked');
       const dogruSira = secili.value === "" ? null : Number(secili.value);
 
-      const bilgi = { metin: soruMetni.value, secenekler, dogruSira };
+      // Süre: "Süresiz" işaretliyse null, değilse kutudaki sayı.
+      // (Süre kutusu formuSifirla'da silinmez, böylece sonraki soruda da aynı süre kalır.)
+      const sure = suresizIsareti.checked ? null : Number(sureKutusu.value);
+
+      const bilgi = { metin: soruMetni.value, secenekler, dogruSira, sure };
 
       socket.emit("soru-gonder", bilgi, (cevap) => {
         if (cevap.hata) {
@@ -208,9 +234,12 @@
           dogruCevapYazisi.textContent = "Anket sorusu (puan yok)";
         }
 
-        // Soruyu kapatma düğmesini hazırla.
+        // Soruyu kapatma düğmesini hazırla. Süreli soruda da erken bitirmek için kullanılabilir.
         cevapGosterDugmesi.textContent = yarisma ? "Cevabı Göster" : "Oylamayı Bitir";
         cevapGosterDugmesi.disabled = false;
+
+        // Geri sayımı başlat (süresiz soruda kalanMs = null, sayaç gizli kalır).
+        sayaciBaslat(sayac, cevap.kalanMs);
         formuSifirla();
       });
     });
@@ -219,12 +248,16 @@
     cevapGosterDugmesi.addEventListener("click", () => {
       cevapGosterDugmesi.disabled = true;     // İki kez basılmasın
       socket.emit("cevabi-goster", (cevap) => {
-        if (cevap.hata) {
-          soruHata.textContent = cevap.hata;
-          return;
-        }
-        cevapGosterDugmesi.textContent = "Oylama bitti";
+        if (cevap.hata) soruHata.textContent = cevap.hata;
+        // Başarılıysa ekranı "soru-kapandi" olayı günceller (aşağıda).
       });
+    });
+
+    // Soru kapandı: öğretmen düğmeye bastı ya da süre bitti.
+    socket.on("soru-kapandi", () => {
+      sayaciDurdur(sayac);
+      cevapGosterDugmesi.disabled = true;
+      cevapGosterDugmesi.textContent = "Oylama bitti";
     });
 
     // ---------- PUAN TABLOSU ----------
