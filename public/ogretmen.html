@@ -30,8 +30,16 @@
         <textarea id="soruMetni" maxlength="200" placeholder="Örn: Türkiye'nin başkenti neresidir?"></textarea>
 
         <label>Seçenekler</label>
+        <p class="bilgi kucuk">Yarışma sorusu için doğru seçeneğin yanındaki "Doğru" işaretine dokun.
+          İşaretlemezsen soru puansız anket olur.</p>
         <!-- Seçenek kutuları JavaScript ile buraya eklenir -->
         <div id="secenekKutulari"></div>
+
+        <!-- Doğru cevap seçilmezse bu işaret seçili kalır: soru anket olur -->
+        <label class="onay dogru-isaret anket-isaret">
+          <input type="radio" name="dogru" value="" checked>
+          Doğru cevap yok (anket)
+        </label>
 
         <button type="button" id="secenekEkleDugmesi" class="ikincil">+ Seçenek ekle</button>
         <button type="submit" id="soruGonderDugmesi">Soruyu Gönder</button>
@@ -43,9 +51,20 @@
         <hr class="ayrac">
         <h2>Sonuçlar</h2>
         <p id="aktifSoru" class="bilgi"></p>
+        <!-- Sadece öğretmen görür: yarışma sorusunun doğru cevabı -->
+        <p id="dogruCevapYazisi" class="basari"></p>
         <!-- Chart.js grafiği bu canvas'ın içine çizer -->
         <div class="grafik-kutusu"><canvas id="grafikAlani"></canvas></div>
         <p id="oySayisi" class="bilgi"></p>
+        <!-- Oylamayı kapatır; yarışma sorusunda doğru cevabı ve puanları öğrencilere gösterir -->
+        <button id="cevapGosterDugmesi">Cevabı Göster</button>
+      </div>
+
+      <!-- Puan tablosu (ilk yarışma sorusu gönderilince görünür) -->
+      <div id="puanBolumu" class="gizli">
+        <hr class="ayrac">
+        <h2>Puan Tablosu</h2>
+        <ol id="puanListesi" class="liste puan-listesi"></ol>
       </div>
 
       <!-- Katılımcı listesi -->
@@ -83,6 +102,10 @@
     const sonucBolumu = document.getElementById("sonucBolumu");
     const aktifSoru = document.getElementById("aktifSoru");
     const oySayisi = document.getElementById("oySayisi");
+    const dogruCevapYazisi = document.getElementById("dogruCevapYazisi");
+    const cevapGosterDugmesi = document.getElementById("cevapGosterDugmesi");
+    const puanBolumu = document.getElementById("puanBolumu");
+    const puanListesi = document.getElementById("puanListesi");
 
     // Boş grafiği bir kere oluşturuyoruz, sonra sadece verilerini güncelleyeceğiz.
     const grafik = grafikOlustur(document.getElementById("grafikAlani"));
@@ -119,8 +142,20 @@
       kutu.maxLength = 100;
       kutu.placeholder = HARFLER[adet] + " seçeneği";
 
+      // "Doğru" işareti (radio = gruptan sadece biri seçilebilen yuvarlak düğme).
+      // value = seçeneğin sırası (0 = A, 1 = B ...).
+      const dogruEtiketi = document.createElement("label");
+      dogruEtiketi.className = "onay dogru-isaret";
+      const dogruIsareti = document.createElement("input");
+      dogruIsareti.type = "radio";
+      dogruIsareti.name = "dogru";
+      dogruIsareti.value = adet;
+      dogruEtiketi.appendChild(dogruIsareti);
+      dogruEtiketi.appendChild(document.createTextNode("Doğru"));
+
       satir.appendChild(harf);
       satir.appendChild(kutu);
+      satir.appendChild(dogruEtiketi);
       secenekKutulari.appendChild(satir);
 
       // 6 seçeneğe ulaşınca "ekle" düğmesini gizle.
@@ -133,6 +168,8 @@
       secenekKutulari.innerHTML = "";
       secenekKutusuEkle();
       secenekKutusuEkle();
+      // "Doğru cevap yok (anket)" işaretini tekrar seç.
+      soruFormu.querySelector('input[name="dogru"][value=""]').checked = true;
     }
     formuSifirla();                          // Sayfa açılınca 2 kutu hazır olsun
 
@@ -144,8 +181,13 @@
       soruHata.textContent = "";
 
       // Bütün seçenek kutularındaki yazıları bir listeye topla.
-      const secenekler = [...secenekKutulari.querySelectorAll("input")].map((k) => k.value);
-      const bilgi = { metin: soruMetni.value, secenekler };
+      const secenekler = [...secenekKutulari.querySelectorAll('input[type="text"]')].map((k) => k.value);
+
+      // Hangi "Doğru" işareti seçili? Anket işaretiyse (value boş) doğru cevap yok demektir.
+      const secili = soruFormu.querySelector('input[name="dogru"]:checked');
+      const dogruSira = secili.value === "" ? null : Number(secili.value);
+
+      const bilgi = { metin: soruMetni.value, secenekler, dogruSira };
 
       socket.emit("soru-gonder", bilgi, (cevap) => {
         if (cevap.hata) {
@@ -155,7 +197,49 @@
         // Başarılı: soruyu sonuç bölümünde göster, formu temizle.
         aktifSoru.textContent = bilgi.metin.trim();
         sonucBolumu.classList.remove("gizli");
+
+        const yarisma = cevap.dogruSecenekId !== null;
+        if (yarisma) {
+          // Doğru seçeneğin harfini ve metnini bul, sadece öğretmene göster.
+          const sira = cevap.secenekler.findIndex((s) => s.id === cevap.dogruSecenekId);
+          dogruCevapYazisi.textContent = "Doğru cevap: " + HARFLER[sira] + ") " + cevap.secenekler[sira].metin;
+          puanBolumu.classList.remove("gizli");  // İlk yarışma sorusuyla puan tablosu görünür
+        } else {
+          dogruCevapYazisi.textContent = "Anket sorusu (puan yok)";
+        }
+
+        // Soruyu kapatma düğmesini hazırla.
+        cevapGosterDugmesi.textContent = yarisma ? "Cevabı Göster" : "Oylamayı Bitir";
+        cevapGosterDugmesi.disabled = false;
         formuSifirla();
+      });
+    });
+
+    // ---------- CEVABI GÖSTER / OYLAMAYI BİTİR ----------
+    cevapGosterDugmesi.addEventListener("click", () => {
+      cevapGosterDugmesi.disabled = true;     // İki kez basılmasın
+      socket.emit("cevabi-goster", (cevap) => {
+        if (cevap.hata) {
+          soruHata.textContent = cevap.hata;
+          return;
+        }
+        cevapGosterDugmesi.textContent = "Oylama bitti";
+      });
+    });
+
+    // ---------- PUAN TABLOSU ----------
+    // Sunucu her oyda ve her katılımda güncel tabloyu gönderir.
+    socket.on("puan-tablosu", (paket) => {
+      puanListesi.innerHTML = "";
+      paket.liste.forEach((kisi) => {
+        const satir = document.createElement("li");
+        const ad = document.createElement("span");
+        ad.textContent = kisi.sira + ". " + kisi.isim;
+        const puan = document.createElement("b");
+        puan.textContent = kisi.puan + " puan";
+        satir.appendChild(ad);
+        satir.appendChild(puan);
+        puanListesi.appendChild(satir);
       });
     });
 

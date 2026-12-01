@@ -52,6 +52,7 @@
 
     <!-- 3. bölüm: Soru ve oy düğmeleri (başta gizli) -->
     <div id="soruBolumu" class="gizli">
+      <p id="soruTuru" class="bilgi kucuk"></p>
       <h2 id="soruMetni"></h2>
       <div id="oyDugmeleri" class="oy-dugmeleri"></div>
       <p id="oyMesaji" class="basari"></p>
@@ -61,6 +62,13 @@
       <div id="grafikBolumu" class="gizli">
         <h3>Anlık sonuçlar</h3>
         <div class="grafik-kutusu"><canvas id="grafikAlani"></canvas></div>
+      </div>
+
+      <!-- Yarışma sorusunun cevabı gösterilince açılan puan tablosu (başta gizli) -->
+      <div id="puanBolumu" class="gizli">
+        <h3>Puan Tablosu</h3>
+        <ol id="puanListesi" class="liste puan-listesi"></ol>
+        <p id="benimSiram" class="bilgi"></p>
       </div>
     </div>
 
@@ -140,6 +148,10 @@
     const cikisBolumu = document.getElementById("cikisBolumu");
     const cikDugmesi = document.getElementById("cikDugmesi");
     const grafikBolumu = document.getElementById("grafikBolumu");
+    const soruTuru = document.getElementById("soruTuru");
+    const puanBolumu = document.getElementById("puanBolumu");
+    const puanListesi = document.getElementById("puanListesi");
+    const benimSiram = document.getElementById("benimSiram");
 
     // Boş grafiği bir kere oluşturuyoruz, oy verince verileriyle dolduracağız.
     const grafik = grafikOlustur(document.getElementById("grafikAlani"));
@@ -220,12 +232,17 @@
     });
 
     // ---------- SORU GELİNCE ----------
+    // Sunucu bu olayı 3 durumda gönderir: yeni soru geldi, sayfa yenilendi, öğretmen "Cevabı Göster" dedi.
+    // Hepsinde soruyu, gelen bilgiye göre baştan çiziyoruz.
     socket.on("yeni-soru", (soru) => {
       aktifSoruId = soru.id;
-      grafikBolumu.classList.add("gizli");   // Yeni soruda grafik, oy verilene kadar gizli
+      grafikBolumu.classList.add("gizli");   // Grafik, oy verilene (ya da soru kapanana) kadar gizli
+      // Puan tablosu sadece yarışma sorusunun cevabı gösterilince açık kalır.
+      if (!(soru.kapandi && soru.puanli)) puanBolumu.classList.add("gizli");
       bekleme.classList.add("gizli");
       soruBolumu.classList.remove("gizli");
       soruMetni.textContent = soru.metin;
+      soruTuru.textContent = soru.puanli ? "🏆 Yarışma sorusu: doğru cevaba puan var" : "";
       oyMesaji.textContent = "";
       oyHata.textContent = "";
       oyDugmeleri.innerHTML = "";
@@ -239,10 +256,32 @@
 
         // Daha önce bu soruya oy verdiyse (örneğin sayfayı yeniledi) seçimini göster.
         if (soru.verilenOy === secenek.id) dugme.classList.add("secildi");
+
+        // Soru kapandıysa: doğru seçenek yeşil, öğrencinin yanlış seçimi kırmızı.
+        if (soru.kapandi && soru.dogruSecenekId !== null) {
+          if (secenek.id === soru.dogruSecenekId) dugme.classList.add("dogru");
+          else if (secenek.id === soru.verilenOy) dugme.classList.add("yanlis");
+        }
       });
 
-      if (soru.verilenOy !== null) dugmeleriKilitle("Bu soruya zaten oy verdin ✔");
+      // Yanlış cevap ya da oy vermeme mesajı kırmızı görünsün (olumsuz).
+      const olumsuz = soru.kapandi && soru.puanli && soru.verilenOy !== soru.dogruSecenekId;
+      oyMesaji.classList.toggle("olumsuz", olumsuz);
+
+      if (soru.kapandi) {
+        dugmeleriKilitle(kapanisMesaji(soru));
+      } else if (soru.verilenOy !== null) {
+        dugmeleriKilitle("Bu soruya zaten oy verdin ✔");
+      }
     });
+
+    // Soru kapandığında öğrenciye gösterilecek mesajı hazırlar.
+    function kapanisMesaji(soru) {
+      if (!soru.puanli) return "Oylama bitti.";
+      if (soru.verilenOy === null) return "Bu soruya oy vermedin.";
+      if (soru.verilenOy === soru.dogruSecenekId) return "Doğru! +" + soru.kazanilanPuan + " puan 🎉";
+      return "Yanlış cevap. Bu sorudan puan alamadın.";
+    }
 
     // Bütün oy düğmelerini kapatır ve mesaj gösterir.
     function dugmeleriKilitle(mesaj) {
@@ -273,6 +312,33 @@
       grafikBolumu.classList.remove("gizli");
       grafigiGuncelle(grafik, paket.sonuclar);  // grafik.js içindeki ortak fonksiyon
     });
+
+    // ---------- PUAN TABLOSU ----------
+    // Sunucu, yarışma sorusunun cevabı gösterilince gönderir: ilk 10 kişi + benim sıram.
+    socket.on("puan-tablosu", (paket) => {
+      puanListesi.innerHTML = "";
+      paket.liste.forEach((kisi) => puanListesi.appendChild(puanSatiri(kisi)));
+
+      // Ben ilk 10'da değilsem kendi sıramı listenin altına ayrıca yaz.
+      const ilk10daMiyim = paket.liste.some((k) => k.ben);
+      benimSiram.textContent = (paket.ben && !ilk10daMiyim)
+        ? "Senin sıran: " + paket.ben.sira + ". (" + paket.ben.puan + " puan)"
+        : "";
+      puanBolumu.classList.remove("gizli");
+    });
+
+    // Puan tablosunun bir satırını oluşturur. Kendi satırım vurgulanır.
+    function puanSatiri(kisi) {
+      const satir = document.createElement("li");
+      if (kisi.ben) satir.classList.add("ben");
+      const ad = document.createElement("span");
+      ad.textContent = kisi.sira + ". " + kisi.isim;
+      const puan = document.createElement("b");
+      puan.textContent = kisi.puan + " puan";
+      satir.appendChild(ad);
+      satir.appendChild(puan);
+      return satir;
+    }
 
     // Öğretmen bu öğrenciyi atarsa:
     socket.on("atildin", () => {

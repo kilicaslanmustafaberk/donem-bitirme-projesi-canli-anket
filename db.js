@@ -40,7 +40,8 @@ db.exec(`
     id      INTEGER PRIMARY KEY AUTOINCREMENT,
     oda_id  INTEGER NOT NULL REFERENCES odalar(id),
     metin   TEXT NOT NULL,
-    zaman   TEXT NOT NULL
+    zaman   TEXT NOT NULL,
+    dogru_secenek_id INTEGER                -- doğru seçenek (anket sorusunda boş)
   );
 
   CREATE TABLE IF NOT EXISTS secenekler (
@@ -56,9 +57,24 @@ db.exec(`
     secenek_id  INTEGER NOT NULL REFERENCES secenekler(id),
     tarayici_id TEXT NOT NULL,
     zaman       TEXT NOT NULL,
+    puan        INTEGER NOT NULL DEFAULT 0, -- bu oydan kazanılan puan (yanlış/anket = 0)
     UNIQUE (soru_id, tarayici_id)           -- Bir tarayıcı bir soruya sadece 1 oy verebilir
   );
 `);
+
+// ---------- ESKİ VERİ TABANINI GÜNCELLEME ----------
+// Parça 5'ten önce oluşturulmuş veri tabanında yeni sütunlar yok.
+// "CREATE TABLE IF NOT EXISTS" var olan tabloyu değiştirmediği için eksik sütunları burada ekliyoruz.
+function sutunEkle(tablo, sutun, tanim) {
+  // PRAGMA table_info: tablonun sütunlarını listeler.
+  const sutunlar = db.prepare("PRAGMA table_info(" + tablo + ")").all().map((s) => s.name);
+  if (!sutunlar.includes(sutun)) {
+    db.exec("ALTER TABLE " + tablo + " ADD COLUMN " + sutun + " " + tanim);
+    console.log("Veri tabanı güncellendi:", tablo + "." + sutun, "eklendi.");
+  }
+}
+sutunEkle("sorular", "dogru_secenek_id", "INTEGER");
+sutunEkle("oylar", "puan", "INTEGER NOT NULL DEFAULT 0");
 
 // ---------- SUNUCU AÇILIRKEN TEMİZLİK ----------
 // Sunucu kapanınca hafızadaki odalar silinir. Veri tabanında "açık" görünen odaları kapalı yap.
@@ -101,7 +117,8 @@ function katilimciEkle(odaId, isim, tarayiciId, ip) {
 }
 
 // Soruyu ve seçeneklerini kaydeder. Kaydedilen soruyu id'leriyle birlikte döndürür.
-function soruEkle(odaId, metin, secenekMetinleri) {
+// dogruSira: doğru seçeneğin sırası (0 = A, 1 = B...). Anket sorusunda null.
+function soruEkle(odaId, metin, secenekMetinleri, dogruSira) {
   // BEGIN ... COMMIT: ya hepsi kaydedilir ya hiçbiri (yarım soru kalmasın).
   db.exec("BEGIN");
   try {
@@ -114,29 +131,48 @@ function soruEkle(odaId, metin, secenekMetinleri) {
       return { id, metin: secenekMetni };
     });
 
+    // Doğru seçenek işaretlendiyse onun id'sini soruya yaz.
+    const dogruSecenekId = dogruSira === null ? null : secenekler[dogruSira].id;
+    db.prepare("UPDATE sorular SET dogru_secenek_id = ? WHERE id = ?").run(dogruSecenekId, soruId);
+
     db.exec("COMMIT");
-    return { id: soruId, metin, secenekler };
+    return { id: soruId, metin, secenekler, dogruSecenekId };
   } catch (hata) {
     db.exec("ROLLBACK"); // Hata olursa yapılanları geri al
     throw hata;
   }
 }
 
-// Oyu kaydeder. Bu tarayıcı bu soruya daha önce oy verdiyse false döner.
-function oyEkle(soruId, secenekId, tarayiciId) {
-  // "OR IGNORE": UNIQUE kuralına takılırsa hata verme, sadece ekleme.
-  const sonuc = db.prepare(`
-    INSERT OR IGNORE INTO oylar (soru_id, secenek_id, tarayici_id, zaman)
-    VALUES (?, ?, ?, datetime('now'))
-  `).run(soruId, secenekId, tarayiciId);
-  return sonuc.changes === 1; // 1 satır eklendiyse oy kabul edildi
+// Doğru cevap verenler arasındaki sıraya göre puan hesaplar.
+// 1. doğru = 100, 2. doğru = 95, 3. doğru = 90 ... en az 5.
+function puanHesapla(dogruSirasi) {
+  return Math.max(100 - 5 * (dogruSirasi - 1), 5);
 }
 
-// Bu tarayıcı bu soruya oy verdi mi? Verdiyse seçtiği seçeneğin id'sini, vermediyse null döndürür.
+// Oyu kaydeder ve puanını hesaplar.
+// Döndürdüğü: { kabul: true/false, puan: sayı }. Daha önce oy verdiyse kabul = false.
+function oyEkle(soruId, secenekId, tarayiciId, dogruSecenekId) {
+  let puan = 0;                                   // Yanlış cevap ya da anket sorusu = 0 puan
+  if (dogruSecenekId !== null && secenekId === dogruSecenekId) {
+    // Bu oydan önce kaç kişi doğru cevap vermiş? Bu kişi onlardan bir sonraki sıradadır.
+    const oncekiDogrular = db.prepare("SELECT COUNT(*) AS sayi FROM oylar WHERE soru_id = ? AND secenek_id = ?")
+      .get(soruId, dogruSecenekId).sayi;
+    puan = puanHesapla(oncekiDogrular + 1);
+  }
+
+  // "OR IGNORE": UNIQUE kuralına takılırsa hata verme, sadece ekleme.
+  const sonuc = db.prepare(`
+    INSERT OR IGNORE INTO oylar (soru_id, secenek_id, tarayici_id, zaman, puan)
+    VALUES (?, ?, ?, datetime('now'), ?)
+  `).run(soruId, secenekId, tarayiciId, puan);
+  return { kabul: sonuc.changes === 1, puan }; // 1 satır eklendiyse oy kabul edildi
+}
+
+// Bu tarayıcının bu soruya verdiği oyu döndürür: { secenekId, puan }. Oy vermediyse null.
 function verilenOy(soruId, tarayiciId) {
-  const satir = db.prepare("SELECT secenek_id FROM oylar WHERE soru_id = ? AND tarayici_id = ?")
+  const satir = db.prepare("SELECT secenek_id, puan FROM oylar WHERE soru_id = ? AND tarayici_id = ?")
     .get(soruId, tarayiciId);
-  return satir ? satir.secenek_id : null;
+  return satir ? { secenekId: satir.secenek_id, puan: satir.puan } : null;
 }
 
 // Bir soruya oy vermiş bütün tarayıcı kimliklerini liste olarak döndürür.
@@ -159,5 +195,35 @@ function sonuclar(soruId) {
   `).all(soruId);
 }
 
+// Odanın puan tablosu: odaya katılmış her tarayıcının toplam puanı, büyükten küçüğe.
+// Eşit puanlılar aynı sırayı alır (örnek: 1, 2, 2, 4).
+function puanTablosu(odaId) {
+  const satirlar = db.prepare(`
+    SELECT
+      k.tarayici_id,
+      -- Kişinin bu odada kullandığı EN SON ad (sayfayı yenileyip farklı ad yazmış olabilir)
+      (SELECT k2.isim FROM katilimcilar k2
+        WHERE k2.oda_id = k.oda_id AND k2.tarayici_id = k.tarayici_id
+        ORDER BY k2.id DESC LIMIT 1) AS isim,
+      -- Bu odadaki bütün sorulardan kazandığı puanların toplamı (hiç yoksa 0)
+      (SELECT COALESCE(SUM(o.puan), 0) FROM oylar o
+        JOIN sorular s ON s.id = o.soru_id
+        WHERE s.oda_id = k.oda_id AND o.tarayici_id = k.tarayici_id) AS puan
+    FROM katilimcilar k
+    WHERE k.oda_id = ?
+    GROUP BY k.tarayici_id          -- Her kişi bir kez listelensin
+    ORDER BY puan DESC, isim
+  `).all(odaId);
+
+  // Sıra numaralarını ver: puanı bir öncekiyle aynıysa aynı sırayı al.
+  satirlar.forEach((satir, i) => {
+    satir.sira = (i > 0 && satir.puan === satirlar[i - 1].puan) ? satirlar[i - 1].sira : i + 1;
+  });
+  return satirlar;
+}
+
 // Bu fonksiyonları server.js kullanabilsin diye dışarı açıyoruz.
-module.exports = { odaOlustur, odaKapat, katilimciEkle, soruEkle, oyEkle, verilenOy, oyVerenler, sonuclar };
+module.exports = {
+  odaOlustur, odaKapat, katilimciEkle, soruEkle, oyEkle,
+  verilenOy, oyVerenler, sonuclar, puanTablosu
+};

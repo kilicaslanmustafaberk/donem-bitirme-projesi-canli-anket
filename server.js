@@ -31,7 +31,11 @@ app.use("/kutuphane", express.static("node_modules/chart.js/dist"));
 //        id: 7,                                   // veri tabanındaki oda numarası
 //        ogretmenId: "abc123",                    // öğretmenin bağlantı kimliği
 //        katilimcilar: { "xyz789": { isim: "Ayşe", tarayiciId: "k3j..." } },
-//        aktifSoru: { id: 12, metin: "...", secenekler: [{ id: 30, metin: "..." }] } // ya da null
+//        aktifSoru: {                             // ya da null
+//          id: 12, metin: "...", secenekler: [{ id: 30, metin: "..." }],
+//          dogruSecenekId: 31,                    // anket sorusunda null (öğrencilere gönderilmez!)
+//          kapandi: false                         // öğretmen "Cevabı Göster" deyince true
+//        }
 //      }
 //    }
 const odalar = {};
@@ -57,7 +61,8 @@ function listeyiGonder(kod) {
 
 // Aktif sorunun oy sayılarını veri tabanından okur ve
 // öğretmene + o soruya OY VERMİŞ öğrencilere gönderir.
-// Oy vermeyen öğrenciye sonuç hiç gönderilmez (başkalarının oyundan etkilenmesin).
+// Oy vermeyen öğrenciye sonuç gönderilmez (başkalarının oyundan etkilenmesin).
+// Soru kapandıysa (Cevabı Göster) herkes görebilir.
 function sonuclariGonder(kod) {
   const oda = odalar[kod];
   if (!oda || !oda.aktifSoru) return;
@@ -67,20 +72,62 @@ function sonuclariGonder(kod) {
 
   const oyVerenler = vt.oyVerenler(oda.aktifSoru.id);  // Oy vermiş tarayıcı kimlikleri
   for (const [ogrenciSoketId, kisi] of Object.entries(oda.katilimcilar)) {
-    if (oyVerenler.includes(kisi.tarayiciId)) {
+    if (oda.aktifSoru.kapandi || oyVerenler.includes(kisi.tarayiciId)) {
       io.to(ogrenciSoketId).emit("sonuclar", paket);
     }
   }
 }
 
-// Öğrenciye gönderilecek soru bilgisini hazırlar (daha önce oy verdiyse hangi seçeneği seçtiği de eklenir).
+// Puan tablosunu öğretmene gönderir (öğretmen her zaman canlı görür).
+// ogrencilereDe = true ise odadaki öğrencilere de gönderir:
+// her öğrenciye ilk 10 kişi + kendi sırası gider. Tarayıcı kimlikleri ASLA gönderilmez.
+function puanTablosunuGonder(kod, ogrencilereDe) {
+  const oda = odalar[kod];
+  if (!oda) return;
+
+  const tablo = vt.puanTablosu(oda.id);
+  // Sadece ekranda gereken bilgileri al (tarayici_id gizli kalsın).
+  const temizle = (satir) => ({ sira: satir.sira, isim: satir.isim, puan: satir.puan });
+
+  io.to(oda.ogretmenId).emit("puan-tablosu", { liste: tablo.map(temizle) });
+
+  if (!ogrencilereDe) return;
+  const ilk10 = tablo.slice(0, 10);
+  for (const [ogrenciSoketId, kisi] of Object.entries(oda.katilimcilar)) {
+    const benimSatirim = tablo.find((satir) => satir.tarayici_id === kisi.tarayiciId);
+    io.to(ogrenciSoketId).emit("puan-tablosu", {
+      // "ben: true" → bu satır, tabloyu alan öğrencinin kendi satırı (ekranda vurgulanır).
+      liste: ilk10.map((satir) => ({ ...temizle(satir), ben: satir.tarayici_id === kisi.tarayiciId })),
+      ben: benimSatirim ? temizle(benimSatirim) : null
+    });
+  }
+}
+
+// Öğrenciye gönderilecek soru bilgisini hazırlar.
+// Doğru cevap ve kazanılan puan SADECE soru kapandıktan sonra eklenir.
 function ogrenciIcinSoru(soru, tarayiciId) {
+  const oy = vt.verilenOy(soru.id, tarayiciId);      // { secenekId, puan } ya da null
   return {
     id: soru.id,
     metin: soru.metin,
     secenekler: soru.secenekler,
-    verilenOy: vt.verilenOy(soru.id, tarayiciId) // oy vermediyse null
+    puanli: soru.dogruSecenekId !== null,             // Yarışma sorusu mu? (hangisinin doğru olduğu söylenmez)
+    verilenOy: oy ? oy.secenekId : null,              // oy vermediyse null
+    kapandi: soru.kapandi,
+    dogruSecenekId: soru.kapandi ? soru.dogruSecenekId : null,
+    kazanilanPuan: soru.kapandi && oy ? oy.puan : null
   };
+}
+
+// Aktif soruyu tek bir öğrenciye, onun durumuna göre gönderir:
+// soru + (oy verdiyse ya da soru kapandıysa) grafik + (soru kapandıysa) puan tablosu.
+function soruyuOgrenciyeGonder(oda, ogrenciSoketId, tarayiciId) {
+  const soru = ogrenciIcinSoru(oda.aktifSoru, tarayiciId);
+  io.to(ogrenciSoketId).emit("yeni-soru", soru);
+
+  if (soru.kapandi || soru.verilenOy !== null) {
+    io.to(ogrenciSoketId).emit("sonuclar", { soruId: soru.id, sonuclar: vt.sonuclar(soru.id) });
+  }
 }
 
 // 5) Bir tarayıcı Socket.IO ile bağlandığında bu fonksiyon çalışır.
@@ -156,15 +203,13 @@ io.on("connection", (socket) => {
     cevap({ basarili: true, kod, isim });
     listeyiGonder(kod);             // Öğretmenin listesini güncelle
 
-    // Odada şu an bir soru varsa, sonradan katılan öğrenci de görsün.
-    if (oda.aktifSoru) {
-      const soru = ogrenciIcinSoru(oda.aktifSoru, tarayiciId);
-      socket.emit("yeni-soru", soru);
-      // Bu soruya daha önce oy verdiyse (örneğin sayfayı yeniledi) grafiği de hemen göster.
-      if (soru.verilenOy !== null) {
-        socket.emit("sonuclar", { soruId: soru.id, sonuclar: vt.sonuclar(soru.id) });
-      }
-    }
+    // Odada şu an bir soru varsa, sonradan katılan (ya da sayfayı yenileyen) öğrenci de görsün.
+    if (oda.aktifSoru) soruyuOgrenciyeGonder(oda, socket.id, tarayiciId);
+
+    // Puan tablosu: öğretmene yeni kişiyi göster.
+    // Yarışma sorusunun cevabı gösterilmişse öğrenciler de tabloyu görüyor demektir, onlara da gönder.
+    const tabloAcik = oda.aktifSoru !== null && oda.aktifSoru.kapandi && oda.aktifSoru.dogruSecenekId !== null;
+    puanTablosunuGonder(kod, tabloAcik);
   });
 
   // ---------- ÖĞRETMEN: SORU GÖNDER ----------
@@ -176,10 +221,25 @@ io.on("connection", (socket) => {
     if (!oda || oda.ogretmenId !== socket.id) return cevap({ hata: "Önce oda açmalısın." });
 
     const metin = String(bilgi.metin || "").trim();
+    const hamSecenekler = Array.isArray(bilgi.secenekler) ? bilgi.secenekler : [];
+    // dogruSira: işaretlenen doğru seçeneğin formdaki sırası (anket sorusunda null).
+    const dogruSira = Number.isInteger(bilgi.dogruSira) ? bilgi.dogruSira : null;
+
+    // Doğru işaretlenen seçenek boş bırakılmış olmasın.
+    if (dogruSira !== null && String(hamSecenekler[dogruSira] || "").trim() === "") {
+      return cevap({ hata: "Doğru olarak işaretlenen seçenek boş olamaz." });
+    }
+
     // Boş seçenekleri at, kalanların boşluklarını temizle.
-    const secenekler = (Array.isArray(bilgi.secenekler) ? bilgi.secenekler : [])
-      .map((s) => String(s).trim())
-      .filter((s) => s !== "");
+    // Boşlar atılınca sıralar kayabilir, bu yüzden doğru seçeneğin YENİ sırasını da buluyoruz.
+    const secenekler = [];
+    let yeniDogruSira = null;
+    hamSecenekler.forEach((s, eskiSira) => {
+      const temiz = String(s).trim();
+      if (temiz === "") return;
+      if (eskiSira === dogruSira) yeniDogruSira = secenekler.length;
+      secenekler.push(temiz);
+    });
 
     if (metin === "") return cevap({ hata: "Soru boş olamaz." });
     if (metin.length > 200) return cevap({ hata: "Soru en fazla 200 karakter olabilir." });
@@ -188,17 +248,42 @@ io.on("connection", (socket) => {
     if (secenekler.some((s) => s.length > 100)) return cevap({ hata: "Bir seçenek en fazla 100 karakter olabilir." });
 
     // Veri tabanına kaydet ve odanın aktif sorusu yap.
-    oda.aktifSoru = vt.soruEkle(oda.id, metin, secenekler);
-    console.log("Soru gönderildi:", kod, "-", metin);
+    oda.aktifSoru = vt.soruEkle(oda.id, metin, secenekler, yeniDogruSira);
+    oda.aktifSoru.kapandi = false;
+    console.log("Soru gönderildi:", kod, "-", metin, yeniDogruSira === null ? "(anket)" : "(yarışma)");
 
-    // Odadaki her öğrenciye soruyu gönder.
+    // Odadaki her öğrenciye soruyu gönder (doğru cevap bilgisi gitmez).
     // (Herkesin kendi tarayıcı kimliği farklı olduğu için tek tek gönderiyoruz.)
     for (const [ogrenciSoketId, kisi] of Object.entries(oda.katilimcilar)) {
-      io.to(ogrenciSoketId).emit("yeni-soru", ogrenciIcinSoru(oda.aktifSoru, kisi.tarayiciId));
+      soruyuOgrenciyeGonder(oda, ogrenciSoketId, kisi.tarayiciId);
     }
 
-    cevap({ basarili: true });
+    // Öğretmene doğru seçeneğin id'sini de söyle (kendi ekranında göstermek için).
+    cevap({ basarili: true, dogruSecenekId: oda.aktifSoru.dogruSecenekId, secenekler: oda.aktifSoru.secenekler });
     sonuclariGonder(kod);           // Öğretmen ekranında sayılar 0'dan başlasın
+  });
+
+  // ---------- ÖĞRETMEN: CEVABI GÖSTER / OYLAMAYI BİTİR ----------
+  socket.on("cevabi-goster", (cevap) => {
+    const kod = socket.data.odaKodu;
+    const oda = odalar[kod];
+
+    // Güvenlik: sadece o odanın öğretmeni yapabilir.
+    if (!oda || oda.ogretmenId !== socket.id) return cevap({ hata: "Önce oda açmalısın." });
+    if (!oda.aktifSoru) return cevap({ hata: "Aktif bir soru yok." });
+    if (oda.aktifSoru.kapandi) return cevap({ hata: "Bu soru zaten kapandı." });
+
+    oda.aktifSoru.kapandi = true;   // Artık oy kabul edilmez
+    console.log("Soru kapandı:", kod, "-", oda.aktifSoru.metin);
+
+    // Her öğrenciye sorunun son halini gönder: doğru cevap, kendi puanı ve grafik.
+    for (const [ogrenciSoketId, kisi] of Object.entries(oda.katilimcilar)) {
+      soruyuOgrenciyeGonder(oda, ogrenciSoketId, kisi.tarayiciId);
+    }
+    // Puan tablosunu herkese göster (sadece yarışma sorusunda).
+    puanTablosunuGonder(kod, oda.aktifSoru.dogruSecenekId !== null);
+
+    cevap({ basarili: true });
   });
 
   // ---------- ÖĞRENCİ: OY VER ----------
@@ -210,15 +295,19 @@ io.on("connection", (socket) => {
     if (!oda || !oda.katilimcilar[socket.id]) return cevap({ hata: "Odada değilsin." });
     const soru = oda.aktifSoru;
     if (!soru || soru.id !== bilgi.soruId) return cevap({ hata: "Bu soru artık aktif değil." });
+    if (soru.kapandi) return cevap({ hata: "Oylama bitti." });
     if (!soru.secenekler.some((s) => s.id === bilgi.secenekId)) return cevap({ hata: "Geçersiz seçenek." });
 
-    // Veri tabanına yazmayı dene. Daha önce oy verdiyse UNIQUE kuralı yüzünden eklenmez.
-    const kabul = vt.oyEkle(soru.id, bilgi.secenekId, socket.data.tarayiciId);
-    if (!kabul) return cevap({ hata: "Bu soruya zaten oy verdin." });
+    // Veri tabanına yazmayı dene (puan da burada hesaplanır).
+    // Daha önce oy verdiyse UNIQUE kuralı yüzünden eklenmez.
+    const sonuc = vt.oyEkle(soru.id, bilgi.secenekId, socket.data.tarayiciId, soru.dogruSecenekId);
+    if (!sonuc.kabul) return cevap({ hata: "Bu soruya zaten oy verdin." });
 
-    console.log(oda.katilimcilar[socket.id].isim, "oy verdi:", kod);
+    console.log(oda.katilimcilar[socket.id].isim, "oy verdi:", kod, "- puan:", sonuc.puan);
+    // Öğrenciye puanını şimdi SÖYLEMİYORUZ (doğru mu yanlış mı anlaşılmasın). "Cevabı Göster"de görecek.
     cevap({ basarili: true });
-    sonuclariGonder(kod);           // Öğretmen ekranındaki sayıları güncelle
+    sonuclariGonder(kod);           // Grafikleri güncelle
+    puanTablosunuGonder(kod, false); // Öğretmenin puan tablosunu güncelle
   });
 
   // ---------- ÖĞRENCİ: ODADAN ÇIK ----------
