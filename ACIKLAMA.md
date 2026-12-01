@@ -104,3 +104,15 @@ Yeni kütüphane kurulmadı. Veri tabanı olarak Node.js'in içinde hazır gelen
 **Bilinen sınırlar:**
 - Aynı tarayıcının sekmeleri aynı kişi sayılır. Farklı tarayıcı ya da gizli sekme farklı kişi sayılır.
 - Bilgisayarda test ederken IP `::1` görünür. Bu, "bu bilgisayarın kendisi" demek. Telefondan bağlanınca gerçek yerel IP görünecek.
+
+## Ek düzeltme (Parça 3 sonrası) - Sayfa yenilenince odaya dönme ve "Odadan Çık"
+
+**Değişen dosyalar:** `server.js`, `public/index.html`, `public/ogretmen.html`, `YOL-HARITASI.md` (Parça 7.5 eklendi).
+
+**Nasıl çalışıyor:**
+1. Öğrenci katılınca oda kodu ve adı `localStorage`'a `oturum` adıyla yazılır (JSON olarak).
+2. Sayfa açılınca `oturum` varsa form gizlenir, "Odaya geri bağlanılıyor..." yazar. Socket.IO'nun `connect` olayında öğrenci otomatik olarak tekrar katılır. `connect`, internet kısa süre kopup geri geldiğinde de çalışır, yani telefonda bağlantı gidip gelse bile öğrenci odasına döner.
+3. Sunucu, aynı tarayıcı kimliğiyle gelen kişiyi "geri dönen öğrenci" sayar ve eski kaydını siler. Bu sayede "Bu ad odada zaten var" hatası çıkmaz, öğretmen listesinde de isim iki kez görünmez. Aynı tarayıcıda ikinci sekme açılırsa eski sekmeye "Bu oda başka bir sekmede açıldı" yazısı gider.
+4. "Odadan Çık" düğmesi `odadan-cik` olayını gönderir. Sunucu öğrenciyi listeden siler ama verdiği oyları silmez. Tarayıcıdaki `oturum` silinir, böylece sayfa yenilense de odaya otomatik dönülmez.
+5. Oda kapanırsa, öğrenci atılırsa ya da otomatik katılım başarısız olursa da `oturum` silinir ve form açılır. Adı form kutusuna hazır yazılı gelir.
+6. Öğretmen ekranındaki yazı "Toplam X oy · Odada Y kişi" olarak değişti, çünkü odadan çıkanların oyları da sayılmaya devam ediyor.

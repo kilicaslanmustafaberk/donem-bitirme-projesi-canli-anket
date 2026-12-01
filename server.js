@@ -105,6 +105,21 @@ io.on("connection", (socket) => {
     const oda = odalar[kod];
     if (!oda) return cevap({ hata: "Böyle bir oda yok. Kodu kontrol et." });
 
+    // Aynı tarayıcı bu odada zaten kayıtlıysa (örneğin sayfayı yeniledi ya da ikinci sekme açtı)
+    // bu "aynı öğrencinin geri dönmesi" demektir: eski kaydını sil, yeni bağlantı onun yerini alsın.
+    for (const [eskiSoketId, kisi] of Object.entries(oda.katilimcilar)) {
+      if (kisi.tarayiciId === tarayiciId && eskiSoketId !== socket.id) {
+        delete oda.katilimcilar[eskiSoketId];
+        const eskiSoket = io.sockets.sockets.get(eskiSoketId);
+        if (eskiSoket) {
+          // Eski sekme hâlâ açıksa ona haber ver ve odadan çıkar.
+          eskiSoket.emit("baska-sekmede-acildi");
+          eskiSoket.leave(kod);
+          eskiSoket.data.odaKodu = null;
+        }
+      }
+    }
+
     // Aynı odada aynı isim varsa izin verme (öğretmen listede kimin kim olduğunu karıştırmasın).
     const isimler = Object.values(oda.katilimcilar).map((k) => k.isim.toLowerCase());
     if (isimler.includes(isim.toLowerCase())) {
@@ -182,6 +197,21 @@ io.on("connection", (socket) => {
     console.log(oda.katilimcilar[socket.id].isim, "oy verdi:", kod);
     cevap({ basarili: true });
     sonuclariGonder(kod);           // Öğretmen ekranındaki sayıları güncelle
+  });
+
+  // ---------- ÖĞRENCİ: ODADAN ÇIK ----------
+  socket.on("odadan-cik", (cevap) => {
+    const kod = socket.data.odaKodu;
+    const oda = odalar[kod];
+
+    if (oda && oda.katilimcilar[socket.id]) {
+      console.log(oda.katilimcilar[socket.id].isim, "odadan çıktı:", kod);
+      delete oda.katilimcilar[socket.id];     // Listeden sil (verdiği oylar silinmez)
+      listeyiGonder(kod);                     // Öğretmenin listesini güncelle
+    }
+    socket.leave(kod);
+    socket.data.odaKodu = null;
+    cevap({ basarili: true });
   });
 
   // ---------- ÖĞRETMEN: ÖĞRENCİYİ AT ----------

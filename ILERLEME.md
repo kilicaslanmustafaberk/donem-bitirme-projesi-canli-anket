@@ -13,6 +13,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Ara demo | 1-3 dakikalık ekran kaydı (Parça 2-5) | 20 Aralık | yapılacak |
 | Parça 6 | Geri sayım süresi | 22 Aralık | yapılacak |
 | Parça 7 | QR kodla katılım | 24 Aralık | yapılacak |
+| Parça 7.5 | Görsel tasarım (CSS) | 26 Aralık | yapılacak |
 | Parça 8 | Test ve hata düzeltme | 27 Aralık | yapılacak |
 | Parça 9 | Teslim hazırlığı | 1 Ocak | yapılacak |
 
@@ -25,6 +26,10 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Parça 3: Çift oy, tarayıcıya kaydedilen rastgele kimlikle (localStorage) engellenecek.
 - Parça 3: IP adresleri oda kapandıktan 14 gün sonra otomatik silinecek.
 - Parça 3: Atılan öğrenci tekrar katılabilecek (kalıcı engel yok).
+- 2 Aralık: Tarihler sadece üst sınır. Parçalar mümkün olduğunca erken bitirilecek.
+- 2 Aralık: Öğrenci sayfayı yenileyince otomatik olarak odasına dönecek. Öğrenciye "Odadan Çık" düğmesi eklenecek.
+- 2 Aralık: CSS tasarımı en sona, Parça 7.5 olarak eklendi.
+- 2 Aralık: Commit'lere Efe'nin satırına ek olarak Claude'un Co-Authored-By satırı da eklenecek.
 
 ## Sıradaki parça
 Parça 4 - Anlık sonuç grafiği: oylar geldikçe grafik sayfa yenilenmeden güncellenecek. Grafik kütüphanesi seçimi sorulacak.
