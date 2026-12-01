@@ -12,7 +12,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 5 | Puan tablosu | 19 Aralık | bitti |
 | Ara demo | 1-3 dakikalık ekran kaydı (Parça 2-5) | 20 Aralık | yapılacak |
 | Parça 6 | Geri sayım süresi | 22 Aralık | bitti |
-| Parça 7 | QR kodla katılım | 24 Aralık | yapılacak |
+| Parça 7 | QR kodla katılım | 24 Aralık | bitti |
 | Parça 7.5 | Görsel tasarım (CSS) | 26 Aralık | yapılacak |
 | Parça 8 | Test ve hata düzeltme | 27 Aralık | yapılacak |
 | Parça 9 | Teslim hazırlığı | 1 Ocak | yapılacak |
@@ -37,6 +37,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Parça 5: Öğrenciler doğru cevabı ve puan tablosunu öğretmen "Cevabı Göster" deyince görür (ilk 10 + kendi sırası).
 - Parça 6: Süre sıra puanını değiştirmez; süre bitince oylama kapanır ve cevap otomatik gösterilir.
 - Parça 6: Süre kutusu 30 sn ile gelir, değiştirilen değer sonraki sorularda kalır. "Süresiz" işareti var.
+- Parça 7: Telefonlar aynı Wi-Fi üzerinden bağlanır. QR kod sunucuda qrcode paketiyle üretilir.
 
 ## Sıradaki parça
-Ara demo videosu (sizde): Parça 2-5 (ve 6) çalışır halde 1-3 dakikalık ekran kaydı. Sonra Parça 7 - QR kodla katılım: oda ekranında QR kod çıkacak, telefondan erişim yolu (aynı Wi-Fi ya da yayına alma) sorulacak.
+Ara demo videosu (sizde): Parça 2-6 çalışır halde 1-3 dakikalık ekran kaydı. Sonra Parça 7.5 - Görsel tasarım: bütün sayfaların CSS tasarımı elden geçirilecek, tasarım tarzı sorulacak.

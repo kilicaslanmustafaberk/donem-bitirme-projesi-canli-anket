@@ -22,6 +22,15 @@
       <p class="bilgi">Oda kodu:</p>
       <div id="odaKodu" class="oda-kodu"></div>
 
+      <!-- QR kod: telefonla okutunca katılım sayfası oda koduyla açılır.
+           Dokununca tam ekran büyür (projeksiyonda göstermek için), tekrar dokununca küçülür. -->
+      <div id="qrKutusu" class="qr-kutusu" title="Büyütmek için dokun">
+        <img id="qrResmi" alt="Odaya katılım QR kodu">
+        <div id="qrBuyukKod" class="oda-kodu qr-buyuk-kod"></div>
+      </div>
+      <p class="bilgi kucuk orta">QR'ı büyütmek için üzerine dokun.<br>
+        Okutamayan öğrenci şu adrese girsin: <b id="katilimAdresi"></b></p>
+
       <!-- Soru gönderme formu -->
       <hr class="ayrac">
       <form id="soruFormu">
@@ -120,6 +129,16 @@
     const cevapGosterDugmesi = document.getElementById("cevapGosterDugmesi");
     const puanBolumu = document.getElementById("puanBolumu");
     const puanListesi = document.getElementById("puanListesi");
+    const qrKutusu = document.getElementById("qrKutusu");
+    const qrResmi = document.getElementById("qrResmi");
+    const qrBuyukKod = document.getElementById("qrBuyukKod");
+    const katilimAdresi = document.getElementById("katilimAdresi");
+
+    // QR'a dokununca büyüt / küçült ("buyuk" sınıfını ekle-çıkar).
+    qrKutusu.addEventListener("click", () => {
+      qrKutusu.classList.toggle("buyuk");
+    });
+
     const sureKutusu = document.getElementById("sureKutusu");
     const suresizIsareti = document.getElementById("suresizIsareti");
     const sayac = document.getElementById("sayac");
@@ -142,6 +161,9 @@
       socket.emit("oda-ac", (cevap) => {
         // Sunucu kodu gönderince ekranı değiştir.
         odaKodu.textContent = cevap.kod;
+        qrResmi.src = cevap.qrResmi;                 // QR resmi (data:image/png;base64,...)
+        qrBuyukKod.textContent = cevap.kod;          // Büyük gösterimde QR'ın altında da kod yazsın
+        katilimAdresi.textContent = cevap.katilimAdresi.replace("/?kod=", " → kod: ");
         baslangic.classList.add("gizli");
         odaBolumu.classList.remove("gizli");
       });
