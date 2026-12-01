@@ -38,12 +38,13 @@
         <p id="soruHata" class="hata"></p>
       </form>
 
-      <!-- Aktif sorunun oy sayıları (başta gizli). Grafik Parça 4'te gelecek. -->
+      <!-- Aktif sorunun canlı sonuç grafiği (başta gizli) -->
       <div id="sonucBolumu" class="gizli">
         <hr class="ayrac">
-        <h2>Oylar</h2>
+        <h2>Sonuçlar</h2>
         <p id="aktifSoru" class="bilgi"></p>
-        <ul id="sonucListesi" class="liste sonuc-listesi"></ul>
+        <!-- Chart.js grafiği bu canvas'ın içine çizer -->
+        <div class="grafik-kutusu"><canvas id="grafikAlani"></canvas></div>
         <p id="oySayisi" class="bilgi"></p>
       </div>
 
@@ -57,12 +58,14 @@
 
   <!-- Socket.IO'nun tarayıcı tarafı. Bu dosyayı sunucumuz kendisi veriyor. -->
   <script src="/socket.io/socket.io.js"></script>
+  <!-- Chart.js kütüphanesi (kendi sunucumuzdan) ve bizim ortak grafik kodumuz -->
+  <script src="/kutuphane/chart.umd.min.js"></script>
+  <script src="grafik.js"></script>
   <script>
     // Sunucuya bağlan.
     const socket = io();
 
-    // Seçeneklerin başına yazılacak harfler (en fazla 6 seçenek).
-    const HARFLER = ["A", "B", "C", "D", "E", "F"];
+    // Not: HARFLER listesi grafik.js dosyasında tanımlı, burada da kullanıyoruz.
 
     // Sayfadaki elemanları değişkenlere alıyoruz.
     const odaAcDugmesi = document.getElementById("odaAcDugmesi");
@@ -79,10 +82,12 @@
     const soruHata = document.getElementById("soruHata");
     const sonucBolumu = document.getElementById("sonucBolumu");
     const aktifSoru = document.getElementById("aktifSoru");
-    const sonucListesi = document.getElementById("sonucListesi");
     const oySayisi = document.getElementById("oySayisi");
 
-    // Odada kaç kişi olduğunu burada tutuyoruz ("4/5 kişi oy verdi" yazısı için).
+    // Boş grafiği bir kere oluşturuyoruz, sonra sadece verilerini güncelleyeceğiz.
+    const grafik = grafikOlustur(document.getElementById("grafikAlani"));
+
+    // Odada kaç kişi olduğunu burada tutuyoruz ("Odada 5 kişi" yazısı için).
     let katilimciSayisi = 0;
     let sonSonuclar = [];
 
@@ -154,29 +159,20 @@
       });
     });
 
-    // ---------- OY SAYILARI ----------
-    // Ekrandaki "Oylar" bölümünü baştan çizer.
+    // ---------- SONUÇ GRAFİĞİ ----------
+    // Grafiği ve altındaki "Toplam X oy" yazısını günceller.
     function sonuclariCiz() {
-      sonucListesi.innerHTML = "";
-      let toplam = 0;
-      sonSonuclar.forEach((secenek, sira) => {
-        toplam += secenek.sayi;
-        const satir = document.createElement("li");
-        const ad = document.createElement("span");
-        ad.textContent = HARFLER[sira] + ") " + secenek.metin;
-        const adet = document.createElement("b");
-        adet.textContent = secenek.sayi + " oy";
-        satir.appendChild(ad);
-        satir.appendChild(adet);
-        sonucListesi.appendChild(satir);
-      });
+      grafigiGuncelle(grafik, sonSonuclar);   // grafik.js içindeki ortak fonksiyon
+
+      // Toplam oy = bütün seçeneklerin oy sayılarının toplamı.
+      const toplam = sonSonuclar.reduce((t, s) => t + s.sayi, 0);
       // Odadan çıkanların oyları da sayılır, bu yüzden "x / y" yerine iki sayıyı ayrı yazıyoruz.
       oySayisi.textContent = "Toplam " + toplam + " oy · Odada " + katilimciSayisi + " kişi";
     }
 
-    // Sunucu yeni sayıları gönderince ekranı güncelle.
-    socket.on("sonuclar", (sonuclar) => {
-      sonSonuclar = sonuclar;
+    // Sunucu yeni sayıları gönderince grafiği güncelle (sayfa yenilenmeden).
+    socket.on("sonuclar", (paket) => {
+      sonSonuclar = paket.sonuclar;
       sonuclariCiz();
     });
 

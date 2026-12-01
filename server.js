@@ -16,8 +16,12 @@ const io = new Server(server);               // Socket.IO'yu aynı sunucuya bağ
 // Sunucunun çalışacağı kapı numarası (port). Tarayıcıda localhost:3000 yazacağız.
 const PORT = 3000;
 
-// 3) "public" klasöründeki dosyaları (html, css) tarayıcıya olduğu gibi gönder.
+// 3) "public" klasöründeki dosyaları (html, css, js) tarayıcıya olduğu gibi gönder.
 app.use(express.static("public"));
+
+// Chart.js'in tarayıcı dosyasını kendi sunucumuzdan veriyoruz (internete gerek kalmasın).
+// Tarayıcı "/kutuphane/chart.umd.min.js" isteyince node_modules içindeki dosya gönderilir.
+app.use("/kutuphane", express.static("node_modules/chart.js/dist"));
 
 // 4) Açık odaların CANLI durumu sunucunun hafızasında tutulur (hızlı erişim için).
 //    Kalıcı kayıtlar (soru, oy, katılımcı, IP) ayrıca veri tabanına yazılır.
@@ -51,11 +55,22 @@ function listeyiGonder(kod) {
   io.to(oda.ogretmenId).emit("katilimci-listesi", liste);
 }
 
-// Aktif sorunun oy sayılarını veri tabanından okuyup öğretmene gönderir.
+// Aktif sorunun oy sayılarını veri tabanından okur ve
+// öğretmene + o soruya OY VERMİŞ öğrencilere gönderir.
+// Oy vermeyen öğrenciye sonuç hiç gönderilmez (başkalarının oyundan etkilenmesin).
 function sonuclariGonder(kod) {
   const oda = odalar[kod];
   if (!oda || !oda.aktifSoru) return;
-  io.to(oda.ogretmenId).emit("sonuclar", vt.sonuclar(oda.aktifSoru.id));
+
+  const paket = { soruId: oda.aktifSoru.id, sonuclar: vt.sonuclar(oda.aktifSoru.id) };
+  io.to(oda.ogretmenId).emit("sonuclar", paket);
+
+  const oyVerenler = vt.oyVerenler(oda.aktifSoru.id);  // Oy vermiş tarayıcı kimlikleri
+  for (const [ogrenciSoketId, kisi] of Object.entries(oda.katilimcilar)) {
+    if (oyVerenler.includes(kisi.tarayiciId)) {
+      io.to(ogrenciSoketId).emit("sonuclar", paket);
+    }
+  }
 }
 
 // Öğrenciye gönderilecek soru bilgisini hazırlar (daha önce oy verdiyse hangi seçeneği seçtiği de eklenir).
@@ -142,7 +157,14 @@ io.on("connection", (socket) => {
     listeyiGonder(kod);             // Öğretmenin listesini güncelle
 
     // Odada şu an bir soru varsa, sonradan katılan öğrenci de görsün.
-    if (oda.aktifSoru) socket.emit("yeni-soru", ogrenciIcinSoru(oda.aktifSoru, tarayiciId));
+    if (oda.aktifSoru) {
+      const soru = ogrenciIcinSoru(oda.aktifSoru, tarayiciId);
+      socket.emit("yeni-soru", soru);
+      // Bu soruya daha önce oy verdiyse (örneğin sayfayı yeniledi) grafiği de hemen göster.
+      if (soru.verilenOy !== null) {
+        socket.emit("sonuclar", { soruId: soru.id, sonuclar: vt.sonuclar(soru.id) });
+      }
+    }
   });
 
   // ---------- ÖĞRETMEN: SORU GÖNDER ----------
