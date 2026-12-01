@@ -22,6 +22,33 @@
       <p class="bilgi">Oda kodu:</p>
       <div id="odaKodu" class="oda-kodu"></div>
 
+      <!-- Soru gönderme formu -->
+      <hr class="ayrac">
+      <form id="soruFormu">
+        <h2>Soru Gönder</h2>
+        <label for="soruMetni">Soru</label>
+        <textarea id="soruMetni" maxlength="200" placeholder="Örn: Türkiye'nin başkenti neresidir?"></textarea>
+
+        <label>Seçenekler</label>
+        <!-- Seçenek kutuları JavaScript ile buraya eklenir -->
+        <div id="secenekKutulari"></div>
+
+        <button type="button" id="secenekEkleDugmesi" class="ikincil">+ Seçenek ekle</button>
+        <button type="submit" id="soruGonderDugmesi">Soruyu Gönder</button>
+        <p id="soruHata" class="hata"></p>
+      </form>
+
+      <!-- Aktif sorunun oy sayıları (başta gizli). Grafik Parça 4'te gelecek. -->
+      <div id="sonucBolumu" class="gizli">
+        <hr class="ayrac">
+        <h2>Oylar</h2>
+        <p id="aktifSoru" class="bilgi"></p>
+        <ul id="sonucListesi" class="liste sonuc-listesi"></ul>
+        <p id="oySayisi" class="bilgi"></p>
+      </div>
+
+      <!-- Katılımcı listesi -->
+      <hr class="ayrac">
       <h2>Katılanlar (<span id="sayi">0</span>)</h2>
       <ul id="liste" class="liste"></ul>
       <p id="bosMesaj" class="bilgi">Henüz kimse katılmadı.</p>
@@ -34,6 +61,9 @@
     // Sunucuya bağlan.
     const socket = io();
 
+    // Seçeneklerin başına yazılacak harfler (en fazla 6 seçenek).
+    const HARFLER = ["A", "B", "C", "D", "E", "F"];
+
     // Sayfadaki elemanları değişkenlere alıyoruz.
     const odaAcDugmesi = document.getElementById("odaAcDugmesi");
     const baslangic = document.getElementById("baslangic");
@@ -42,8 +72,21 @@
     const liste = document.getElementById("liste");
     const sayi = document.getElementById("sayi");
     const bosMesaj = document.getElementById("bosMesaj");
+    const soruFormu = document.getElementById("soruFormu");
+    const soruMetni = document.getElementById("soruMetni");
+    const secenekKutulari = document.getElementById("secenekKutulari");
+    const secenekEkleDugmesi = document.getElementById("secenekEkleDugmesi");
+    const soruHata = document.getElementById("soruHata");
+    const sonucBolumu = document.getElementById("sonucBolumu");
+    const aktifSoru = document.getElementById("aktifSoru");
+    const sonucListesi = document.getElementById("sonucListesi");
+    const oySayisi = document.getElementById("oySayisi");
 
-    // "Oda Aç" düğmesine basılınca sunucudan yeni oda iste.
+    // Odada kaç kişi olduğunu burada tutuyoruz ("4/5 kişi oy verdi" yazısı için).
+    let katilimciSayisi = 0;
+    let sonSonuclar = [];
+
+    // ---------- ODA AÇ ----------
     odaAcDugmesi.addEventListener("click", () => {
       odaAcDugmesi.disabled = true;          // İki kez basılmasın
       socket.emit("oda-ac", (cevap) => {
@@ -54,11 +97,96 @@
       });
     });
 
+    // ---------- SEÇENEK KUTULARI ----------
+    // Yeni bir seçenek kutusu ekler (en fazla 6).
+    function secenekKutusuEkle() {
+      const adet = secenekKutulari.children.length;
+      if (adet >= HARFLER.length) return;
+
+      const satir = document.createElement("div");
+      satir.className = "secenek-satiri";
+
+      const harf = document.createElement("span");
+      harf.textContent = HARFLER[adet];
+
+      const kutu = document.createElement("input");
+      kutu.type = "text";
+      kutu.maxLength = 100;
+      kutu.placeholder = HARFLER[adet] + " seçeneği";
+
+      satir.appendChild(harf);
+      satir.appendChild(kutu);
+      secenekKutulari.appendChild(satir);
+
+      // 6 seçeneğe ulaşınca "ekle" düğmesini gizle.
+      secenekEkleDugmesi.classList.toggle("gizli", adet + 1 >= HARFLER.length);
+    }
+
+    // Formu sıfırlar: soru boş, 2 boş seçenek kutusu.
+    function formuSifirla() {
+      soruMetni.value = "";
+      secenekKutulari.innerHTML = "";
+      secenekKutusuEkle();
+      secenekKutusuEkle();
+    }
+    formuSifirla();                          // Sayfa açılınca 2 kutu hazır olsun
+
+    secenekEkleDugmesi.addEventListener("click", secenekKutusuEkle);
+
+    // ---------- SORU GÖNDER ----------
+    soruFormu.addEventListener("submit", (olay) => {
+      olay.preventDefault();                 // Sayfanın yenilenmesini engelle
+      soruHata.textContent = "";
+
+      // Bütün seçenek kutularındaki yazıları bir listeye topla.
+      const secenekler = [...secenekKutulari.querySelectorAll("input")].map((k) => k.value);
+      const bilgi = { metin: soruMetni.value, secenekler };
+
+      socket.emit("soru-gonder", bilgi, (cevap) => {
+        if (cevap.hata) {
+          soruHata.textContent = cevap.hata;
+          return;
+        }
+        // Başarılı: soruyu sonuç bölümünde göster, formu temizle.
+        aktifSoru.textContent = bilgi.metin.trim();
+        sonucBolumu.classList.remove("gizli");
+        formuSifirla();
+      });
+    });
+
+    // ---------- OY SAYILARI ----------
+    // Ekrandaki "Oylar" bölümünü baştan çizer.
+    function sonuclariCiz() {
+      sonucListesi.innerHTML = "";
+      let toplam = 0;
+      sonSonuclar.forEach((secenek, sira) => {
+        toplam += secenek.sayi;
+        const satir = document.createElement("li");
+        const ad = document.createElement("span");
+        ad.textContent = HARFLER[sira] + ") " + secenek.metin;
+        const adet = document.createElement("b");
+        adet.textContent = secenek.sayi + " oy";
+        satir.appendChild(ad);
+        satir.appendChild(adet);
+        sonucListesi.appendChild(satir);
+      });
+      oySayisi.textContent = toplam + " / " + katilimciSayisi + " kişi oy verdi";
+    }
+
+    // Sunucu yeni sayıları gönderince ekranı güncelle.
+    socket.on("sonuclar", (sonuclar) => {
+      sonSonuclar = sonuclar;
+      sonuclariCiz();
+    });
+
+    // ---------- KATILIMCI LİSTESİ ----------
     // Sunucu katılımcı listesini gönderdiğinde ekrandaki listeyi baştan çiz.
     socket.on("katilimci-listesi", (katilimcilar) => {
       liste.innerHTML = "";                  // Eski listeyi temizle
-      sayi.textContent = katilimcilar.length;
-      bosMesaj.classList.toggle("gizli", katilimcilar.length > 0);
+      katilimciSayisi = katilimcilar.length;
+      sayi.textContent = katilimciSayisi;
+      bosMesaj.classList.toggle("gizli", katilimciSayisi > 0);
+      if (sonSonuclar.length > 0) sonuclariCiz(); // "x / y kişi" yazısı güncellensin
 
       katilimcilar.forEach((kisi) => {
         const satir = document.createElement("li");

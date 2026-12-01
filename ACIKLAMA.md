@@ -69,4 +69,38 @@ Yeni kütüphane kurulmadı. Parça 1'deki mesaj testi sayfası kaldırıldı, y
 
 **Bilinen sınırlar (sonraki parçalarda çözülecek):**
 - Odalar sunucunun hafızasında. Sunucu yeniden başlarsa ya da öğretmen sayfayı yenilerse oda kapanır.
-- Atılan öğrenci tekrar katılabilir. Kalıcı engelleme, IP kaydıyla birlikte Parça 3'te değerlendirilecek.
+- Atılan öğrenci tekrar katılabilir (Parça 3'te bu şekilde kalmasına karar verildi).
+
+## Parça 3 - Soru gönderme, oy verme, veri tabanı, KVKK
+
+Yeni kütüphane kurulmadı. Veri tabanı olarak Node.js'in içinde hazır gelen SQLite (`node:sqlite`) kullanıldı.
+
+**Dosyalar:**
+- `db.js` (yeni): Veri tabanı işleri. Tabloları oluşturur, kayıt ekleyen ve oy sayan fonksiyonları içerir.
+- `veri/anket.db`: Veri tabanı dosyası. İlk çalıştırmada kendiliğinden oluşur. İçinde IP adresleri olduğu için `.gitignore`'da, GitHub'a gitmez.
+- `server.js`: Soru gönderme (`soru-gonder`) ve oy verme (`oy-ver`) olayları eklendi. Katılımda KVKK onayı ve IP kaydı eklendi.
+- `public/ogretmen.html`: Soru formu (2-6 seçenek) ve oy sayıları bölümü eklendi.
+- `public/index.html`: KVKK aydınlatma metni + onay kutusu, tarayıcı kimliği, soru ve oy düğmeleri eklendi.
+- `public/stil.css`: Yeni bölümlerin telefona uygun stilleri eklendi.
+
+**Tablolar:**
+| Tablo | Ne tutar |
+|---|---|
+| odalar | oda kodu, açılış ve kapanış zamanı |
+| katilimcilar | ad, tarayıcı kimliği, IP, katılma zamanı (her katılış ayrı satır) |
+| sorular | soru metni, hangi odada sorulduğu |
+| secenekler | seçenek metni, sırası (A, B, C...) |
+| oylar | hangi tarayıcı hangi soruda hangi seçeneği seçti |
+
+**Nasıl çalışıyor:**
+1. Öğrenci sayfası ilk açılışta tarayıcıya rastgele bir kimlik yazar (`localStorage`). Sayfa yenilense de aynı kalır.
+2. KVKK kutusu işaretli değilse sayfa katılmaya izin vermez. Sunucu da ayrıca kontrol eder, yani sayfa kurcalanarak bu adım atlanamaz.
+3. Katılımda sunucu IP adresini `socket.handshake.address` ile alır ve sadece veri tabanına yazar. Öğretmene giden listede IP yoktur.
+4. Öğretmen soru gönderince soru ve seçenekler veri tabanına kaydedilir (`BEGIN/COMMIT` ile: ya hepsi kaydedilir ya hiçbiri). Sonra odadaki herkese `yeni-soru` gider. Sonradan katılan öğrenci de aktif soruyu görür.
+5. Öğrenci oy verince sunucu kontrol eder: odada mı, soru hâlâ aktif mi, seçenek bu soruya mı ait? Sonra `INSERT OR IGNORE` ile oyu yazar. `oylar` tablosundaki `UNIQUE (soru_id, tarayici_id)` kuralı ikinci oyu veri tabanı seviyesinde engeller.
+6. Oylar SQL ile sayılır (`LEFT JOIN` + `COUNT` + `GROUP BY`) ve öğretmen ekranına gönderilir.
+7. Sunucu açılınca ve her 24 saatte bir, kapanalı 14 günü geçen odaların IP adresleri silinir.
+
+**Bilinen sınırlar:**
+- Aynı tarayıcının sekmeleri aynı kişi sayılır. Farklı tarayıcı ya da gizli sekme farklı kişi sayılır.
+- Bilgisayarda test ederken IP `::1` görünür. Bu, "bu bilgisayarın kendisi" demek. Telefondan bağlanınca gerçek yerel IP görünecek.

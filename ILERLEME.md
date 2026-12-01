@@ -7,7 +7,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 0 | Hazırlık (Node.js, Git, GitHub deposu) | 3 Aralık | bitti |
 | Parça 1 | Çalışan iskelet (sunucu + Socket.IO testi) | 6 Aralık | bitti |
 | Parça 2 | Oda açma ve oda koduyla katılım | 9 Aralık | bitti |
-| Parça 3 | Soru gönderme ve oy verme (+ veri tabanı) | 13 Aralık | yapılacak |
+| Parça 3 | Soru gönderme ve oy verme (+ veri tabanı) | 13 Aralık | bitti |
 | Parça 4 | Anlık sonuç grafiği | 16 Aralık | yapılacak |
 | Parça 5 | Puan tablosu | 19 Aralık | yapılacak |
 | Ara demo | 1-3 dakikalık ekran kaydı (Parça 2-5) | 20 Aralık | yapılacak |
@@ -21,6 +21,10 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - 1 Aralık: Uygulama tamamen mobil uyumlu olacak. Bütün sayfalar telefonda rahat kullanılabilmeli (dar ekran, büyük düğmeler, yatay kaydırma yok).
 - 1 Aralık: Kötüye kullanımı (argo, siyaset gibi derse uygun olmayan içerik) engellemek için katılımcıların IP adresi veri tabanında saklanacak, ekranda gösterilmeyecek. MAC adresi tarayıcıdan alınamadığı için toplanmayacak. Katılmadan önce KVKK aydınlatma metni ve onay ekranı gösterilecek. Parça 3'te (veri tabanıyla birlikte) yapılacak.
 - 1 Aralık: Argo/siyaset için yasaklı kelime filtresi yapılmayacak. Onun yerine öğretmen ekranında her öğrencinin yanında "At" düğmesi olacak (Parça 2'de yapıldı).
+- Parça 3: Veri tabanı olarak Node.js'in içindeki SQLite (node:sqlite) seçildi.
+- Parça 3: Çift oy, tarayıcıya kaydedilen rastgele kimlikle (localStorage) engellenecek.
+- Parça 3: IP adresleri oda kapandıktan 14 gün sonra otomatik silinecek.
+- Parça 3: Atılan öğrenci tekrar katılabilecek (kalıcı engel yok).
 
 ## Sıradaki parça
-Parça 3 - Soru gönderme ve oy verme: öğretmen soru ve seçenekleri gönderecek, öğrenci bir kez oy verecek. Veri tabanı seçimi sorulacak. Ayrıca IP kaydı ve KVKK onay ekranı bu parçada yapılacak.
+Parça 4 - Anlık sonuç grafiği: oylar geldikçe grafik sayfa yenilenmeden güncellenecek. Grafik kütüphanesi seçimi sorulacak.
