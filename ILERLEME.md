@@ -15,7 +15,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 7 | QR kodla katılım | 24 Aralık | bitti |
 | Parça 7.5 | Görsel tasarım (CSS) | 26 Aralık | bitti |
 | Parça 8 | Test ve hata düzeltme | 27 Aralık | bitti |
-| Parça 8.5 | Çoklu soru (test modu) | Parça 9 öncesi | yapılacak |
+| Parça 8.5 | Çoklu soru (test modu) | Parça 9 öncesi | bitti |
 | Parça 9 | Teslim hazırlığı (MIT lisansı eklendi) | 1 Ocak | yapılacak |
 
 ## Alınan kararlar
@@ -46,4 +46,4 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Parça 8.5 (çoklu soru): tek sayfada alt alta sorular, sonda "Cevapları gönder", teste toplam süre (soru × 30 sn), her soruda sıra puanı (sıra = gönderme sırası), sonuçta her soru yeşil/kırmızı + toplam. Tek soru modu da kalacak. Testler kaydedilmeyecek. Parça 9 belgelerinden önce yapılacak.
 
 ## Sıradaki parça
-Parça 8.5 - Çoklu soru (test modu): ayrıntılar YOL-HARITASI.md içinde. Sonra Parça 9 belgeleri (son koda göre yazılacak).
+Parça 9 - Teslim hazırlığı: readme.md, KOD-ACIKLAMASI.md ve AI-KULLANIM.md (bu ikisi sadece yerelde kalır), temiz demo verisiyle veri tabanı dışa aktarımı (.sql) ve nötr adlı teslim zip'i.

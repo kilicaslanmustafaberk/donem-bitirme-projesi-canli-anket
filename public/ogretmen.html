@@ -84,8 +84,51 @@
         <button id="cevapGosterDugmesi">Cevabı göster</button>
       </div>
 
-      <!-- Soru gönderme formu -->
+      <!-- Aktif testin canlı durumu: kaç kişi gönderdi + her sorunun grafiği (başta gizli) -->
+      <div id="testSonucBolumu" class="kart gizli">
+        <div id="testSayac" class="sayac gizli" role="timer" aria-label="Testin kalan süresi">
+          <span class="sayac-sayi"></span>
+          <span class="sayac-cubuk"><span></span></span>
+        </div>
+        <h2 id="testBaslik"></h2>
+        <p id="testGonderen" class="bilgi"></p>
+        <!-- Testi bitirir: göndermeyenlerin işaretledikleri otomatik gönderilir, cevaplar gösterilir -->
+        <button id="testBitirDugmesi">Cevapları göster</button>
+        <!-- Her sorunun başlığı ve grafiği JavaScript ile buraya eklenir -->
+        <div id="testGrafikleri"></div>
+      </div>
+
+      <!-- Soru / test hazırlama kartı -->
       <div class="kart">
+      <!-- Sekmeler: tek soru mu, çoklu soru (test) mu? -->
+      <div class="sekmeler" role="tablist">
+        <button id="hizliSekme" class="sekme secili" type="button" role="tab" aria-selected="true">Hızlı soru</button>
+        <button id="testSekme" class="sekme" type="button" role="tab" aria-selected="false">Test</button>
+      </div>
+
+      <!-- TEST FORMU (çoklu soru): ogretmen-test.js yönetir (başta gizli) -->
+      <form id="testFormu" class="gizli">
+        <h2>Yeni test</h2>
+        <p class="bilgi kucuk">Her sorunun doğru seçeneğini işaretle. Öğrenciler bütün soruları tek sayfada görür,
+          bitirince "Cevapları gönder"e basar. Boş bırakılan seçenekler testte görünmez.</p>
+        <!-- Soru blokları JavaScript ile buraya eklenir -->
+        <div id="testSorulari"></div>
+        <button type="button" id="testSoruEkleDugmesi" class="ikincil">+ Soru ekle</button>
+
+        <!-- Testin toplam süresi: soru sayısı × 30 sn olarak kendiliğinden güncellenir, elle değiştirilebilir -->
+        <label for="testSureKutusu">Toplam süre (saniye)</label>
+        <div class="sure-satiri">
+          <input id="testSureKutusu" type="number" inputmode="numeric" min="5" max="1800" value="30">
+          <label class="onay">
+            <input id="testSuresizIsareti" type="checkbox">
+            Süresiz
+          </label>
+        </div>
+        <button type="submit">Testi başlat</button>
+        <p id="testHata" class="hata"></p>
+      </form>
+
+      <!-- HIZLI SORU FORMU (tek soru) -->
       <form id="soruFormu">
         <h2>Yeni soru</h2>
         <label for="soruMetni">Soru</label>
@@ -156,6 +199,7 @@
     const secenekEkleDugmesi = document.getElementById("secenekEkleDugmesi");
     const soruHata = document.getElementById("soruHata");
     const sonucBolumu = document.getElementById("sonucBolumu");
+    const testSonucBolumu = document.getElementById("testSonucBolumu");
     const aktifSoru = document.getElementById("aktifSoru");
     const oySayisi = document.getElementById("oySayisi");
     const dogruCevapYazisi = document.getElementById("dogruCevapYazisi");
@@ -297,6 +341,7 @@
         // Başarılı: soruyu sonuç bölümünde göster, formu temizle.
         aktifSoru.textContent = bilgi.metin.trim();
         sonucBolumu.classList.remove("gizli");
+        testSonucBolumu.classList.add("gizli");  // Önceki test varsa onun sonuçlarını gizle
 
         const yarisma = cevap.dogruSecenekId !== null;
         aktifDogruSecenekId = cevap.dogruSecenekId;
@@ -415,5 +460,7 @@
       alert("Sunucu bağlantısı koptu. Oda kapandı, sayfayı yenileyip yeni oda açın.");
     });
   </script>
+  <!-- Çoklu soru (test) modunun kodu. Yukarıdaki "socket" değişkenini kullandığı için en sonda yüklenir. -->
+  <script src="ogretmen-test.js"></script>
 </body>
 </html>
