@@ -5,7 +5,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça | Konu | Hedef tarih | Durum |
 |---|---|---|---|
 | Parça 0 | Hazırlık (Node.js, Git, GitHub deposu) | 3 Aralık | bitti |
-| Parça 1 | Çalışan iskelet (sunucu + Socket.IO testi) | 6 Aralık | yapılacak |
+| Parça 1 | Çalışan iskelet (sunucu + Socket.IO testi) | 6 Aralık | bitti |
 | Parça 2 | Oda açma ve oda koduyla katılım | 9 Aralık | yapılacak |
 | Parça 3 | Soru gönderme ve oy verme (+ veri tabanı) | 13 Aralık | yapılacak |
 | Parça 4 | Anlık sonuç grafiği | 16 Aralık | yapılacak |
@@ -17,4 +17,4 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 9 | Teslim hazırlığı | 1 Ocak | yapılacak |
 
 ## Sıradaki parça
-Parça 1 - Çalışan iskelet: sunucu çalışacak, tarayıcıda sayfa açılacak, Socket.IO ile bir sekmede yazılan mesaj ötekinde anında görünecek. (Express ve Socket.IO kurulumu için izin istenecek.)
+Parça 2 - Oda açma ve oda koduyla katılım: öğretmen oda açınca 4 haneli kod çıkacak, öğrenci kodla katılacak, yanlış kodda uyarı verilecek, katılanlar öğretmen ekranında listelenecek.

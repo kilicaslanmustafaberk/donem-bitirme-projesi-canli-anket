@@ -22,5 +22,5 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Claude Code'un bu bilgisayara özel ayarları
-.claude/settings.local.json
+# Claude Code'un bu bilgisayara özel ayarları (sunucuyu önizlemede açma ayarı vb.)
+.claude/
