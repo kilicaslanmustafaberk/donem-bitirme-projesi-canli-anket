@@ -9,6 +9,9 @@
 </head>
 <body>
   <div class="kutu">
+    <!-- 0. bölüm: Sayfa yenilenince odaya otomatik geri dönerken görünür (başta gizli) -->
+    <p id="baglaniyor" class="bilgi gizli">Odaya geri bağlanılıyor...</p>
+
     <!-- 1. bölüm: Katılma formu -->
     <form id="katilFormu">
       <h1>Odaya Katıl</h1>
@@ -54,6 +57,12 @@
       <p id="oyMesaji" class="basari"></p>
       <p id="oyHata" class="hata"></p>
     </div>
+
+    <!-- 4. bölüm: Odadayken her zaman görünen "Odadan Çık" düğmesi (başta gizli) -->
+    <div id="cikisBolumu" class="gizli">
+      <hr class="ayrac">
+      <button id="cikDugmesi" class="ikincil">Odadan Çık</button>
+    </div>
   </div>
 
   <!-- Socket.IO'nun tarayıcı tarafı. Bu dosyayı sunucumuz kendisi veriyor. -->
@@ -85,6 +94,26 @@
     }
     const tarayiciId = tarayiciKimligiAl();
 
+    // ---------- ODA BİLGİSİNİ HATIRLAMA ----------
+    // Öğrenci katılınca oda kodu ve adı tarayıcıya yazılır. Sayfa yenilenince buradan okunur.
+    function oturumuKaydet(kod, isim) {
+      try {
+        localStorage.setItem("oturum", JSON.stringify({ kod, isim })); // JSON: nesneyi yazıya çevirir
+      } catch (e) { /* Kaydedilemezse sadece otomatik geri dönüş çalışmaz */ }
+    }
+    function oturumuOku() {
+      try {
+        return JSON.parse(localStorage.getItem("oturum")); // Kayıt yoksa null döner
+      } catch (e) {
+        return null;
+      }
+    }
+    function oturumuSil() {
+      try {
+        localStorage.removeItem("oturum");
+      } catch (e) { /* Depo kapalıysa silinecek bir şey de yoktur */ }
+    }
+
     // Sayfadaki elemanları değişkenlere alıyoruz.
     const katilFormu = document.getElementById("katilFormu");
     const isimKutusu = document.getElementById("isim");
@@ -99,16 +128,47 @@
     const oyDugmeleri = document.getElementById("oyDugmeleri");
     const oyMesaji = document.getElementById("oyMesaji");
     const oyHata = document.getElementById("oyHata");
+    const baglaniyor = document.getElementById("baglaniyor");
+    const cikisBolumu = document.getElementById("cikisBolumu");
+    const cikDugmesi = document.getElementById("cikDugmesi");
 
     // Katıl formuna geri dönmek için kullandığımız yardımcı fonksiyon.
+    // Odadan çıkıldığı için hatırlanan oda bilgisi de silinir.
     function formaDon(mesaj) {
+      oturumuSil();
+      baglaniyor.classList.add("gizli");
       bekleme.classList.add("gizli");
       soruBolumu.classList.add("gizli");
+      cikisBolumu.classList.add("gizli");
       katilFormu.classList.remove("gizli");
       hata.textContent = mesaj;
     }
 
-    // ---------- KATIL ----------
+    // Bilgiyi sunucuya gönderip odaya katılır. Hem formdan hem otomatik geri dönüşte kullanılır.
+    function katil(isim, kod) {
+      const bilgi = { isim, kod, tarayiciId, kvkkOnay: true };
+
+      socket.emit("odaya-katil", bilgi, (cevap) => {
+        if (cevap.hata) {
+          formaDon(cevap.hata);              // Yanlış kod, oda kapanmış vb. uyarısı
+          isimKutusu.value = isim;           // Öğrenci adını tekrar yazmak zorunda kalmasın
+          return;
+        }
+        // Başarılı: oda bilgisini hatırla, bekleme ekranını göster.
+        oturumuKaydet(cevap.kod, cevap.isim);
+        hata.textContent = "";
+        karsilama.textContent = cevap.isim;
+        katildigiOda.textContent = cevap.kod;
+        baglaniyor.classList.add("gizli");
+        katilFormu.classList.add("gizli");
+        cikisBolumu.classList.remove("gizli");
+        // Soru varsa sunucu hemen "yeni-soru" gönderir ve soru ekranı açılır.
+        // Soru yoksa bekleme ekranı görünsün.
+        if (soruBolumu.classList.contains("gizli")) bekleme.classList.remove("gizli");
+      });
+    }
+
+    // ---------- KATIL (FORMDAN) ----------
     katilFormu.addEventListener("submit", (olay) => {
       olay.preventDefault();                 // Sayfanın yenilenmesini engelle
       hata.textContent = "";
@@ -118,26 +178,29 @@
         hata.textContent = "Katılmak için aydınlatma metnini onaylamalısın.";
         return;
       }
+      katil(isimKutusu.value, kodKutusu.value);
+    });
 
-      const bilgi = {
-        isim: isimKutusu.value,
-        kod: kodKutusu.value,
-        tarayiciId: tarayiciId,
-        kvkkOnay: true
-      };
+    // ---------- OTOMATİK GERİ DÖNÜŞ ----------
+    // Hatırlanan bir oda varsa formu hiç gösterme, "bağlanılıyor" yazısı göster.
+    if (oturumuOku()) {
+      katilFormu.classList.add("gizli");
+      baglaniyor.classList.remove("gizli");
+    }
 
-      // Bilgiyi sunucuya gönder, cevabı bekle.
-      socket.emit("odaya-katil", bilgi, (cevap) => {
-        if (cevap.hata) {
-          hata.textContent = cevap.hata;     // Yanlış kod, boş ad vb. uyarısı
-          return;
-        }
-        // Başarılı: eski uyarıyı sil, formu gizle, bekleme ekranını göster.
-        hata.textContent = "";
-        karsilama.textContent = cevap.isim;
-        katildigiOda.textContent = cevap.kod;
-        katilFormu.classList.add("gizli");
-        bekleme.classList.remove("gizli");
+    // "connect" olayı sayfa açılınca ve bağlantı kopup geri gelince çalışır.
+    // Hatırlanan oda varsa odaya kendiliğinden tekrar katıl.
+    // (KVKK onayı daha önce bu tarayıcıda verildiği için tekrar sorulmaz.)
+    socket.on("connect", () => {
+      const oturum = oturumuOku();
+      if (oturum) katil(oturum.isim, oturum.kod);
+    });
+
+    // ---------- ODADAN ÇIK ----------
+    cikDugmesi.addEventListener("click", () => {
+      if (!confirm("Odadan çıkmak istediğine emin misin?")) return;
+      socket.emit("odadan-cik", () => {
+        formaDon("Odadan çıktın.");
       });
     });
 
@@ -193,6 +256,17 @@
     // Öğretmen ayrılırsa oda kapanır:
     socket.on("oda-kapandi", () => {
       formaDon("Oda kapandı.");
+    });
+
+    // Aynı tarayıcıda odaya başka bir sekmeden girilirse bu sekme odadan çıkar.
+    // (Burada oda bilgisi silinmez, çünkü diğer sekme hâlâ odada.)
+    socket.on("baska-sekmede-acildi", () => {
+      bekleme.classList.add("gizli");
+      soruBolumu.classList.add("gizli");
+      cikisBolumu.classList.add("gizli");
+      katilFormu.classList.add("gizli");
+      baglaniyor.classList.remove("gizli");
+      baglaniyor.textContent = "Bu oda başka bir sekmede açıldı. Bu sekmeyi kapatabilirsin.";
     });
   </script>
 </body>

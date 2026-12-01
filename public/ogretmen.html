@@ -170,7 +170,8 @@
         satir.appendChild(adet);
         sonucListesi.appendChild(satir);
       });
-      oySayisi.textContent = toplam + " / " + katilimciSayisi + " kişi oy verdi";
+      // Odadan çıkanların oyları da sayılır, bu yüzden "x / y" yerine iki sayıyı ayrı yazıyoruz.
+      oySayisi.textContent = "Toplam " + toplam + " oy · Odada " + katilimciSayisi + " kişi";
     }
 
     // Sunucu yeni sayıları gönderince ekranı güncelle.

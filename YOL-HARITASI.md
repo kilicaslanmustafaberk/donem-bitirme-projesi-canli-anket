@@ -44,6 +44,11 @@ Tarihler ders takvimine göre hedeftir.
 - Oda ekranında QR kod çıkar, telefonla okutunca katılım sayfası oda koduyla açılır.
 - Uygulama telefondan erişilebilir olmalı (aynı Wi-Fi ya da yayına alma). Seçenekleri BİZE SOR.
 
+## Parça 7.5 - Görsel tasarım (hedef: 26 Aralık)
+- Bütün sayfaların CSS tasarımı baştan elden geçirilir (renkler, yazı tipi, düzen). Mobil uyum korunur.
+- Tasarım tarzını BİZE SOR.
+- Bitti sayılır: öğretmen ve öğrenci ekranları yeni tasarımla telefonda ve bilgisayarda düzgün görünüyor.
+
 ## Parça 8 - Test ve hata düzeltme (hedef: 27 Aralık)
 - Denenen durumları tablo halinde yaz: durum, beklenen, gerçekleşen, sonuç.
 - Bulunan hataları düzelt. Bu tablo teknik rapordaki "Test" bölümünde kullanılacak.
