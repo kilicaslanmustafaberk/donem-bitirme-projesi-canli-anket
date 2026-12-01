@@ -45,3 +45,28 @@ Her parça bitince buraya kısa bir not eklenir: hangi dosyalar, ne işe yarıyo
 6. Her sekmedeki `socket.on("mesaj", ...)` mesajı alır ve listeye ekler.
 
 **Not:** `emit` = olay göndermek, `on` = olayı dinlemek. Socket.IO'nun bütün mantığı bu iki kelimeye dayanıyor.
+
+## Parça 2 - Oda açma ve oda koduyla katılım
+
+Yeni kütüphane kurulmadı. Parça 1'deki mesaj testi sayfası kaldırıldı, yerine öğrenci sayfası geldi.
+
+**Dosyalar:**
+- `server.js`: Odaları yönetir. Oda açar, öğrenciyi odaya alır, öğretmenin isteğiyle öğrenciyi atar, ayrılanları listeden siler.
+- `public/ogretmen.html`: Öğretmen ekranı. "Oda Aç" düğmesi, büyük oda kodu, katılanlar listesi ve her ismin yanında "At" düğmesi.
+- `public/index.html`: Öğrenci ekranı. Ad ve oda kodu girilip katılınır, hata varsa kırmızı uyarı çıkar.
+- `public/stil.css`: İki sayfanın ortak görünümü. Önce telefona göre yazıldı (tam genişlik, en az 48px yüksekliğinde düğmeler, yana taşma yok).
+
+**Nasıl çalışıyor:**
+1. Öğretmen "Oda Aç"a basar → `oda-ac` olayı sunucuya gider. Sunucu 1000-9999 arası, kullanılmayan bir kod üretir ve `odalar` nesnesine kaydeder.
+2. Öğrenci ad ve kod girer → `odaya-katil` olayı gider. Sunucu kontrol eder: ad boş mu, 20 karakterden uzun mu, kod 4 rakam mı, oda var mı, aynı ad odada var mı. Hata varsa uyarı mesajını geri yollar.
+3. Katılım başarılıysa öğrenci Socket.IO odasına girer (`socket.join(kod)`) ve sunucu öğretmene güncel listeyi gönderir (`katilimci-listesi`).
+4. Öğretmen "At"a basınca `ogrenci-at` gider. Sunucu bu isteği gönderenin gerçekten o odanın öğretmeni olup olmadığına bakar, sonra öğrenciyi listeden siler ve öğrenciye `atildin` mesajı yollar.
+5. Öğrenci sayfayı kapatırsa listeden silinir. Öğretmen sayfayı kapatırsa oda kapanır ve öğrencilere `oda-kapandi` gider.
+
+**Yeni kavramlar:**
+- **Geri dönüş fonksiyonu (callback / acknowledgement):** `socket.emit("oda-ac", (cevap) => {...})`. Sunucu işini bitirince bu fonksiyonu çağırıp sonucu yollar. "Mektup gönder, cevabını bekle" gibi.
+- **Socket.IO odası (room):** `socket.join(kod)` ile bağlantılar gruplanır. `io.to(kod).emit(...)` sadece o odadakilere gider. Böylece iki sınıf aynı anda kullansa da mesajlar karışmaz.
+
+**Bilinen sınırlar (sonraki parçalarda çözülecek):**
+- Odalar sunucunun hafızasında. Sunucu yeniden başlarsa ya da öğretmen sayfayı yenilerse oda kapanır.
+- Atılan öğrenci tekrar katılabilir. Kalıcı engelleme, IP kaydıyla birlikte Parça 3'te değerlendirilecek.

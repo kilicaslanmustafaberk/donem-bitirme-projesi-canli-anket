@@ -2,69 +2,87 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
+  <!-- Telefonda sayfanın küçültülmeden, ekran genişliğinde açılmasını sağlar -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Canlı Anket - Bağlantı Testi</title>
-  <style>
-    /* Basit görünüm ayarları */
-    body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
-    #durum { color: gray; }
-    #mesajlar { list-style: none; padding: 0; border: 1px solid #ccc; min-height: 150px; }
-    #mesajlar li { padding: 6px 10px; border-bottom: 1px solid #eee; }
-    input { width: 70%; padding: 8px; }
-    button { padding: 8px 16px; }
-  </style>
+  <title>Canlı Anket - Katıl</title>
+  <link rel="stylesheet" href="stil.css">
 </head>
 <body>
-  <h1>Bağlantı Testi</h1>
-  <p id="durum">Sunucuya bağlanılıyor...</p>
+  <div class="kutu">
+    <!-- 1. bölüm: Katılma formu -->
+    <form id="katilFormu">
+      <h1>Odaya Katıl</h1>
 
-  <!-- Gelen mesajlar bu listeye eklenecek -->
-  <ul id="mesajlar"></ul>
+      <label for="isim">Adın</label>
+      <input id="isim" type="text" maxlength="20" autocomplete="off" placeholder="Örn: Ayşe">
 
-  <!-- Mesaj yazma kutusu ve gönder düğmesi -->
-  <form id="form">
-    <input id="kutu" type="text" placeholder="Bir mesaj yaz..." autocomplete="off">
-    <button type="submit">Gönder</button>
-  </form>
+      <label for="kod">Oda kodu</label>
+      <!-- inputmode="numeric": telefonda rakam klavyesi açılır -->
+      <input id="kod" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 haneli kod">
+
+      <button type="submit">Katıl</button>
+      <p id="hata" class="hata"></p>
+    </form>
+
+    <!-- 2. bölüm: Katıldıktan sonra (başta gizli) -->
+    <div id="bekleme" class="gizli">
+      <h1>Hoş geldin, <span id="karsilama"></span>!</h1>
+      <p class="bilgi">Oda <b id="katildigiOda"></b> içindesin. Öğretmenin soruyu göndermesini bekle.</p>
+    </div>
+  </div>
 
   <!-- Socket.IO'nun tarayıcı tarafı. Bu dosyayı sunucumuz kendisi veriyor. -->
   <script src="/socket.io/socket.io.js"></script>
   <script>
-    // Sunucuya bağlan. "socket" = sunucuyla olan bağlantımız.
+    // Sunucuya bağlan.
     const socket = io();
 
     // Sayfadaki elemanları değişkenlere alıyoruz.
-    const durum = document.getElementById("durum");
-    const liste = document.getElementById("mesajlar");
-    const form = document.getElementById("form");
-    const kutu = document.getElementById("kutu");
+    const katilFormu = document.getElementById("katilFormu");
+    const isimKutusu = document.getElementById("isim");
+    const kodKutusu = document.getElementById("kod");
+    const hata = document.getElementById("hata");
+    const bekleme = document.getElementById("bekleme");
+    const karsilama = document.getElementById("karsilama");
+    const katildigiOda = document.getElementById("katildigiOda");
 
-    // Bağlantı kurulunca durumu güncelle.
-    socket.on("connect", () => {
-      durum.textContent = "Bağlandı ✔";
-      durum.style.color = "green";
+    // Katıl formuna geri dönmek için kullandığımız yardımcı fonksiyon.
+    function formaDon(mesaj) {
+      bekleme.classList.add("gizli");
+      katilFormu.classList.remove("gizli");
+      hata.textContent = mesaj;
+    }
+
+    // "Katıl" düğmesine (ya da Enter'a) basılınca:
+    katilFormu.addEventListener("submit", (olay) => {
+      olay.preventDefault();                 // Sayfanın yenilenmesini engelle
+      hata.textContent = "";
+
+      const bilgi = { isim: isimKutusu.value, kod: kodKutusu.value };
+
+      // Bilgiyi sunucuya gönder, cevabı bekle.
+      socket.emit("odaya-katil", bilgi, (cevap) => {
+        if (cevap.hata) {
+          hata.textContent = cevap.hata;     // Yanlış kod, boş ad vb. uyarısı
+          return;
+        }
+        // Başarılı: eski uyarıyı sil, formu gizle, bekleme ekranını göster.
+        hata.textContent = "";
+        karsilama.textContent = cevap.isim;
+        katildigiOda.textContent = cevap.kod;
+        katilFormu.classList.add("gizli");
+        bekleme.classList.remove("gizli");
+      });
     });
 
-    // Bağlantı koparsa göster.
-    socket.on("disconnect", () => {
-      durum.textContent = "Bağlantı koptu ✖";
-      durum.style.color = "red";
+    // Öğretmen bu öğrenciyi atarsa:
+    socket.on("atildin", () => {
+      formaDon("Öğretmen seni odadan çıkardı.");
     });
 
-    // Form gönderilince (Gönder'e basınca ya da Enter'a basınca):
-    form.addEventListener("submit", (olay) => {
-      olay.preventDefault();               // Sayfanın yenilenmesini engelle
-      const metin = kutu.value.trim();     // Baştaki/sondaki boşlukları sil
-      if (metin === "") return;            // Boş mesaj gönderme
-      socket.emit("mesaj", metin);         // Mesajı sunucuya yolla
-      kutu.value = "";                     // Kutuyu temizle
-    });
-
-    // Sunucudan "mesaj" gelince listeye ekle.
-    socket.on("mesaj", (metin) => {
-      const satir = document.createElement("li");
-      satir.textContent = metin;           // textContent: HTML kodu çalıştırılmaz, güvenli
-      liste.appendChild(satir);
+    // Öğretmen ayrılırsa oda kapanır:
+    socket.on("oda-kapandi", () => {
+      formaDon("Oda kapandı.");
     });
   </script>
 </body>
