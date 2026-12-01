@@ -8,7 +8,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 1 | Çalışan iskelet (sunucu + Socket.IO testi) | 6 Aralık | bitti |
 | Parça 2 | Oda açma ve oda koduyla katılım | 9 Aralık | bitti |
 | Parça 3 | Soru gönderme ve oy verme (+ veri tabanı) | 13 Aralık | bitti |
-| Parça 4 | Anlık sonuç grafiği | 16 Aralık | yapılacak |
+| Parça 4 | Anlık sonuç grafiği | 16 Aralık | bitti |
 | Parça 5 | Puan tablosu | 19 Aralık | yapılacak |
 | Ara demo | 1-3 dakikalık ekran kaydı (Parça 2-5) | 20 Aralık | yapılacak |
 | Parça 6 | Geri sayım süresi | 22 Aralık | yapılacak |
@@ -30,6 +30,8 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - 2 Aralık: Öğrenci sayfayı yenileyince otomatik olarak odasına dönecek. Öğrenciye "Odadan Çık" düğmesi eklenecek.
 - 2 Aralık: CSS tasarımı en sona, Parça 7.5 olarak eklendi.
 - 2 Aralık: Commit'lere Efe'nin satırına ek olarak Claude'un Co-Authored-By satırı da eklenecek.
+- Parça 4: Grafik için Chart.js seçildi (npm ile kuruldu, kendi sunucumuzdan veriliyor).
+- Parça 4: Öğrenciler grafiği oy verdikten sonra görecek. Öğretmen her zaman canlı görür.
 
 ## Sıradaki parça
-Parça 4 - Anlık sonuç grafiği: oylar geldikçe grafik sayfa yenilenmeden güncellenecek. Grafik kütüphanesi seçimi sorulacak.
+Parça 5 - Puan tablosu: öğretmen doğru cevabı belirleyecek, doğru ve hızlı cevaba puan verilecek, sıralama tablosu herkesin ekranında güncellenecek. Puan hesabı sorulacak.

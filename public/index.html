@@ -56,6 +56,12 @@
       <div id="oyDugmeleri" class="oy-dugmeleri"></div>
       <p id="oyMesaji" class="basari"></p>
       <p id="oyHata" class="hata"></p>
+
+      <!-- Oy verdikten sonra açılan canlı sonuç grafiği (başta gizli) -->
+      <div id="grafikBolumu" class="gizli">
+        <h3>Anlık sonuçlar</h3>
+        <div class="grafik-kutusu"><canvas id="grafikAlani"></canvas></div>
+      </div>
     </div>
 
     <!-- 4. bölüm: Odadayken her zaman görünen "Odadan Çık" düğmesi (başta gizli) -->
@@ -67,12 +73,14 @@
 
   <!-- Socket.IO'nun tarayıcı tarafı. Bu dosyayı sunucumuz kendisi veriyor. -->
   <script src="/socket.io/socket.io.js"></script>
+  <!-- Chart.js kütüphanesi (kendi sunucumuzdan) ve bizim ortak grafik kodumuz -->
+  <script src="/kutuphane/chart.umd.min.js"></script>
+  <script src="grafik.js"></script>
   <script>
     // Sunucuya bağlan.
     const socket = io();
 
-    // Seçeneklerin başına yazılacak harfler.
-    const HARFLER = ["A", "B", "C", "D", "E", "F"];
+    // Not: HARFLER listesi grafik.js dosyasında tanımlı, burada da kullanıyoruz.
 
     // ---------- TARAYICI KİMLİĞİ ----------
     // Tarayıcıya bir kere rastgele bir kimlik yazıyoruz (localStorage = tarayıcının küçük deposu).
@@ -131,6 +139,13 @@
     const baglaniyor = document.getElementById("baglaniyor");
     const cikisBolumu = document.getElementById("cikisBolumu");
     const cikDugmesi = document.getElementById("cikDugmesi");
+    const grafikBolumu = document.getElementById("grafikBolumu");
+
+    // Boş grafiği bir kere oluşturuyoruz, oy verince verileriyle dolduracağız.
+    const grafik = grafikOlustur(document.getElementById("grafikAlani"));
+
+    // Ekrandaki sorunun numarası (eski bir sorunun sonuçları gelirse karıştırmamak için).
+    let aktifSoruId = null;
 
     // Katıl formuna geri dönmek için kullandığımız yardımcı fonksiyon.
     // Odadan çıkıldığı için hatırlanan oda bilgisi de silinir.
@@ -206,6 +221,8 @@
 
     // ---------- SORU GELİNCE ----------
     socket.on("yeni-soru", (soru) => {
+      aktifSoruId = soru.id;
+      grafikBolumu.classList.add("gizli");   // Yeni soruda grafik, oy verilene kadar gizli
       bekleme.classList.add("gizli");
       soruBolumu.classList.remove("gizli");
       soruMetni.textContent = soru.metin;
@@ -247,6 +264,15 @@
         oyMesaji.textContent = "Oyun alındı ✔";
       });
     }
+
+    // ---------- SONUÇ GRAFİĞİ ----------
+    // Sunucu sonuçları SADECE oy vermiş öğrencilere gönderir.
+    // Gelince grafiği göster ve güncelle; başkaları oy verdikçe tekrar gelir.
+    socket.on("sonuclar", (paket) => {
+      if (paket.soruId !== aktifSoruId) return; // Eski sorunun sonucuysa yok say
+      grafikBolumu.classList.remove("gizli");
+      grafigiGuncelle(grafik, paket.sonuclar);  // grafik.js içindeki ortak fonksiyon
+    });
 
     // Öğretmen bu öğrenciyi atarsa:
     socket.on("atildin", () => {

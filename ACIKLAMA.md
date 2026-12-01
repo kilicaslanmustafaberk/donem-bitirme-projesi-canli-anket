@@ -116,3 +116,24 @@ Yeni kütüphane kurulmadı. Veri tabanı olarak Node.js'in içinde hazır gelen
 4. "Odadan Çık" düğmesi `odadan-cik` olayını gönderir. Sunucu öğrenciyi listeden siler ama verdiği oyları silmez. Tarayıcıdaki `oturum` silinir, böylece sayfa yenilense de odaya otomatik dönülmez.
 5. Oda kapanırsa, öğrenci atılırsa ya da otomatik katılım başarısız olursa da `oturum` silinir ve form açılır. Adı form kutusuna hazır yazılı gelir.
 6. Öğretmen ekranındaki yazı "Toplam X oy · Odada Y kişi" olarak değişti, çünkü odadan çıkanların oyları da sayılmaya devam ediyor.
+
+## Parça 4 - Anlık sonuç grafiği
+
+**Kurulan kütüphane (npm ile):**
+- **chart.js** (4.6.x): Verilen sayılardan tarayıcıda animasyonlu grafik çizer. Dosyası internetten değil kendi sunucumuzdan verilir (`/kutuphane/chart.umd.min.js`), böylece internet olmasa da çalışır.
+
+**Dosyalar:**
+- `public/grafik.js` (yeni): İki sayfanın ortak grafik kodu. `grafikOlustur(canvas)` boş grafiği kurar, `grafigiGuncelle(grafik, sonuclar)` yeni sayılarla çubukları günceller. `HARFLER` listesi de artık burada.
+- `server.js`: `node_modules/chart.js/dist` klasörü `/kutuphane` adresinden verilir. `sonuclariGonder` artık sonuçları öğretmene ve **sadece oy vermiş** öğrencilere gönderir.
+- `db.js`: `oyVerenler(soruId)` eklendi. Bir soruya oy vermiş tarayıcı kimliklerini listeler.
+- `public/ogretmen.html`: Düz yazılı oy listesinin yerine grafik geldi.
+- `public/index.html`: Oy verince açılan "Anlık sonuçlar" grafiği eklendi.
+- `public/stil.css`: Grafik kutusunun stili eklendi.
+
+**Nasıl çalışıyor:**
+1. Sayfa açılınca boş bir grafik bir kez oluşturulur (`new Chart(...)`).
+2. Biri oy verince sunucu SQL ile oyları sayar ve `sonuclar` olayıyla `{ soruId, sonuclar }` paketini gönderir.
+3. Tarayıcı paketi alınca `grafik.data` içindeki sayıları değiştirir ve `grafik.update()` çağırır. Chart.js çubukları sayfa yenilenmeden, kayarak yeni boyuna getirir.
+4. Grafik yatay çubuklu (`indexAxis: "y"`), çünkü telefonda uzun seçenek yazıları yan yana daha rahat sığar. Yüksekliği seçenek sayısına göre ayarlanır (seçenek başına 48 piksel).
+5. Oy vermemiş öğrenciye sonuç **sunucu tarafında** hiç gönderilmez. Yani F12 ile bakılsa bile sonuç görülemez. Yeni soru gelince öğrencinin grafiği tekrar gizlenir.
+6. Öğrenci oy verdikten sonra sayfayı yenilerse grafik hemen geri gelir.

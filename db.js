@@ -139,6 +139,13 @@ function verilenOy(soruId, tarayiciId) {
   return satir ? satir.secenek_id : null;
 }
 
+// Bir soruya oy vermiş bütün tarayıcı kimliklerini liste olarak döndürür.
+function oyVerenler(soruId) {
+  return db.prepare("SELECT tarayici_id FROM oylar WHERE soru_id = ?")
+    .all(soruId)
+    .map((satir) => satir.tarayici_id);
+}
+
 // Bir sorunun her seçeneğine kaç oy geldiğini sayar.
 // LEFT JOIN: hiç oy almayan seçenek de 0 olarak listede çıksın.
 function sonuclar(soruId) {
@@ -153,4 +160,4 @@ function sonuclar(soruId) {
 }
 
 // Bu fonksiyonları server.js kullanabilsin diye dışarı açıyoruz.
-module.exports = { odaOlustur, odaKapat, katilimciEkle, soruEkle, oyEkle, verilenOy, sonuclar };
+module.exports = { odaOlustur, odaKapat, katilimciEkle, soruEkle, oyEkle, verilenOy, oyVerenler, sonuclar };
