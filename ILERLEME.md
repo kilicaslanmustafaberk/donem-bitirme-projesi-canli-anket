@@ -14,7 +14,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 6 | Geri sayım süresi | 22 Aralık | bitti |
 | Parça 7 | QR kodla katılım | 24 Aralık | bitti |
 | Parça 7.5 | Görsel tasarım (CSS) | 26 Aralık | bitti |
-| Parça 8 | Test ve hata düzeltme | 27 Aralık | yapılacak |
+| Parça 8 | Test ve hata düzeltme | 27 Aralık | bitti |
 | Parça 9 | Teslim hazırlığı | 1 Ocak | yapılacak |
 
 ## Alınan kararlar
@@ -40,6 +40,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Parça 7: Telefonlar aynı Wi-Fi üzerinden bağlanır. QR kod sunucuda qrcode paketiyle üretilir.
 - Parça 7.5: Renkler okul sitesinden (lacivert + altın), yazı tipi Lexend (projede), "optik form" tasarımı, aydınlık/karanlık tema (varsayılan aydınlık, kaydedilir).
 - Parça 7.5: Öğretmen ekranında doğru cevap varsayılan olarak gizli (projeksiyonda görünmesin).
+- Parça 8: 48 durum test edildi (TEST-SONUCLARI.md). 3 sunucu hatası bulundu ve düzeltildi (bozuk mesajla çökme, öğretmenin odasının sahipsiz kalması, Türkçe İ harfi).
 
 ## Sıradaki parça
-Ara demo videosu (sizde): artık yeni tasarımla çekilebilir. Sonra Parça 8 - Test ve hata düzeltme: denenen durumlar tablo halinde yazılacak (durum, beklenen, gerçekleşen, sonuç), bulunan hatalar düzeltilecek. 10 kişiden fazla katılımcıda "Senin sıran" satırı da test edilecek.
+Ara demo videosu (sizde). Sonra Parça 9 - Teslim hazırlığı: KOD-ACIKLAMASI.md, readme.md, AI-KULLANIM.md, veri tabanı dışa aktarımı, MIT lisansı önerisi, teslim paketi (zip).
