@@ -13,7 +13,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Ara demo | 1-3 dakikalık ekran kaydı (Parça 2-5) | 20 Aralık | yapılacak |
 | Parça 6 | Geri sayım süresi | 22 Aralık | bitti |
 | Parça 7 | QR kodla katılım | 24 Aralık | bitti |
-| Parça 7.5 | Görsel tasarım (CSS) | 26 Aralık | yapılacak |
+| Parça 7.5 | Görsel tasarım (CSS) | 26 Aralık | bitti |
 | Parça 8 | Test ve hata düzeltme | 27 Aralık | yapılacak |
 | Parça 9 | Teslim hazırlığı | 1 Ocak | yapılacak |
 
@@ -38,6 +38,8 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Parça 6: Süre sıra puanını değiştirmez; süre bitince oylama kapanır ve cevap otomatik gösterilir.
 - Parça 6: Süre kutusu 30 sn ile gelir, değiştirilen değer sonraki sorularda kalır. "Süresiz" işareti var.
 - Parça 7: Telefonlar aynı Wi-Fi üzerinden bağlanır. QR kod sunucuda qrcode paketiyle üretilir.
+- Parça 7.5: Renkler okul sitesinden (lacivert + altın), yazı tipi Lexend (projede), "optik form" tasarımı, aydınlık/karanlık tema (varsayılan aydınlık, kaydedilir).
+- Parça 7.5: Öğretmen ekranında doğru cevap varsayılan olarak gizli (projeksiyonda görünmesin).
 
 ## Sıradaki parça
-Ara demo videosu (sizde): Parça 2-6 çalışır halde 1-3 dakikalık ekran kaydı. Sonra Parça 7.5 - Görsel tasarım: bütün sayfaların CSS tasarımı elden geçirilecek, tasarım tarzı sorulacak.
+Ara demo videosu (sizde): artık yeni tasarımla çekilebilir. Sonra Parça 8 - Test ve hata düzeltme: denenen durumlar tablo halinde yazılacak (durum, beklenen, gerçekleşen, sonuç), bulunan hatalar düzeltilecek. 10 kişiden fazla katılımcıda "Senin sıran" satırı da test edilecek.

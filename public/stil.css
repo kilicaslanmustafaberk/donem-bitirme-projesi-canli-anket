@@ -1,202 +1,529 @@
 /* stil.css - Bütün sayfaların ortak görünümü.
-   Önce telefona göre yazıldı, geniş ekranda sadece ortada sabit genişlikte durur. */
+   Renkler Ankara Üniversitesi Nallıhan MYO web sitesinin paletinden alındı (lacivert + altın).
+   Tasarım fikri: sınavdaki "optik form". Seçenekler A-B-C-D yuvarlakları olan satırlardır,
+   dokununca yuvarlak kurşun kalemle karalanmış gibi dolar.
+   Önce telefona göre yazıldı (mobil öncelikli), geniş ekranda düzen genişler. */
 
-/* Kenar boşluklarını genişliğe dahil et (taşmaları önler) */
-* { box-sizing: border-box; }
+
+/* =====================================================================
+   1) YAZI TİPİ: Lexend (okunabilirlik için tasarlandı, Türkçe karakterleri destekler)
+      Dosyalar kendi sunucumuzdan gelir: /fontlar/... (server.js'e bak)
+   ===================================================================== */
+/* Türkçeye özel harfler (ğ, ş, İ...) bu dosyada */
+@font-face {
+  font-family: "Lexend";
+  font-style: normal;
+  font-display: swap;                  /* Yazı tipi yüklenene kadar sistem yazısı görünsün */
+  font-weight: 100 900;                /* Değişken yazı tipi: tek dosyada bütün kalınlıklar */
+  src: url("/fontlar/lexend-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308,
+    U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+    U+2C60-2C7F, U+A720-A7FF;
+}
+/* Temel Latin harfleri (a-z, rakamlar, ç, ö, ü...) bu dosyada */
+@font-face {
+  font-family: "Lexend";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("/fontlar/lexend-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+
+/* =====================================================================
+   2) RENKLER (değişkenler). Bütün renkler burada; aşağıda sadece isimleriyle kullanılır.
+      <html data-tema="acik"> ya da "koyu" olur (tema.js ayarlar).
+   ===================================================================== */
+:root,
+:root[data-tema="acik"] {
+  --zemin: #F5F7FA;          /* sayfa zemini (açık gri-mavi, okul sitesindeki gibi) */
+  --kart: #FFFFFF;           /* kartların zemini */
+  --cizgi: #DCE3EB;          /* ince çerçeveler */
+  --baslik: #0B2346;         /* başlıklar: okulun laciverti */
+  --yazi: #44526A;           /* normal yazı: arduvaz grisi */
+  --yazi-soluk: #6D7787;     /* açıklamalar */
+  --ana: #0B2346;            /* optik yuvarlakların ve ana düğmenin rengi */
+  --ana-yazi: #FFFFFF;       /* ana renk üstündeki yazı */
+  --altin: #C99B3B;          /* vurgu: seçili cevap, sayaç çubuğu, mühür */
+  --altin-yazi: #9A6E1F;     /* beyaz zeminde okunabilen koyu altın */
+  --altin-zemin: #F6F0E4;
+  --dogru: #2E7D5B;          /* doğru cevap yeşili */
+  --dogru-zemin: #E6F2EC;
+  --yanlis: #B3412F;         /* yanlış cevap kiremit kırmızısı */
+  --yanlis-zemin: #F8E9E5;
+  --ust-serit: #0B2346;      /* üstteki lacivert şerit */
+  --kod-kutusu: #0B2346;     /* oda kodu rakam kutuları */
+  --grafik-cubuk: #25498E;   /* grafik çubukları (okul sitesindeki ikinci mavi) */
+}
+
+:root[data-tema="koyu"] {
+  --zemin: #071A34;          /* okul sitesindeki koyu lacivert */
+  --kart: #0D203D;
+  --cizgi: #22395C;
+  --baslik: #F1F4F9;
+  --yazi: #C5CFDD;
+  --yazi-soluk: #8C9AB0;
+  --ana: #9EB8E6;            /* koyu zeminde lacivert görünmez; açık mavi kullanıyoruz */
+  --ana-yazi: #071A34;
+  --altin: #D8AA45;
+  --altin-yazi: #D8AA45;
+  --altin-zemin: rgba(216, 170, 69, 0.12);
+  --dogru: #4FB286;
+  --dogru-zemin: rgba(79, 178, 134, 0.14);
+  --yanlis: #E0705C;
+  --yanlis-zemin: rgba(224, 112, 92, 0.14);
+  --ust-serit: #04122A;
+  --kod-kutusu: #13305A;
+  --grafik-cubuk: #9EB8E6;
+}
+
+
+/* =====================================================================
+   3) TEMEL AYARLAR
+   ===================================================================== */
+* { box-sizing: border-box; }          /* Kenar boşluklarını genişliğe dahil et (taşmayı önler) */
 
 body {
   margin: 0;
-  padding: 16px;                       /* Telefonda kenarlardan boşluk */
-  font-family: Arial, sans-serif;
-  font-size: 18px;                     /* Telefonda rahat okunur boyut */
-  background: #f4f6fb;
-  color: #222;
+  font-family: "Lexend", Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  background: var(--zemin);
+  color: var(--yazi);
+  transition: background-color 0.25s, color 0.25s; /* Tema değişince yumuşak geçiş */
 }
 
-/* İçerik kutusu: telefonda tam genişlik, büyük ekranda en fazla 480px */
-.kutu {
-  max-width: 480px;
-  margin: 0 auto;
-  background: #fff;
-  padding: 20px;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
+h1, h2, h3 { color: var(--baslik); line-height: 1.2; margin: 0 0 12px; }
+h1 { font-size: 26px; font-weight: 700; }
+h2 { font-size: 20px; font-weight: 600; }
+h3 { font-size: 17px; font-weight: 600; margin-top: 20px; }
+p { margin: 0 0 12px; }
 
-h1 { font-size: 24px; margin-top: 0; }
+/* Klavyeyle gezinirken nerede olduğumuz belli olsun */
+:focus-visible { outline: 3px solid var(--altin); outline-offset: 2px; }
 
-label { display: block; margin: 12px 0 4px; font-weight: bold; }
+.gizli { display: none !important; }   /* JavaScript'in açıp kapattığı bölümler */
+.bilgi { color: var(--yazi-soluk); }
+.kucuk { font-size: 14px; }
+.orta  { text-align: center; }
+.hata  { color: var(--yanlis); min-height: 24px; margin-top: 12px; font-weight: 500; }
+.basari { color: var(--dogru); font-weight: 600; margin-top: 12px; }
+.basari.olumsuz { color: var(--yanlis); }     /* Yanlış cevap mesajı */
+.ayrac { border: none; border-top: 1px solid var(--cizgi); margin: 20px 0; }
 
-/* Yazı kutuları ve düğmeler tam genişlik ve parmakla basılacak büyüklükte (en az 48px) */
-input, button {
-  width: 100%;
-  min-height: 48px;
-  font-size: 18px;
-  padding: 10px;
-  border-radius: 8px;
-}
 
-input { border: 1px solid #bbb; }
-
-button {
-  margin-top: 16px;
-  border: none;
-  background: #2f6fed;
+/* =====================================================================
+   4) ÜST ŞERİT: logo + tema düğmesi
+   ===================================================================== */
+.ust-serit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--ust-serit);
   color: #fff;
-  font-weight: bold;
+  border-bottom: 3px solid var(--altin);   /* Okul sitesindeki altın çizgi */
+}
+
+.logo { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; }
+.logo small { font-weight: 400; opacity: 0.7; font-size: 14px; }
+
+/* Logo: içi altınla karalanmış bir optik form yuvarlağı */
+.logo-yuvarlak {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: var(--altin);
+  box-shadow: inset 0 0 0 2px var(--ust-serit);  /* Çerçeve ile dolgu arasında ince boşluk */
+}
+
+.tema-dugmesi {
+  width: 42px;
+  height: 42px;
+  min-height: 0;                       /* Genel düğme ayarlarını (yükseklik, boşluk) ezelim */
+  margin: 0;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  color: #fff;
   cursor: pointer;
 }
+.tema-dugmesi svg { width: 20px; height: 20px; }
+/* Aydınlık temada ay simgesi (koyuya geç), karanlık temada güneş simgesi (açığa geç) görünsün */
+.ikon-gunes { display: none; }
+:root[data-tema="koyu"] .ikon-gunes { display: block; }
+:root[data-tema="koyu"] .ikon-ay { display: none; }
 
-button:disabled { background: #9db6ee; }
 
-/* Hata ve bilgi mesajları */
-.hata  { color: #c62828; min-height: 24px; margin-top: 12px; }
-.bilgi { color: #555; }
+/* =====================================================================
+   5) SAYFA DÜZENİ
+   ===================================================================== */
+.sayfa { max-width: 520px; margin: 0 auto; padding: 16px; }
+.sayfa.genis { max-width: 1100px; }      /* Öğretmen sayfası projeksiyonda geniş kullanılır */
+.kart.dar { max-width: 520px; margin-left: auto; margin-right: auto; }  /* Geniş sayfada dar kart */
 
-/* Oda kodunu büyük göster (tahtaya yansıtılınca uzaktan okunsun) */
-.oda-kodu {
-  font-size: 56px;
-  font-weight: bold;
-  letter-spacing: 8px;
-  text-align: center;
-  color: #2f6fed;
-  margin: 8px 0;
+/* Kart: ince çerçeveli beyaz kutu */
+.kart {
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 16px;
 }
 
-/* Katılımcı listesi */
+/* Öğretmen sayfası: telefonda tek sütun, geniş ekranda iki sütun */
+/* minmax(0, 1fr) ve min-width: 0 → sütun, içindeki grafikten daha dar olabilsin (yoksa telefonda yana taşar) */
+.sutunlar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 20px; align-items: start; }
+.sutunlar > * { min-width: 0; }
+@media (min-width: 900px) {
+  .sutunlar { grid-template-columns: 360px minmax(0, 1fr); }
+  .sol-sutun { position: sticky; top: 16px; }   /* Sayfa kaysa da kod ve QR görünür kalsın */
+}
+
+
+/* =====================================================================
+   6) FORM ELEMANLARI
+   ===================================================================== */
+label { display: block; margin: 14px 0 6px; font-weight: 600; color: var(--baslik); font-size: 15px; }
+
+input[type="text"], input[type="number"], textarea {
+  width: 100%;
+  min-height: 48px;                    /* Parmakla rahat dokunulsun */
+  font: inherit;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--cizgi);
+  background: var(--kart);
+  color: var(--baslik);
+}
+textarea { min-height: 84px; resize: vertical; }
+input:focus, textarea:focus { border-color: var(--ana); outline: none; box-shadow: 0 0 0 3px var(--altin-zemin); }
+input:disabled { opacity: 0.5; }
+::placeholder { color: var(--yazi-soluk); opacity: 0.8; }
+
+/* Ana düğme: lacivert (karanlık temada açık mavi) */
+button {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 16px;
+  padding: 10px 16px;
+  font: inherit;
+  font-weight: 600;
+  border: 2px solid var(--ana);
+  border-radius: 6px;
+  background: var(--ana);
+  color: var(--ana-yazi);
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+button:active:not(:disabled) { transform: scale(0.98); }   /* Basınca hafifçe içe göçsün */
+button:disabled { opacity: 0.55; cursor: default; }
+/* İkincil düğme: sadece çerçeve */
+button.ikincil { background: transparent; color: var(--ana); }
+
+/* Onay kutusu / yuvarlak seçim satırı */
+.onay { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 500; cursor: pointer; }
+.onay input { width: 22px; height: 22px; margin: 0; flex-shrink: 0; accent-color: var(--ana); }
+
+/* KVKK aydınlatma metni */
+.kvkk {
+  margin-top: 18px;
+  padding: 14px;
+  border-left: 3px solid var(--altin);
+  background: var(--altin-zemin);
+  border-radius: 0 6px 6px 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.kvkk p { margin-bottom: 10px; }
+.kvkk b { color: var(--baslik); }
+
+
+/* =====================================================================
+   7) OPTİK FORM: seçenek satırları (uygulamanın imza parçası)
+   ===================================================================== */
+/* Yuvarlak (optik formdaki A, B, C, D dairesi) */
+.balon {
+  position: relative;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--ana);
+  color: var(--ana);
+  font-weight: 600;
+  font-size: 15px;
+  overflow: hidden;
+}
+.balon span { position: relative; z-index: 1; }   /* Harf, karalamanın üstünde kalsın */
+
+/* Karalama: yuvarlağın içini dolduran düzensiz leke. Başta görünmez (scale 0). */
+.balon::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 46% 54% 42% 58% / 55% 45% 55% 45%;  /* Kalemle doldurulmuş gibi düzensiz */
+  background: var(--ana);
+  transform: scale(0) rotate(-30deg);
+}
+
+/* Öğrencinin oy düğmeleri: bir optik form satırı */
+.oy-dugmeleri button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  margin-top: 10px;
+  padding: 10px 14px;
+  min-height: 58px;
+  background: var(--kart);
+  color: var(--baslik);
+  border: 1px solid var(--cizgi);
+  font-weight: 500;
+}
+.oy-dugmeleri button:hover:not(:disabled) { border-color: var(--ana); }
+.oy-dugmeleri button:disabled { opacity: 1; }                 /* Kilitliyken de okunabilsin */
+.oy-dugmeleri button:disabled:not(.secildi):not(.dogru) { color: var(--yazi-soluk); }
+
+/* SEÇİLDİ: yuvarlak karalanır (animasyon), satır altın çerçeve alır */
+.oy-dugmeleri button.secildi { border-color: var(--altin); }
+.secildi .balon { color: var(--ana-yazi); }
+.secildi .balon::before { animation: karala 0.45s ease-out forwards; }
+
+@keyframes karala {
+  0%   { transform: scale(0) rotate(-30deg); }
+  60%  { transform: scale(1.12) rotate(8deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+/* DOĞRU CEVAP: yeşil yuvarlak + yeşil zemin */
+.oy-dugmeleri button.dogru { background: var(--dogru-zemin); border-color: var(--dogru); color: var(--baslik); }
+.dogru .balon { border-color: var(--dogru); color: #fff; }
+.dogru .balon::before { background: var(--dogru); animation: karala 0.45s ease-out forwards; }
+
+/* YANLIŞ (öğrencinin yanlış seçimi): kırmızı yuvarlak */
+.oy-dugmeleri button.yanlis { background: var(--yanlis-zemin); border-color: var(--yanlis); color: var(--baslik); }
+.yanlis .balon { border-color: var(--yanlis); color: #fff; }
+.yanlis .balon::before { background: var(--yanlis); transform: scale(1); }
+
+/* Seçenek satırının sağındaki küçük etiket ("Doğru cevap", "Senin cevabın") */
+.satir-etiketi { margin-left: auto; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.dogru .satir-etiketi { color: var(--dogru); }
+.yanlis .satir-etiketi { color: var(--yanlis); }
+
+/* Soru türü notu (yarışma sorusu) */
+.soru-turu { color: var(--altin-yazi); font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+.soru-metni { font-size: 22px; margin-bottom: 4px; }
+
+
+/* =====================================================================
+   8) PUAN MÜHRÜ: cevap gösterilince öğrencinin puanı altın mühür olarak basılır
+   ===================================================================== */
+.muhur {
+  width: 104px;
+  height: 104px;
+  margin: 16px auto 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 4px double var(--altin);    /* Çift çizgili çerçeve: resmi mühür görünümü */
+  color: var(--altin-yazi);
+  font-size: 26px;
+  font-weight: 700;
+  transform: rotate(-8deg);
+  animation: muhur-bas 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+@keyframes muhur-bas {
+  0%   { transform: scale(1.8) rotate(-24deg); opacity: 0; }
+  100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+}
+
+
+/* =====================================================================
+   9) ODA KODU: 4 lacivert kutu, rakamlar sırayla dönerek belirir
+   ===================================================================== */
+.oda-kodu {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 6px 0 14px;
+  perspective: 400px;                  /* Dönme animasyonu 3 boyutlu görünsün */
+}
+.rakam {
+  width: 60px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: var(--kod-kutusu);
+  border-bottom: 4px solid var(--altin);
+  color: #fff;
+  font-size: 46px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;  /* Bütün rakamlar aynı genişlikte */
+  animation: rakam-cevir 0.5s ease-out both;
+  animation-delay: calc(var(--sira) * 120ms);   /* Her rakam bir öncekinden biraz sonra döner */
+}
+@keyframes rakam-cevir {
+  from { transform: rotateX(-90deg); opacity: 0; }
+  to   { transform: rotateX(0); opacity: 1; }
+}
+
+
+/* =====================================================================
+   10) GERİ SAYIM: büyük sayı + kısalan altın çubuk
+   ===================================================================== */
+.sayac { margin: 4px 0 12px; }
+.sayac-sayi {
+  display: block;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--baslik);
+  font-variant-numeric: tabular-nums;
+}
+.sayac-cubuk { display: block; height: 6px; background: var(--cizgi); border-radius: 3px; overflow: hidden; }
+.sayac-cubuk span { display: block; height: 100%; background: var(--altin); transition: width 0.25s linear; }
+
+/* Son 5 saniye: kırmızı ve her saniye "nabız" gibi atar */
+.sayac.az-kaldi .sayac-sayi { color: var(--yanlis); animation: nabiz 1s ease-in-out infinite; }
+.sayac.az-kaldi .sayac-cubuk span { background: var(--yanlis); }
+@keyframes nabiz {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.12); }
+}
+.sayac-sayi { transform-origin: left center; }
+
+
+/* =====================================================================
+   11) LİSTELER: katılanlar ve puan tablosu
+   ===================================================================== */
 .liste { list-style: none; padding: 0; margin: 0; }
 .liste li {
-  display: flex;                       /* İsim solda, "At" düğmesi sağda */
+  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 0;
-  border-bottom: 1px solid #eee;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--cizgi);
   word-break: break-word;              /* Uzun isimler satırı taşırmasın */
 }
+.liste li:last-child { border-bottom: none; }
 
-/* Listedeki "At" düğmesi küçük ama yine de parmakla basılabilir */
+/* Katılanlar listesindeki "Çıkar" düğmesi: küçük, çerçeveli */
 .liste li button {
   width: auto;
+  min-height: 36px;
   margin: 0;
-  min-height: 40px;
-  padding: 6px 14px;
-  font-size: 16px;
-  background: #c62828;
+  padding: 4px 12px;
+  font-size: 14px;
+  background: transparent;
+  color: var(--yanlis);
+  border: 1px solid var(--yanlis);
 }
 
-/* Gizlenecek bölümler için */
-.gizli { display: none; }
-
-/* Bölümleri birbirinden ayıran ince çizgi */
-.ayrac { border: none; border-top: 1px solid #ddd; margin: 24px 0; }
-
-/* Çok satırlı yazı kutusu (soru metni) */
-textarea {
-  width: 100%;
-  min-height: 80px;
-  font-size: 18px;
-  font-family: inherit;
-  padding: 10px;
-  border: 1px solid #bbb;
-  border-radius: 8px;
-  resize: vertical;                    /* Sadece aşağı doğru büyütülebilsin */
+/* Puan tablosu: sıra numarası yuvarlak içinde (birinci altın) */
+.puan-listesi li { justify-content: flex-start; }
+.puan-listesi .sira {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--cizgi);
+  font-size: 14px;
+  font-weight: 600;
 }
+.puan-listesi .birinci .sira { background: var(--altin); border-color: var(--altin); color: #fff; }
+.puan-listesi b { margin-left: auto; white-space: nowrap; color: var(--baslik); font-variant-numeric: tabular-nums; }
+/* Öğrencinin kendi satırı: altın sol çizgi */
+.puan-listesi li.ben { background: var(--altin-zemin); box-shadow: inset 3px 0 0 var(--altin); padding: 9px 10px; font-weight: 600; }
 
-/* Seçenek kutusu satırı: harf etiketi + yazı kutusu */
-.secenek-satiri { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-.secenek-satiri span { font-weight: bold; width: 24px; }
 
-/* İkincil (daha az önemli) düğme: beyaz zemin, mavi yazı */
-button.ikincil { background: #fff; color: #2f6fed; border: 2px solid #2f6fed; }
-
-/* Öğrencinin oy düğmeleri */
-.oy-dugmeleri button {
-  text-align: left;
-  margin-top: 12px;
-  background: #fff;
-  color: #222;
-  border: 2px solid #2f6fed;
-}
-.oy-dugmeleri button:disabled { opacity: 0.5; }
-/* Öğrencinin seçtiği seçenek */
-.oy-dugmeleri button.secildi { background: #2f6fed; color: #fff; opacity: 1; }
-
-/* Başarı mesajı */
-.basari { color: #2e7d32; font-weight: bold; margin-top: 12px; }
-
-/* KVKK aydınlatma metni kutusu */
-.kvkk {
-  margin-top: 16px;
-  padding: 12px;
-  background: #f4f6fb;
-  border-radius: 8px;
-  font-size: 14px;                     /* Uzun metin, biraz küçük yazı */
-  line-height: 1.5;
-}
-.kvkk p { margin: 0 0 8px; }
-
-/* Onay kutusu satırı: kutu ve yazı yan yana */
-.onay { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 16px; cursor: pointer; }
-.onay input { width: 24px; min-height: 24px; height: 24px; margin: 0; flex-shrink: 0; }
-
-/* Küçük açıklama yazıları */
-.kucuk { font-size: 14px; }
-
-/* Öğretmen formundaki "Doğru" işareti */
-.dogru-isaret { font-size: 14px; white-space: nowrap; width: auto; }
+/* =====================================================================
+   12) ÖĞRETMEN FORMU
+   ===================================================================== */
+/* Seçenek kutusu satırı: yuvarlak harf + yazı kutusu + "Doğru" işareti */
+.secenek-satiri { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+.secenek-satiri .balon { width: 32px; height: 32px; font-size: 14px; }
+.secenek-satiri input[type="text"] { flex: 1; min-width: 0; }
+.dogru-isaret { font-size: 14px; white-space: nowrap; }
 .anket-isaret { margin-top: 12px; }
 
-/* Cevap gösterilince: doğru seçenek yeşil, öğrencinin yanlış seçimi kırmızı */
-.oy-dugmeleri button.dogru  { background: #2e7d32; border-color: #2e7d32; color: #fff; opacity: 1; }
-.oy-dugmeleri button.yanlis { background: #c62828; border-color: #c62828; color: #fff; opacity: 1; }
+/* Süre kutusu ve "Süresiz" işareti yan yana */
+.sure-satiri { display: flex; align-items: center; gap: 14px; }
+.sure-satiri input[type="number"] { width: 110px; }
 
-/* Ortalanmış yazı */
-.orta { text-align: center; }
+/* Öğretmenin gizli "doğru cevap" satırı */
+.gizli-cevap { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 8px; }
+.gizli-cevap button {
+  width: auto;
+  min-height: 34px;
+  margin: 0;
+  padding: 4px 12px;
+  font-size: 14px;
+  background: transparent;
+  color: var(--ana);
+  border: 1px solid var(--ana);
+}
+.gizli-cevap span { color: var(--dogru); font-weight: 600; }
 
-/* QR kod kutusu (normal hali): ortada, en fazla 220px */
+
+/* =====================================================================
+   13) QR KOD
+   ===================================================================== */
 .qr-kutusu { text-align: center; cursor: zoom-in; }
-.qr-kutusu img { width: 100%; max-width: 220px; height: auto; }
-.qr-buyuk-kod { display: none; }      /* Kod yazısı sadece büyük gösterimde görünsün */
+.qr-kutusu img {
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+  padding: 8px;
+  background: #fff;                    /* QR her temada beyaz zeminde olmalı, yoksa okunmaz */
+  border-radius: 6px;
+}
+.qr-buyuk-kod { display: none; }       /* Kod sadece büyük gösterimde QR'ın altında çıkar */
 
-/* QR kod kutusu (büyük hali): bütün ekranı kaplar, projeksiyonda uzaktan okunur */
+/* Büyük hali: bütün ekranı kaplar (projeksiyon için) */
 .qr-kutusu.buyuk {
-  position: fixed;                     /* Sayfa kaydırılsa da ekranda sabit dursun */
+  position: fixed;
   inset: 0;                            /* Ekranın dört kenarına yapış = tam ekran */
-  z-index: 10;                         /* Her şeyin üstünde görünsün */
-  background: #fff;
+  z-index: 10;
+  background: var(--zemin);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   cursor: zoom-out;
 }
-.qr-kutusu.buyuk img { max-width: min(80vw, 75vh); }   /* Ekranın kısa kenarına sığsın */
-.qr-kutusu.buyuk .qr-buyuk-kod { display: block; font-size: 72px; }
+.qr-kutusu.buyuk img { max-width: min(80vw, 72vh); }
+.qr-kutusu.buyuk .qr-buyuk-kod { display: flex; }
+.qr-adres { word-break: break-all; }
 
-/* Geri sayım sayacı: büyük ve ortada */
-.sayac {
-  font-size: 40px;
-  font-weight: bold;
-  text-align: center;
-  color: #2f6fed;
-  margin: 4px 0 8px;
-}
-/* Son 5 saniye: kırmızı */
-.sayac.az-kaldi { color: #c62828; }
 
-/* Süre kutusu ve "Süresiz" işareti yan yana */
-.sure-satiri { display: flex; align-items: center; gap: 12px; }
-.sure-satiri input[type="number"] { width: 110px; }
-.sure-satiri input:disabled { background: #eee; color: #999; }
-
-/* Olumsuz sonuç mesajı (yanlış cevap) kırmızı */
-.basari.olumsuz { color: #c62828; }
-
-/* Puan tablosu satırları: ad solda, puan sağda */
-.puan-listesi li b { white-space: nowrap; }
-/* Öğrencinin kendi satırı vurgulu */
-.puan-listesi li.ben { background: #e8f0fe; font-weight: bold; padding-left: 8px; border-radius: 6px; }
-
-/* Grafiğin kutusu: tam genişlik, yüksekliği grafik.js seçenek sayısına göre ayarlar */
+/* =====================================================================
+   14) GRAFİK
+   ===================================================================== */
 .grafik-kutusu { position: relative; width: 100%; height: 160px; margin-top: 8px; }
+
+
+/* =====================================================================
+   15) HAREKETİ AZALT: telefonda bu ayar açıksa bütün animasyonları kapat
+   ===================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

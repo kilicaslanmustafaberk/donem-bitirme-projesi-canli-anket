@@ -206,3 +206,32 @@ Yeni kütüphane kurulmadı.
 **Dikkat:**
 - Bilgisayar ile telefonlar **aynı Wi-Fi'da** olmalı. Bazı okul/kurum ağları cihazların birbirini görmesini engeller (buna "istemci izolasyonu" denir). O zaman telefonun hotspot'u kullanılabilir.
 - Windows Güvenlik Duvarı Node.js'i engelliyorsa telefon bağlanamaz. Node.js için "Özel ağ" izni verilmiş olmalı.
+
+## Parça 7.5 - Görsel tasarım
+
+**Kurulan paket (npm ile):**
+- **@fontsource-variable/lexend** (5.3.0, OFL lisansı): Lexend yazı tipinin dosyaları. Lexend okumayı kolaylaştırmak için tasarlanmış, Türkçe karakterleri destekler. Dosyalar `/fontlar` adresinden kendi sunucumuzdan verilir; internet gerekmez, Google'a istek gitmez.
+
+**Kararlarımız:**
+- Renk paleti okulumuzun web sitesinden (nallihanmyo.ankara.edu.tr): lacivert `#0B2346`, altın `#C99B3B`, koyu lacivert `#071A34`, açık zemin `#F5F7FA`, arduvaz yazı `#44526A`.
+- Aydınlık ve karanlık tema; varsayılan aydınlık. Üstteki düğmeyle değişir, seçim `localStorage`'a kaydedilir.
+- Tasarım fikri: **optik form**. Seçenekler A-B-C-D yuvarlakları olan satırlar; dokununca yuvarlak kurşun kalemle karalanmış gibi dolar.
+- Öğretmen ekranındaki doğru cevap yazısı **varsayılan olarak gizli** ("Doğru cevabı gör" ile açılır), çünkü öğretmen ekranı projeksiyona yansıtılabilir.
+
+**Dosyalar:**
+- `public/stil.css` (baştan yazıldı): Renkler en üstte değişken olarak (`--zemin`, `--ana`, `--altin`...). `:root[data-tema="koyu"]` bölümü aynı değişkenlere koyu tema değerlerini verir; sayfanın geri kalanı sadece değişken isimlerini kullandığı için tema tek satırla değişir.
+- `public/tema.js` (yeni): `<head>` içinde, sayfa çizilmeden önce çalışır. Kayıtlı temayı `<html data-tema="...">` olarak uygular (açılışta yanlış tema görünmesin diye). Düğmeye basınca temayı değiştirir, kaydeder ve `temadegisti` olayı yayar.
+- `public/grafik.js`: Grafik renklerini CSS değişkenlerinden okur (`renkOku`), `temadegisti` olayında yeniden boyar. Soru kapandıysa doğru çubuğu yeşil yapar. Kutu boyu değişince `grafik.resize()` çağırır. Puan tablosu satırını oluşturan ortak `puanSatiriOlustur` buraya taşındı.
+- `public/sayac.js`: Sayaç artık büyük sayı + kısalan altın çubuk. Çubuk oranı için sunucu toplam süreyi (`sureMs`) de gönderir.
+- `public/index.html`: Üst şerit (logo + tema düğmesi), optik form satırları, puan mührü, "Doğru cevap / Senin cevabın" etiketleri.
+- `public/ogretmen.html`: Üst şerit, geniş ekranda iki sütun (solda kod-QR-katılanlar, sağda sonuçlar-soru formu-puan tablosu), oda kodu 4 ayrı kutu, gizli doğru cevap.
+- `server.js`: `/fontlar` yolu ve sayaç için `sureMs`.
+
+**Animasyonlar (hepsi stil.css'te, `@keyframes` ile):**
+- `rakam-cevir`: Oda açılınca kodun rakamları sırayla dönerek belirir (`animation-delay: calc(var(--sira) * 120ms)`).
+- `karala`: Seçilen seçeneğin yuvarlağı düzensiz bir lekeyle dolar.
+- `muhur-bas`: Cevap gösterilince puan, büyükten küçülerek altın mühür gibi basılır.
+- `nabiz`: Son 5 saniyede sayaç sayısı her saniye atar.
+- `prefers-reduced-motion`: Telefonda "hareketi azalt" açıksa bütün animasyonlar kapanır.
+
+**Mobil uyum:** Öğretmen sayfasındaki iki sütun `grid-template-columns: 360px minmax(0, 1fr)` ile yapıldı. `minmax(0, 1fr)` ve `min-width: 0` olmadan grafik sütunu daraltmıyordu ve telefonda sayfa yana taşıyordu (test sırasında bulundu ve düzeltildi).
