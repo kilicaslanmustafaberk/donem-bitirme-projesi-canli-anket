@@ -36,13 +36,22 @@ db.exec(`
     katilma     TEXT NOT NULL
   );
 
+  -- Çoklu soru (test) kayıtları. Tek sorularda (Hızlı soru) test yoktur.
+  CREATE TABLE IF NOT EXISTS testler (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    oda_id   INTEGER NOT NULL REFERENCES odalar(id),
+    zaman    TEXT NOT NULL,
+    sure_sn  INTEGER                        -- testin toplam süresi, saniye (süresizse boş)
+  );
+
   CREATE TABLE IF NOT EXISTS sorular (
     id      INTEGER PRIMARY KEY AUTOINCREMENT,
     oda_id  INTEGER NOT NULL REFERENCES odalar(id),
     metin   TEXT NOT NULL,
     zaman   TEXT NOT NULL,
     dogru_secenek_id INTEGER,               -- doğru seçenek (anket sorusunda boş)
-    sure_sn INTEGER                         -- soru süresi, saniye (süresizse boş)
+    sure_sn INTEGER,                        -- soru süresi, saniye (süresizse boş)
+    test_id INTEGER REFERENCES testler(id)  -- testin sorusuysa testin numarası (hızlı soruda boş)
   );
 
   CREATE TABLE IF NOT EXISTS secenekler (
@@ -77,6 +86,7 @@ function sutunEkle(tablo, sutun, tanim) {
 sutunEkle("sorular", "dogru_secenek_id", "INTEGER");
 sutunEkle("oylar", "puan", "INTEGER NOT NULL DEFAULT 0");
 sutunEkle("sorular", "sure_sn", "INTEGER");
+sutunEkle("sorular", "test_id", "INTEGER REFERENCES testler(id)");
 
 // ---------- SUNUCU AÇILIRKEN TEMİZLİK ----------
 // Sunucu kapanınca hafızadaki odalar silinir. Veri tabanında "açık" görünen odaları kapalı yap.
@@ -121,7 +131,8 @@ function katilimciEkle(odaId, isim, tarayiciId, ip) {
 // Soruyu ve seçeneklerini kaydeder. Kaydedilen soruyu id'leriyle birlikte döndürür.
 // dogruSira: doğru seçeneğin sırası (0 = A, 1 = B...). Anket sorusunda null.
 // sureSn: sorunun süresi (saniye). Süresiz soruda null.
-function soruEkle(odaId, metin, secenekMetinleri, dogruSira, sureSn) {
+// testId: soru bir testin parçasıysa testin numarası, hızlı soruda null (verilmezse null).
+function soruEkle(odaId, metin, secenekMetinleri, dogruSira, sureSn, testId = null) {
   // BEGIN ... COMMIT: ya hepsi kaydedilir ya hiçbiri (yarım soru kalmasın).
   db.exec("BEGIN");
   try {
@@ -136,7 +147,8 @@ function soruEkle(odaId, metin, secenekMetinleri, dogruSira, sureSn) {
 
     // Doğru seçenek işaretlendiyse onun id'sini soruya yaz.
     const dogruSecenekId = dogruSira === null ? null : secenekler[dogruSira].id;
-    db.prepare("UPDATE sorular SET dogru_secenek_id = ?, sure_sn = ? WHERE id = ?").run(dogruSecenekId, sureSn, soruId);
+    db.prepare("UPDATE sorular SET dogru_secenek_id = ?, sure_sn = ?, test_id = ? WHERE id = ?")
+      .run(dogruSecenekId, sureSn, testId, soruId);
 
     db.exec("COMMIT");
     return { id: soruId, metin, secenekler, dogruSecenekId };
@@ -144,6 +156,13 @@ function soruEkle(odaId, metin, secenekMetinleri, dogruSira, sureSn) {
     db.exec("ROLLBACK"); // Hata olursa yapılanları geri al
     throw hata;
   }
+}
+
+// Yeni test kaydı oluşturur, veri tabanındaki numarasını (id) döndürür.
+// (Testin soruları ayrıca soruEkle ile, bu numarayla kaydedilir.)
+function testEkle(odaId, sureSn) {
+  return db.prepare("INSERT INTO testler (oda_id, zaman, sure_sn) VALUES (?, datetime('now'), ?)")
+    .run(odaId, sureSn).lastInsertRowid;
 }
 
 // Doğru cevap verenler arasındaki sıraya göre puan hesaplar.
@@ -227,6 +246,6 @@ function puanTablosu(odaId) {
 
 // Bu fonksiyonları server.js kullanabilsin diye dışarı açıyoruz.
 module.exports = {
-  odaOlustur, odaKapat, katilimciEkle, soruEkle, oyEkle,
+  odaOlustur, odaKapat, katilimciEkle, soruEkle, testEkle, oyEkle,
   verilenOy, oyVerenler, sonuclar, puanTablosu
 };

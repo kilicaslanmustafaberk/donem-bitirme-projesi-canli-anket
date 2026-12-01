@@ -251,3 +251,30 @@ Yeni paket kurulmadı. 48 durum denendi, sonuçlar `TEST-SONUCLARI.md` dosyasın
 3. **Türkçe büyük/küçük harf:** "İSMAİL".toLowerCase() → "i̇smai̇l" (noktalı i) olduğu için "ismail" ile eşleşmiyordu. Çözüm: `kucukHarf()` → `toLocaleLowerCase("tr")`.
 
 **Öğrenilen ders:** Sayfadaki kontroller (maxlength, disabled düğme, onay kutusu) sadece kolaylık içindir. Asıl kontrol sunucuda olmalı, çünkü tarayıcıdaki her şey değiştirilebilir.
+
+## Parça 8.5 - Çoklu soru (test modu)
+
+Yeni paket kurulmadı.
+
+**Kararlarımız:** Öğretmen ekranında "Hızlı soru" ve "Test" sekmeleri. Öğrenci bütün soruları tek sayfada alt alta görür, "Cevapları gönder"e basana kadar değiştirebilir. Teste toplam süre (varsayılan soru sayısı × 30 sn, "Süresiz" de olur). Puan her soruda sıra puanı (100, 95, 90...), sıra = testi gönderme sırası. Sonuçta her soru yeşil/kırmızı + "8/10 doğru" + toplam puan mührü. Testler kaydedilip tekrar kullanılmaz.
+
+**Dosyalar:**
+- `db.js`: Yeni `testler` tablosu (oda, zaman, süre). `sorular` tablosuna `test_id` sütunu (hızlı soruda boş). Yeni fonksiyon `testEkle`. `soruEkle` artık isteğe bağlı `testId` alıyor.
+- `server.js`:
+  - `soruyuDogrula(bilgi, dogruZorunlu)`: soru kontrolleri tek fonksiyona taşındı; hem hızlı soru hem test kullanır (testte doğru cevap zorunlu).
+  - `sureyiDogrula`, `tabloAcikMi`, `acikOlaniKapat` (yeni soru/test başlarken açık olanı kapatır, sahipsiz kalmasın).
+  - Test fonksiyonları: `ogrenciIcinTest`, `testiOgrenciyeGonder`, `testSonuclariniGonder`, `testCevaplariniTemizle`, `testCevaplariniKaydet`, `testiKapat`.
+  - Yeni olaylar: `test-baslat` (öğretmen), `test-taslak` (öğrenci her işaretlemede), `testi-gonder` (öğrenci), `testi-bitir` (öğretmen).
+- `public/ogretmen-test.js` (yeni): Sekmeler, "+ Soru ekle" ile büyüyen test formu, her soru için ayrı grafik, "Cevapları göster".
+- `public/ogrenci-test.js` (yeni): Alt alta sorular, "3/10 cevaplandı", seçim değiştirme, "Cevapları gönder", sonuç ekranı.
+- `public/ogretmen.html`, `public/index.html`: Yeni bölümler ve iki yeni script. Puan tablosu öğrenci sayfasında soru bölümünün dışına taşındı (hızlı soru ve test ortak kullanır).
+- `public/grafik.js`: `grafigiSil` (yeni test başlayınca eski grafikleri temizler).
+- `public/stil.css`: Sekmeler, test soru blokları, öğrencide üstte sabit duran sayaç + ilerleme (`position: sticky`).
+
+**Nasıl çalışıyor:**
+1. Öğretmen soruları yazıp "Testi başlat"a basar → `test-baslat` ile hepsi tek mesajda gider. Sunucu her soruyu `soruyuDogrula` ile kontrol eder; hata varsa "3. soru: Doğru cevabı işaretlemelisin." gibi soru numaralı uyarı döner.
+2. Sunucu önce `testler` tablosuna, sonra her soruyu `sorular` tablosuna (`test_id` ile) kaydeder. Öğrencilere `yeni-test` gider; doğru cevaplar `null` olarak gider (F12 ile görülemez).
+3. Öğrenci her işaretlemede `test-taslak` gönderir; sunucu taslağı hafızada tutar. Sayfa yenilenirse cevaplar taslaktan geri gelir.
+4. "Cevapları gönder" → `testi-gonder`. Sunucu cevapları temizler (`testCevaplariniTemizle`: sadece bu testin soruları ve geçerli seçenekler) ve her soru için mevcut `oyEkle`'yi çağırır. Puan, o soruyu daha önce doğru cevaplayıp gönderenlerin sayısına göre hesaplanır; gönderimler sırayla işlendiği için "gönderme sırası" kendiliğinden oluşur.
+5. Süre bitince ya da öğretmen "Cevapları göster"e basınca `testiKapat` çalışır: "Gönder"e basmamış ama işaretlemiş öğrencilerin taslakları (son değişiklik zamanına göre sırayla) otomatik gönderilir, sonra herkese sonuç ve puan tablosu gider.
+6. Hızlı soru ve test aynı `oylar` tablosunu kullandığı için puan tablosu ikisinin toplamını gösterir.

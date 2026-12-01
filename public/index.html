@@ -90,12 +90,33 @@
         <div class="grafik-kutusu"><canvas id="grafikAlani"></canvas></div>
       </div>
 
-      <!-- Yarışma sorusunun cevabı gösterilince açılan puan tablosu (başta gizli) -->
-      <div id="puanBolumu" class="gizli">
-        <h3>Puan tablosu</h3>
-        <ol id="puanListesi" class="liste puan-listesi"></ol>
-        <p id="benimSiram" class="bilgi"></p>
+    </div>
+
+    <!-- 3b. bölüm: ÇOKLU SORU (TEST) - ogrenci-test.js yönetir (başta gizli) -->
+    <div id="testBolumu" class="gizli">
+      <!-- Üstte sabit: sayaç + "3/10 cevaplandı" (sayfa kaydırılsa da görünür) -->
+      <div class="test-ust">
+        <div id="testSayac" class="sayac gizli" role="timer" aria-label="Testin kalan süresi">
+          <span class="sayac-sayi"></span>
+          <span class="sayac-cubuk"><span></span></span>
+        </div>
+        <p id="testIlerleme" class="test-ilerleme" aria-live="polite"></p>
       </div>
+      <!-- Cevaplar gösterilince: "8/10 doğru" + toplam puan mührü -->
+      <p id="testOzet" class="test-ozet gizli"></p>
+      <div id="testMuhur" class="muhur gizli"></div>
+      <!-- Sorular JavaScript ile buraya alt alta eklenir -->
+      <div id="testSorulariAlani"></div>
+      <button id="testGonderDugmesi" type="button">Cevapları gönder</button>
+      <p id="testMesaj" class="basari" aria-live="polite"></p>
+      <p id="testHata" class="hata"></p>
+    </div>
+
+    <!-- Cevaplar gösterilince açılan puan tablosu (hızlı soru ve test ortak, başta gizli) -->
+    <div id="puanBolumu" class="gizli">
+      <h3>Puan tablosu</h3>
+      <ol id="puanListesi" class="liste puan-listesi"></ol>
+      <p id="benimSiram" class="bilgi"></p>
     </div>
 
     <!-- 4. bölüm: Odadayken her zaman görünen "Odadan Çık" düğmesi (başta gizli) -->
@@ -200,6 +221,8 @@
       baglaniyor.classList.add("gizli");
       bekleme.classList.add("gizli");
       soruBolumu.classList.add("gizli");
+      document.getElementById("testBolumu").classList.add("gizli");
+      puanBolumu.classList.add("gizli");
       cikisBolumu.classList.add("gizli");
       katilFormu.classList.remove("gizli");
       hata.textContent = mesaj;
@@ -281,6 +304,7 @@
     // Hepsinde soruyu, gelen bilgiye göre baştan çiziyoruz.
     socket.on("yeni-soru", (soru) => {
       aktifSoruId = soru.id;
+      document.getElementById("testBolumu").classList.add("gizli");   // Test ekranı açıksa kapat
       grafikBolumu.classList.add("gizli");   // Grafik, oy verilene (ya da soru kapanana) kadar gizli
       // Puan tablosu sadece yarışma sorusunun cevabı gösterilince açık kalır.
       if (!(soru.kapandi && soru.puanli)) puanBolumu.classList.add("gizli");
@@ -434,11 +458,15 @@
     socket.on("baska-sekmede-acildi", () => {
       bekleme.classList.add("gizli");
       soruBolumu.classList.add("gizli");
+      document.getElementById("testBolumu").classList.add("gizli");
+      puanBolumu.classList.add("gizli");
       cikisBolumu.classList.add("gizli");
       katilFormu.classList.add("gizli");
       baglaniyor.classList.remove("gizli");
       baglaniyor.textContent = "Bu oda başka bir sekmede açıldı. Bu sekmeyi kapatabilirsin.";
     });
   </script>
+  <!-- Çoklu soru (test) modunun kodu. Yukarıdaki "socket" değişkenini kullandığı için en sonda yüklenir. -->
+  <script src="ogrenci-test.js"></script>
 </body>
 </html>

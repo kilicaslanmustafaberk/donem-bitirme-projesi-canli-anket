@@ -102,3 +102,25 @@ Bu tablo teknik rapordaki "Test" bölümünde kullanılacak.
 - Çıkarılan öğrenci tekrar katılabilir (Parça 3 kararı).
 - Odalar sunucunun hafızasında tutulur. Sunucu yeniden başlarsa ya da öğretmen sayfayı yenilerse oda kapanır.
 - Telefonlar bilgisayarla aynı Wi-Fi'da olmalı. Bazı okul ağları cihazların birbirini görmesini engelleyebilir.
+
+## 8. Çoklu soru (test modu) - Parça 8.5
+
+| No | Durum | Beklenen | Gerçekleşen | Sonuç |
+|---|---|---|---|---|
+| 49 | Test sekmesine geçme, 10 soru ekleme | Süre kendiliğinden 10 × 30 = 300 sn olur | 300 oldu | Geçti |
+| 50 | 5. sorunun doğrusu işaretlenmeden başlatma | Soru numaralı uyarı | "5. soru: Doğru cevabı işaretlemelisin." | Geçti |
+| 51 | Boş test / 31 soruluk test / öğrencinin test başlatması | Reddedilir | Üçü de kendi uyarısıyla reddedildi | Geçti |
+| 52 | Öğrenciye giden testte doğru cevaplar | Gizli (null) | Gizli | Geçti |
+| 53 | Öğrenci cevabını değiştirir (A → B) | İşaret taşınır, sayaç doğru kalır | Taşındı, "2/10 cevaplandı" | Geçti |
+| 54 | Boş soruyla gönderme | "8 soru boş. Yine de gönderilsin mi?" sorulur, sonra kilitlenir | Öyle oldu | Geçti |
+| 55 | Aynı testi ikinci kez gönderme | Reddedilir | "Bu testi zaten gönderdin." | Geçti |
+| 56 | Gönderdikten sonra sayfayı yenileme | Cevaplar ve kilitli hal geri gelir, sayaç devam eder | Geri geldi | Geçti |
+| 57 | Puanlar (Mehmet önce hepsini doğru gönderdi, Ayşe sonra 1 doğru, Zeynep göndermedi ama 3 işaretledi) | Mehmet 1000, Zeynep 90+95+95 = 280, Ayşe 95 | Aynen öyle | Geçti |
+| 58 | "Gönder"e basmayan öğrencinin işaretledikleri | Test kapanınca otomatik gönderilir | Gönderildi (Zeynep 280) | Geçti |
+| 59 | Öğretmen grafiklerinde doğru çubuk | Test bitene kadar yeşil değil, bitince yeşil | Öyle | Geçti |
+| 60 | Sonuç ekranı (öğrenci) | Doğru yeşil, yanlışı kırmızı, "1/10 doğru", mühür "+95", soru başına puan | Öyle (telefon boyutunda da) | Geçti |
+| 61 | 6 sn'lik test, öğrenci 1 soruyu işaretleyip göndermiyor | Süre bitince otomatik kapanır, işaretlediği puanlanır | Kapandı, +100 | Geçti |
+| 62 | Test açıkken hızlı soru gönderme | Test kapanır (sonuçlar gösterilir), öğrenci hızlı soruya geçer | Öyle oldu | Geçti |
+| 63 | Hızlı soru modu (tek soru) hâlâ çalışıyor mu? | Evet, puan tabloya eklenir | +100, tablo toplamı doğru | Geçti |
+| 64 | Yeni test olaylarına bozuk veri (96 mesaj) | Sunucu çökmez | Ayakta kaldı | Geçti |
+| 65 | Telefonda öğretmen test formu ve öğrenci test ekranı | Taşma yok | Taşma yok | Geçti |

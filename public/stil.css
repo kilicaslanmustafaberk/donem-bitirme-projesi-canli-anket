@@ -480,6 +480,60 @@ button.ikincil { background: transparent; color: var(--ana); }
 .gizli-cevap span { color: var(--dogru); font-weight: 600; }
 
 
+/* Sekmeler: "Hızlı soru" / "Test" (iki parçalı anahtar gibi) */
+.sekmeler {
+  display: flex;
+  margin-bottom: 18px;
+  border: 1px solid var(--cizgi);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.sekmeler .sekme {
+  flex: 1;
+  margin: 0;
+  min-height: 44px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--yazi);
+}
+.sekmeler .sekme.secili { background: var(--ana); color: var(--ana-yazi); }
+
+/* Öğretmen test formundaki her soru bloğu */
+.test-sorusu { padding: 16px 0; border-top: 1px solid var(--cizgi); }
+.test-sorusu:first-child { border-top: none; padding-top: 0; }
+.test-sorusu-baslik { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.test-sorusu-baslik b { color: var(--baslik); }
+.test-sorusu .secenek-ekle { min-height: 40px; margin-top: 10px; font-size: 15px; }
+
+/* Küçük ikincil düğme (Sil gibi) */
+button.kucuk-dugme {
+  width: auto;
+  min-height: 34px;
+  margin: 0;
+  padding: 4px 12px;
+  font-size: 14px;
+  background: transparent;
+  color: var(--yanlis);
+  border: 1px solid var(--yanlis);
+}
+
+/* Öğrenci test ekranı: üstte sabit duran sayaç + ilerleme (sayfa kaysa da görünür) */
+.test-ust {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--kart);
+  padding: 8px 0 10px;
+  border-bottom: 1px solid var(--cizgi);
+  margin-bottom: 8px;
+}
+.test-ilerleme { margin: 0; font-weight: 600; color: var(--baslik); }
+.test-ogrenci-sorusu { padding: 14px 0; border-bottom: 1px solid var(--cizgi); }
+.test-ogrenci-sorusu h3 { margin: 0 0 4px; display: flex; gap: 8px; justify-content: space-between; }
+.test-ogrenci-sorusu h3 small { color: var(--altin-yazi); white-space: nowrap; }
+.test-ozet { font-size: 22px; font-weight: 700; color: var(--baslik); text-align: center; margin: 12px 0 0; }
+
 /* =====================================================================
    13) QR KOD
    ===================================================================== */

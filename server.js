@@ -40,9 +40,16 @@ app.use("/fontlar", express.static("node_modules/@fontsource-variable/lexend/fil
 //          id: 12, metin: "...", secenekler: [{ id: 30, metin: "..." }],
 //          dogruSecenekId: 31,                    // anket sorusunda null (öğrencilere gönderilmez!)
 //          kapandi: false                         // öğretmen "Cevabı Göster" deyince true
+//        },
+//        aktifTest: {                             // çoklu soru (test) ya da null
+//          id: 3, sorular: [ { id, metin, secenekler, dogruSecenekId }, ... ],
+//          kapandi: false, bitis: 1767..., sureMs: 300000,
+//          gonderenler: Map { tarayiciId → gönderme sırası (1, 2, 3...) },
+//          taslaklar:   Map { tarayiciId → { cevaplar: { soruId: secenekId }, zaman } }
 //        }
 //      }
 //    }
+// Aynı anda ya bir hızlı soru ya da bir test açık olur; yenisi başlayınca eskisi kapatılır.
 const odalar = {};
 
 // Bilgisayarın Wi-Fi (yerel ağ) adresini bulur, örneğin "192.168.1.5".
@@ -144,7 +151,7 @@ function ogrenciIcinSoru(soru, tarayiciId) {
   };
 }
 
-// Sorunun bitmesine kaç milisaniye kaldığını hesaplar.
+// Sorunun (ya da testin) bitmesine kaç milisaniye kaldığını hesaplar.
 // Süresiz ya da kapanmış soruda null döner.
 // Not: Tarayıcılara "bitiş saati" değil "kalan süre" gönderiyoruz,
 // çünkü öğrencinin telefonunun saati yanlış olabilir.
@@ -219,6 +226,176 @@ function kucukHarf(metin) {
   return metin.toLocaleLowerCase("tr");
 }
 
+// Öğretmenden gelen bir soruyu kontrol eder ve temizler. Hem hızlı soru hem test bunu kullanır.
+// dogruZorunlu = true ise doğru cevap işaretlenmemiş soru kabul edilmez (testte zorunlu).
+// Hata varsa { hata: "..." }, yoksa { metin, secenekler, dogruSira } döndürür.
+function soruyuDogrula(bilgi, dogruZorunlu) {
+  bilgi = guvenliNesne(bilgi);
+  const metin = String(bilgi.metin || "").trim();
+  const hamSecenekler = Array.isArray(bilgi.secenekler) ? bilgi.secenekler : [];
+  // dogruSira: işaretlenen doğru seçeneğin formdaki sırası (anket sorusunda null).
+  const dogruSira = Number.isInteger(bilgi.dogruSira) ? bilgi.dogruSira : null;
+
+  if (dogruZorunlu && dogruSira === null) return { hata: "Doğru cevabı işaretlemelisin." };
+  // Doğru işaretlenen seçenek boş bırakılmış olmasın.
+  if (dogruSira !== null && String(hamSecenekler[dogruSira] || "").trim() === "") {
+    return { hata: "Doğru olarak işaretlenen seçenek boş olamaz." };
+  }
+
+  // Boş seçenekleri at, kalanların boşluklarını temizle.
+  // Boşlar atılınca sıralar kayabilir, bu yüzden doğru seçeneğin YENİ sırasını da buluyoruz.
+  const secenekler = [];
+  let yeniDogruSira = null;
+  hamSecenekler.forEach((s, eskiSira) => {
+    const temiz = String(s).trim();
+    if (temiz === "") return;
+    if (eskiSira === dogruSira) yeniDogruSira = secenekler.length;
+    secenekler.push(temiz);
+  });
+
+  if (metin === "") return { hata: "Soru boş olamaz." };
+  if (metin.length > 200) return { hata: "Soru en fazla 200 karakter olabilir." };
+  if (secenekler.length < 2) return { hata: "En az 2 seçenek yazmalısın." };
+  if (secenekler.length > 6) return { hata: "En fazla 6 seçenek olabilir." };
+  if (secenekler.some((s) => s.length > 100)) return { hata: "Bir seçenek en fazla 100 karakter olabilir." };
+
+  return { metin, secenekler, dogruSira: yeniDogruSira };
+}
+
+// Gelen süreyi kontrol eder. null = süresiz.
+// Geçerliyse sayıyı (ya da null'ı), geçersizse undefined döndürür.
+function sureyiDogrula(sure, enFazla) {
+  if (sure === null) return null;
+  const sayi = Number(sure);
+  if (!Number.isInteger(sayi) || sayi < 5 || sayi > enFazla) return undefined;
+  return sayi;
+}
+
+// Odada puan tablosu öğrencilere açık mı?
+// (Yarışma sorusunun ya da testin cevapları gösterilmişse açıktır.)
+function tabloAcikMi(oda) {
+  const soruAcik = oda.aktifSoru !== null && oda.aktifSoru.kapandi && oda.aktifSoru.dogruSecenekId !== null;
+  const testAcik = oda.aktifTest !== null && oda.aktifTest.kapandi;
+  return soruAcik || testAcik;
+}
+
+// =====================================================================
+// ÇOKLU SORU (TEST) YARDIMCI FONKSİYONLARI
+// =====================================================================
+
+// Öğrenciye gönderilecek test bilgisini hazırlar.
+// Doğru cevaplar ve puanlar SADECE test kapandıktan sonra eklenir.
+function ogrenciIcinTest(test, tarayiciId) {
+  const gonderdi = test.gonderenler.has(tarayiciId);
+
+  // Öğrencinin cevapları: gönderdiyse (ya da test kapandıysa) veri tabanından,
+  // henüz göndermediyse sunucudaki taslaktan (sayfayı yenilerse cevapları kaybolmasın).
+  let cevaplarim = {};
+  const puanlar = {};
+  if (gonderdi || test.kapandi) {
+    for (const soru of test.sorular) {
+      const oy = vt.verilenOy(soru.id, tarayiciId);
+      if (oy) {
+        cevaplarim[soru.id] = oy.secenekId;
+        puanlar[soru.id] = oy.puan;
+      }
+    }
+  } else if (test.taslaklar.has(tarayiciId)) {
+    cevaplarim = test.taslaklar.get(tarayiciId).cevaplar;
+  }
+
+  return {
+    id: test.id,
+    sorular: test.sorular.map((soru) => ({
+      id: soru.id,
+      metin: soru.metin,
+      secenekler: soru.secenekler,
+      dogruSecenekId: test.kapandi ? soru.dogruSecenekId : null,   // Kapanmadan önce gizli!
+      kazanilanPuan: test.kapandi ? (puanlar[soru.id] || 0) : null
+    })),
+    cevaplarim,
+    gonderdi,
+    kapandi: test.kapandi,
+    kalanMs: kalanSure(test),
+    sureMs: test.sureMs
+  };
+}
+
+// Testi tek bir öğrenciye, onun durumuna göre gönderir.
+function testiOgrenciyeGonder(oda, ogrenciSoketId, tarayiciId) {
+  io.to(ogrenciSoketId).emit("yeni-test", ogrenciIcinTest(oda.aktifTest, tarayiciId));
+}
+
+// Öğretmene testin canlı durumunu gönderir: kaç kişi gönderdi + her sorunun oy sayıları.
+function testSonuclariniGonder(kod) {
+  const oda = odalar[kod];
+  if (!oda || !oda.aktifTest) return;
+  io.to(oda.ogretmenId).emit("test-sonuclari", {
+    testId: oda.aktifTest.id,
+    gonderenSayisi: oda.aktifTest.gonderenler.size,
+    sorular: oda.aktifTest.sorular.map((soru) => ({ soruId: soru.id, sonuclar: vt.sonuclar(soru.id) }))
+  });
+}
+
+// Öğrencinin gönderdiği cevapları temizler: sadece bu testin sorularına ait
+// geçerli seçenekleri bırakır. Sonuç örneği: { "41": 120, "42": 125 } (soruId: secenekId)
+function testCevaplariniTemizle(test, hamCevaplar) {
+  hamCevaplar = guvenliNesne(hamCevaplar);
+  const temiz = {};
+  for (const soru of test.sorular) {
+    const secenekId = hamCevaplar[soru.id];
+    if (soru.secenekler.some((s) => s.id === secenekId)) temiz[soru.id] = secenekId;
+  }
+  return temiz;
+}
+
+// Bir öğrencinin test cevaplarını veri tabanına kaydeder ve puanlar.
+// Puan, hızlı sorudaki gibi oyEkle içinde hesaplanır: o soruyu DAHA ÖNCE doğru cevaplayıp
+// gönderenlerin sayısına göre (100, 95, 90...). Gönderimler sırayla işlendiği için
+// "doğru cevaplayanlar arasında gönderme sırası" kendiliğinden oluşur.
+function testCevaplariniKaydet(test, tarayiciId, cevaplar) {
+  test.gonderenler.set(tarayiciId, test.gonderenler.size + 1);   // Gönderme sırası: 1, 2, 3...
+  test.taslaklar.delete(tarayiciId);
+  for (const soru of test.sorular) {
+    if (cevaplar[soru.id] !== undefined) {
+      vt.oyEkle(soru.id, cevaplar[soru.id], tarayiciId, soru.dogruSecenekId);
+    }
+  }
+}
+
+// Testi kapatır: "Gönder"e basmayanların taslakları otomatik gönderilir, sonra doğru cevaplar,
+// puanlar ve puan tablosu herkese gösterilir. Hem "Cevapları göster" düğmesi hem süre bitince çalışır.
+function testiKapat(kod) {
+  const oda = odalar[kod];
+  if (!oda || !oda.aktifTest || oda.aktifTest.kapandi) return;
+  const test = oda.aktifTest;
+  clearTimeout(test.zamanlayici);
+
+  // Taslakları son değişiklik zamanına göre sırala ve gönder (sayfayı kapatmış olsalar bile).
+  const bekleyenler = [...test.taslaklar.entries()].sort((a, b) => a[1].zaman - b[1].zaman);
+  for (const [tarayiciId, taslak] of bekleyenler) {
+    testCevaplariniKaydet(test, tarayiciId, taslak.cevaplar);
+  }
+
+  test.kapandi = true;
+  console.log("Test kapandı:", kod, "-", test.sorular.length, "soru,", test.gonderenler.size, "gönderen");
+
+  for (const [ogrenciSoketId, kisi] of Object.entries(oda.katilimcilar)) {
+    testiOgrenciyeGonder(oda, ogrenciSoketId, kisi.tarayiciId);
+  }
+  puanTablosunuGonder(kod, true);
+  // Önce "kapandı" haberi, sonra son sonuçlar: öğretmen ekranı grafiklerde doğru çubuğu yeşil boyasın.
+  io.to(oda.ogretmenId).emit("test-kapandi");
+  testSonuclariniGonder(kod);
+}
+
+// Odada açık bir hızlı soru ya da test varsa kapatır (yenisi başlamadan önce çağrılır).
+function acikOlaniKapat(kod) {
+  const oda = odalar[kod];
+  if (oda.aktifSoru && !oda.aktifSoru.kapandi) soruyuKapat(kod);
+  if (oda.aktifTest && !oda.aktifTest.kapandi) testiKapat(kod);
+}
+
 // 5) Bir tarayıcı Socket.IO ile bağlandığında bu fonksiyon çalışır.
 //    "socket" = o tarayıcıyla kurulan bağlantı.
 io.on("connection", (socket) => {
@@ -234,7 +411,7 @@ io.on("connection", (socket) => {
     if (socket.data.odaKodu && odalar[socket.data.odaKodu]) return cevap({ hata: "Zaten bir odadasın." });
     const kod = yeniKodUret();
     const id = vt.odaOlustur(kod);    // Veri tabanına kaydet
-    odalar[kod] = { id, ogretmenId: socket.id, katilimcilar: {}, aktifSoru: null };
+    odalar[kod] = { id, ogretmenId: socket.id, katilimcilar: {}, aktifSoru: null, aktifTest: null };
 
     socket.data.rol = "ogretmen";     // Bu bağlantının kim olduğunu not ediyoruz
     socket.data.odaKodu = kod;
@@ -312,13 +489,13 @@ io.on("connection", (socket) => {
     cevap({ basarili: true, kod, isim });
     listeyiGonder(kod);             // Öğretmenin listesini güncelle
 
-    // Odada şu an bir soru varsa, sonradan katılan (ya da sayfayı yenileyen) öğrenci de görsün.
+    // Odada şu an bir soru ya da test varsa, sonradan katılan (ya da sayfayı yenileyen) öğrenci de görsün.
     if (oda.aktifSoru) soruyuOgrenciyeGonder(oda, socket.id, tarayiciId);
+    if (oda.aktifTest) testiOgrenciyeGonder(oda, socket.id, tarayiciId);
 
     // Puan tablosu: öğretmene yeni kişiyi göster.
-    // Yarışma sorusunun cevabı gösterilmişse öğrenciler de tabloyu görüyor demektir, onlara da gönder.
-    const tabloAcik = oda.aktifSoru !== null && oda.aktifSoru.kapandi && oda.aktifSoru.dogruSecenekId !== null;
-    puanTablosunuGonder(kod, tabloAcik);
+    // Cevaplar gösterilmişse öğrenciler de tabloyu görüyor demektir, onlara da gönder.
+    puanTablosunuGonder(kod, tabloAcikMi(oda));
   });
 
   // ---------- ÖĞRETMEN: SORU GÖNDER ----------
@@ -331,40 +508,18 @@ io.on("connection", (socket) => {
     // Güvenlik: sadece o odanın öğretmeni soru gönderebilir.
     if (!oda || oda.ogretmenId !== socket.id) return cevap({ hata: "Önce oda açmalısın." });
 
-    const metin = String(bilgi.metin || "").trim();
-    const hamSecenekler = Array.isArray(bilgi.secenekler) ? bilgi.secenekler : [];
-    // dogruSira: işaretlenen doğru seçeneğin formdaki sırası (anket sorusunda null).
-    const dogruSira = Number.isInteger(bilgi.dogruSira) ? bilgi.dogruSira : null;
+    // Soruyu kontrol et (hızlı soruda doğru cevap isteğe bağlı).
+    const soru = soruyuDogrula(bilgi, false);
+    if (soru.hata) return cevap({ hata: soru.hata });
+    const { metin, secenekler } = soru;
+    const yeniDogruSira = soru.dogruSira;
     // sure: sorunun süresi (saniye). null = süresiz.
-    const sure = bilgi.sure === null ? null : Number(bilgi.sure);
-    if (sure !== null && (!Number.isInteger(sure) || sure < 5 || sure > 300)) {
-      return cevap({ hata: "Süre 5 ile 300 saniye arasında bir tam sayı olmalı." });
-    }
+    const sure = sureyiDogrula(bilgi.sure, 300);
+    if (sure === undefined) return cevap({ hata: "Süre 5 ile 300 saniye arasında bir tam sayı olmalı." });
 
-    // Doğru işaretlenen seçenek boş bırakılmış olmasın.
-    if (dogruSira !== null && String(hamSecenekler[dogruSira] || "").trim() === "") {
-      return cevap({ hata: "Doğru olarak işaretlenen seçenek boş olamaz." });
-    }
-
-    // Boş seçenekleri at, kalanların boşluklarını temizle.
-    // Boşlar atılınca sıralar kayabilir, bu yüzden doğru seçeneğin YENİ sırasını da buluyoruz.
-    const secenekler = [];
-    let yeniDogruSira = null;
-    hamSecenekler.forEach((s, eskiSira) => {
-      const temiz = String(s).trim();
-      if (temiz === "") return;
-      if (eskiSira === dogruSira) yeniDogruSira = secenekler.length;
-      secenekler.push(temiz);
-    });
-
-    if (metin === "") return cevap({ hata: "Soru boş olamaz." });
-    if (metin.length > 200) return cevap({ hata: "Soru en fazla 200 karakter olabilir." });
-    if (secenekler.length < 2) return cevap({ hata: "En az 2 seçenek yazmalısın." });
-    if (secenekler.length > 6) return cevap({ hata: "En fazla 6 seçenek olabilir." });
-    if (secenekler.some((s) => s.length > 100)) return cevap({ hata: "Bir seçenek en fazla 100 karakter olabilir." });
-
-    // Önceki soru hâlâ açıksa onun zamanlayıcısını iptal et (eski soru kendiliğinden kapanmasın).
-    if (oda.aktifSoru) clearTimeout(oda.aktifSoru.zamanlayici);
+    // Önceki soru ya da test hâlâ açıksa önce onu kapat (sonuçları gösterilir, sahipsiz kalmaz).
+    acikOlaniKapat(kod);
+    oda.aktifTest = null;
 
     // Veri tabanına kaydet ve odanın aktif sorusu yap.
     oda.aktifSoru = vt.soruEkle(oda.id, metin, secenekler, yeniDogruSira, sure);
@@ -412,6 +567,115 @@ io.on("connection", (socket) => {
     if (oda.aktifSoru.kapandi) return cevap({ hata: "Bu soru zaten kapandı." });
 
     soruyuKapat(kod);
+    cevap({ basarili: true });
+  });
+
+  // ---------- ÖĞRETMEN: TEST BAŞLAT (çoklu soru) ----------
+  // bilgi = { sorular: [ { metin, secenekler, dogruSira }, ... ], sure }
+  socket.on("test-baslat", (bilgi, cevap) => {
+    bilgi = guvenliNesne(bilgi);
+    cevap = guvenliCevap(cevap);
+    const kod = socket.data.odaKodu;
+    const oda = odalar[kod];
+    if (!oda || oda.ogretmenId !== socket.id) return cevap({ hata: "Önce oda açmalısın." });
+
+    const hamSorular = Array.isArray(bilgi.sorular) ? bilgi.sorular : [];
+    if (hamSorular.length < 1) return cevap({ hata: "En az 1 soru yazmalısın." });
+    if (hamSorular.length > 30) return cevap({ hata: "Bir testte en fazla 30 soru olabilir." });
+
+    // Her soruyu kontrol et. Testte her sorunun doğru cevabı işaretli olmalı.
+    const sorular = [];
+    for (let i = 0; i < hamSorular.length; i++) {
+      const soru = soruyuDogrula(hamSorular[i], true);
+      if (soru.hata) return cevap({ hata: (i + 1) + ". soru: " + soru.hata });
+      sorular.push(soru);
+    }
+    // Testin toplam süresi: 5 saniye ile 30 dakika arası ya da süresiz.
+    const sure = sureyiDogrula(bilgi.sure, 1800);
+    if (sure === undefined) return cevap({ hata: "Süre 5 ile 1800 saniye (30 dk) arasında bir tam sayı olmalı." });
+
+    // Açık hızlı soru ya da test varsa önce kapat.
+    acikOlaniKapat(kod);
+    oda.aktifSoru = null;
+
+    // Veri tabanına kaydet: önce test, sonra her soru bu testin numarasıyla.
+    const testId = vt.testEkle(oda.id, sure);
+    oda.aktifTest = {
+      id: testId,
+      sorular: sorular.map((s) => vt.soruEkle(oda.id, s.metin, s.secenekler, s.dogruSira, null, testId)),
+      kapandi: false,
+      sureMs: sure === null ? null : sure * 1000,
+      bitis: sure === null ? null : Date.now() + sure * 1000,
+      gonderenler: new Map(),   // Map = anahtar → değer listesi (burada tarayiciId → gönderme sırası)
+      taslaklar: new Map()      // tarayiciId → { cevaplar, zaman }
+    };
+    if (sure !== null) oda.aktifTest.zamanlayici = setTimeout(() => testiKapat(kod), sure * 1000);
+    console.log("Test başladı:", kod, "-", sorular.length, "soru,", sure === null ? "süresiz" : sure + " sn");
+
+    for (const [ogrenciSoketId, kisi] of Object.entries(oda.katilimcilar)) {
+      testiOgrenciyeGonder(oda, ogrenciSoketId, kisi.tarayiciId);
+    }
+
+    // Öğretmene soruları (id ve doğru cevaplarıyla) ve süreyi geri gönder.
+    cevap({
+      basarili: true,
+      testId,
+      sorular: oda.aktifTest.sorular,
+      kalanMs: kalanSure(oda.aktifTest),
+      sureMs: oda.aktifTest.sureMs
+    });
+    testSonuclariniGonder(kod);
+  });
+
+  // ---------- ÖĞRENCİ: TEST TASLAĞI ----------
+  // Öğrenci her cevap işaretlediğinde (henüz "Gönder"e basmadan) seçimleri sunucuya yazılır.
+  // Böylece sayfa yenilenirse cevaplar kaybolmaz; süre biterse taslak otomatik gönderilir.
+  socket.on("test-taslak", (bilgi) => {
+    bilgi = guvenliNesne(bilgi);
+    const oda = odalar[socket.data.odaKodu];
+    if (!oda || !oda.katilimcilar[socket.id] || !oda.aktifTest) return;
+    const test = oda.aktifTest;
+    const tarayiciId = socket.data.tarayiciId;
+    if (test.id !== bilgi.testId || test.kapandi || test.gonderenler.has(tarayiciId)) return;
+    if (test.bitis !== null && Date.now() > test.bitis) return;
+    test.taslaklar.set(tarayiciId, { cevaplar: testCevaplariniTemizle(test, bilgi.cevaplar), zaman: Date.now() });
+  });
+
+  // ---------- ÖĞRENCİ: TESTİ GÖNDER ----------
+  socket.on("testi-gonder", (bilgi, cevap) => {
+    bilgi = guvenliNesne(bilgi);
+    cevap = guvenliCevap(cevap);
+    const kod = socket.data.odaKodu;
+    const oda = odalar[kod];
+    if (!oda || !oda.katilimcilar[socket.id]) return cevap({ hata: "Odada değilsin." });
+    const test = oda.aktifTest;
+    const tarayiciId = socket.data.tarayiciId;
+    if (!test || test.id !== bilgi.testId) return cevap({ hata: "Bu test artık aktif değil." });
+    if (test.kapandi) return cevap({ hata: "Test bitti." });
+    if (test.bitis !== null && Date.now() > test.bitis) return cevap({ hata: "Süre doldu." });
+    if (test.gonderenler.has(tarayiciId)) return cevap({ hata: "Bu testi zaten gönderdin." });
+
+    const cevaplar = testCevaplariniTemizle(test, bilgi.cevaplar);
+    testCevaplariniKaydet(test, tarayiciId, cevaplar);
+    console.log(oda.katilimcilar[socket.id].isim, "testi gönderdi:", kod, "-",
+      Object.keys(cevaplar).length + "/" + test.sorular.length, "cevap, sıra", test.gonderenler.get(tarayiciId));
+
+    // Öğrenciye puanını şimdi söylemiyoruz; cevaplar gösterilince görecek.
+    cevap({ basarili: true });
+    testSonuclariniGonder(kod);
+    puanTablosunuGonder(kod, false);
+  });
+
+  // ---------- ÖĞRETMEN: TESTİN CEVAPLARINI GÖSTER ----------
+  // (Süreli testte süre bitince aynı işi zamanlayıcı yapar. Öğretmen erken de bitirebilir.)
+  socket.on("testi-bitir", (cevap) => {
+    cevap = guvenliCevap(cevap);
+    const kod = socket.data.odaKodu;
+    const oda = odalar[kod];
+    if (!oda || oda.ogretmenId !== socket.id) return cevap({ hata: "Önce oda açmalısın." });
+    if (!oda.aktifTest) return cevap({ hata: "Aktif bir test yok." });
+    if (oda.aktifTest.kapandi) return cevap({ hata: "Bu test zaten bitti." });
+    testiKapat(kod);
     cevap({ basarili: true });
   });
 
@@ -486,6 +750,7 @@ io.on("connection", (socket) => {
       // Öğretmen çıkarsa oda kapanır, öğrencilere haber verilir.
       io.to(kod).emit("oda-kapandi");
       if (oda.aktifSoru) clearTimeout(oda.aktifSoru.zamanlayici); // Bekleyen zamanlayıcı kalmasın
+      if (oda.aktifTest) clearTimeout(oda.aktifTest.zamanlayici);
       vt.odaKapat(oda.id);          // Kapanış zamanını kaydet (IP silme süresi buradan başlar)
       delete odalar[kod];
       console.log("Oda kapandı:", kod);

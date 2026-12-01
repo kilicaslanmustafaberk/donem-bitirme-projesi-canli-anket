@@ -87,6 +87,12 @@ function grafigiGuncelle(grafik, sonuclar, dogruSecenekId = null) {
   grafik.update();                   // Grafiği yeni verilerle yeniden çiz (animasyonlu)
 }
 
+// Artık kullanılmayan bir grafiği siler (yeni test başlayınca eski testin grafikleri için).
+function grafigiSil(grafik) {
+  grafik.destroy();                                  // Chart.js'in kendi temizleme fonksiyonu
+  grafikler.splice(grafikler.indexOf(grafik), 1);    // Tema listesinden de çıkar
+}
+
 // Tema değişince (tema.js haber verir) bütün grafiklerin renklerini yenile.
 document.addEventListener("temadegisti", () => {
   grafikler.forEach((grafik) => {
