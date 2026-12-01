@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Canlı Anket - Bağlantı Testi</title>
+  <style>
+    /* Basit görünüm ayarları */
+    body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; }
+    #durum { color: gray; }
+    #mesajlar { list-style: none; padding: 0; border: 1px solid #ccc; min-height: 150px; }
+    #mesajlar li { padding: 6px 10px; border-bottom: 1px solid #eee; }
+    input { width: 70%; padding: 8px; }
+    button { padding: 8px 16px; }
+  </style>
+</head>
+<body>
+  <h1>Bağlantı Testi</h1>
+  <p id="durum">Sunucuya bağlanılıyor...</p>
+
+  <!-- Gelen mesajlar bu listeye eklenecek -->
+  <ul id="mesajlar"></ul>
+
+  <!-- Mesaj yazma kutusu ve gönder düğmesi -->
+  <form id="form">
+    <input id="kutu" type="text" placeholder="Bir mesaj yaz..." autocomplete="off">
+    <button type="submit">Gönder</button>
+  </form>
+
+  <!-- Socket.IO'nun tarayıcı tarafı. Bu dosyayı sunucumuz kendisi veriyor. -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    // Sunucuya bağlan. "socket" = sunucuyla olan bağlantımız.
+    const socket = io();
+
+    // Sayfadaki elemanları değişkenlere alıyoruz.
+    const durum = document.getElementById("durum");
+    const liste = document.getElementById("mesajlar");
+    const form = document.getElementById("form");
+    const kutu = document.getElementById("kutu");
+
+    // Bağlantı kurulunca durumu güncelle.
+    socket.on("connect", () => {
+      durum.textContent = "Bağlandı ✔";
+      durum.style.color = "green";
+    });
+
+    // Bağlantı koparsa göster.
+    socket.on("disconnect", () => {
+      durum.textContent = "Bağlantı koptu ✖";
+      durum.style.color = "red";
+    });
+
+    // Form gönderilince (Gönder'e basınca ya da Enter'a basınca):
+    form.addEventListener("submit", (olay) => {
+      olay.preventDefault();               // Sayfanın yenilenmesini engelle
+      const metin = kutu.value.trim();     // Baştaki/sondaki boşlukları sil
+      if (metin === "") return;            // Boş mesaj gönderme
+      socket.emit("mesaj", metin);         // Mesajı sunucuya yolla
+      kutu.value = "";                     // Kutuyu temizle
+    });
+
+    // Sunucudan "mesaj" gelince listeye ekle.
+    socket.on("mesaj", (metin) => {
+      const satir = document.createElement("li");
+      satir.textContent = metin;           // textContent: HTML kodu çalıştırılmaz, güvenli
+      liste.appendChild(satir);
+    });
+  </script>
+</body>
+</html>
