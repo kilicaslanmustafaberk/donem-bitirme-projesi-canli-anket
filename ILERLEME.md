@@ -55,4 +55,15 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Parça 8.8 kararları: "Odayı kapat" düğmesi (onaylı; sonra "Yeni oda oluştur" / "Ana menüye dön"); cevap değiştirme sadece puansız anket sorularında; test modu değişmedi; öğrenciler grafiği oylama bitince görür.
 
 ## Sıradaki parça
-Parça 9 - Teslim hazırlığı: readme.md (öğretmen sayfası sunucu bilgisayarında açılmalı; test için farklı cihazlar gerekir; giriş adresi "/"), KOD-ACIKLAMASI.md ve AI-KULLANIM.md (sadece yerelde), temiz demo verisiyle .sql dışa aktarımı, nötr adlı teslim zip'i.
+Parça 9 - Teslim hazırlığı. Plan 3 Aralık'ta anlatıldı, ONAY BEKLİYOR (yarın önce plan onaylanacak, sonra 9a ile başlanacak).
+
+Alınan kararlar (3 Aralık):
+- CLAUDE.md ve YOL-HARITASI.md GitHub'dan kaldırılacak (güncel halden silinip .gitignore'a eklenecek), bilgisayarda kalacak. Eski commit'lerden silinmeyecek (ekip "GitHub'da gözükmesin yeter" dedi; geçmişten silmek istenirse ayrıca konuşulacak).
+- Teknik rapor (Word) ve sunum (PowerPoint) taslaklarını Claude hazırlayacak; ekip düzenleyip PDF'e çevirecek. Hocanın şablonu/kuralları varsa 9c'den önce verilecek. Gerekirse kütüphane için izin istenecek.
+- Veri tabanı dışa aktarımı: küçük demo (1 oda, 5 uydurma öğrenci, 10.0.0.x IP'ler, 2 anket + 2 yarışma sorusu, 1 kısa test, birkaç güvenlik olayı). Gerçek veri tabanına dokunulmayacak.
+
+Plan (her adımdan sonra durulup onay beklenecek):
+- 9a: CLAUDE.md ve YOL-HARITASI.md'yi GitHub'dan kaldır (atıfları düzelt), readme.md (Node sürümü, npm install, npm.cmd notu, node server.js, öğretmen sayfası sunucu bilgisayarında, aynı Wi-Fi, güvenlik duvarı izni, test için farklı cihazlar, giriş adresi "/"), veritabani-ornek.sql.
+- 9b: KOD-ACIKLAMASI.md (dosya dosya, satır numaralı bloklar, "Hoca şunu sorarsa" soruları) ve AI-KULLANIM.md (sadece yerelde).
+- 9c: Teknik rapor ve sunum taslakları (sadece yerelde).
+- 9d: Son tam test ve nötr adlı teslim zip'i (node_modules ve gerçek veri tabanı hariç; PDF'leri ekip ekler).
