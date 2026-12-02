@@ -18,6 +18,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 8.5 | Çoklu soru (test modu) | Parça 9 öncesi | bitti |
 | Güvenlik | Güvenlik denetimi ve 13 düzeltme | Parça 9 öncesi | bitti |
 | Parça 8.6 | Liderlik ekranı, giriş ekranı, cihaz bilgisi | Parça 9 öncesi | bitti |
+| Parça 8.7 | Son 5 saniye sesi | Parça 9 öncesi | bitti |
 | Parça 9 | Teslim hazırlığı (MIT lisansı eklendi) | 1 Ocak | yapılacak |
 
 ## Alınan kararlar
@@ -49,6 +50,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Güvenlik denetimi (2 Aralık): 13 bulgu düzeltildi (GUVENLIK-RAPORU.md). IP başına 1 kişi (istisnasız), öğretmen PIN'i yok, öğretmen puan tablosu soru açıkken gizli, isimler de 14 gün sonra anonimleşir. readme.md'ye yazılacak: öğretmen sayfası sunucu bilgisayarında açılmalı; test için farklı cihazlar gerekir.
 - Parça 8.6 kararları: liderlik tablosu herkesin ekranında, podyum + liste; öğretmen "Kapat" der ya da yeni soruda kapanır; öğretmen panelindeki puan tablosu kaldırılır; "/" seçim ekranı, QR doğrudan öğrenci sayfasına; öğretmen PIN'i yok; cihaz bilgisi işletim sistemi + tarayıcı, sadece veri tabanında.
 - Parça 8.6 sırasında: büyük QR sayfanın en üstünde ayrı katmanda açılıyor (form öğeleri üstüne biniyordu); mobil iyileştirmeler (44 px dokunma, 320-360 px ekranlar); KVKK metnine "ilk 10 isim sınıfa gösterilir" eklendi.
+- Parça 8.7 kararları: son 5 saniyede kodla üretilen klasik bip (önizlemede A seçildi), sadece öğrenci telefonlarında, ses aç/kapat düğmesi var, hızlı soru ve test modunda çalışır.
 
 ## Sıradaki parça
 Parça 9 - Teslim hazırlığı: readme.md (öğretmen sayfası sunucu bilgisayarında açılmalı; test için farklı cihazlar gerekir; giriş adresi "/"), KOD-ACIKLAMASI.md ve AI-KULLANIM.md (sadece yerelde), temiz demo verisiyle .sql dışa aktarımı, nötr adlı teslim zip'i.

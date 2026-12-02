@@ -71,6 +71,14 @@ Tarihler ders takvimine göre hedeftir.
 - **Güvenlik:** Liderlik tablosu sadece o odanın öğretmeni tarafından ve sadece açık soru/test yokken açılabilir (sunucu kontrol eder). Öğrencilere tarayıcı kimlikleri gitmez.
 - Bitti sayılır: öğretmen cevapları gösterip tabloyu açınca öğretmen ve öğrenci ekranlarında animasyonlu liderlik ekranı çıkıyor; "/" seçim ekranı ve QR çalışıyor; veri tabanında cihaz bilgisi var.
 
+## Parça 8.7 - Son 5 saniye sesi (Parça 9'dan önce)
+- Geri sayımın son 5 saniyesinde (5-4-3-2-1) her saniye kısa bir "bip", süre bitince daha uzun ve tiz bir ton çalar ("A: Klasik bip", önizlemede seçildi).
+- Ses dosyası ya da kütüphane yok: ses tarayıcının kendi ses özelliğiyle (Web Audio API) kodda üretilir.
+- Sadece öğrenci telefonlarında çalar; öğretmen ekranı sessizdir. Hızlı soruda ve test modunda çalışır.
+- Öğrenci sayfasının üst şeridinde ses aç/kapat düğmesi olur; seçim tarayıcıda hatırlanır (tema gibi).
+- Tarayıcılar dokunmadan ses çalmaya izin vermediği için ses, öğrencinin sayfadaki ilk dokunuşunda hazırlanır. iPhone sessiz moddaysa ses çalmaz (telefonun kuralı).
+- Bitti sayılır: öğrenci telefonunda son 5 saniyede bip duyuluyor, ses kapatılınca duyulmuyor, öğretmen ekranı sessiz.
+
 ## Parça 9 - Teslim hazırlığı (hedef: 1 Ocak)
 - KOD-ACIKLAMASI.md, readme.md, AI-KULLANIM.md hazırla (CLAUDE.md'deki "Proje sonunda" bölümü). KOD-ACIKLAMASI.md ve AI-KULLANIM.md sadece bizim bilgisayarımızda kalır, GitHub'a gönderilmez.
 - Veri tabanı dışa aktarımını hazırla: temiz demo verisi (uydurma IP'lerle) + .sql dosyası.

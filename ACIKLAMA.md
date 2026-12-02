@@ -321,3 +321,17 @@ Yeni paket kurulmadı.
 **Cihaz bilgisi:** `cihazBilgisi` User-Agent'ı 300 karaktere kısaltır, basit kalıplarla işletim sistemini (iOS, Android, Windows, ChromeOS, macOS, Linux, Diğer) ve tarayıcıyı (Edge, Opera, Samsung Internet, Firefox, Chrome, Safari, Diğer) bulur. Sonuç her zaman bu sabit listelerden biridir; ham User-Agent kaydedilmez. 1,6 MB'lık zararlı bir yazı 0,4 ms'de işlenir (ReDoS yok).
 
 **QR düzeltmesi:** Büyük QR eskiden sol sütunun içinde büyüyordu. Sol sütun geniş ekranda `position: sticky` olduğu için kendi katmanını (stacking context) oluşturuyor; bu yüzden sağ sütundaki form öğeleri QR'ın üstünde görünüyor ve QR okunmuyordu. Artık QR sayfanın en üst seviyesindeki ayrı bir katmanda (`z-index: 40`, opak zemin) açılıyor.
+
+## Parça 8.7 - Son 5 saniye sesi
+
+Yeni paket kurulmadı, ses dosyası eklenmedi.
+
+**Kararlarımız:** Önizlemede 3 ses dinlendi, "A: Klasik bip" seçildi. Ses sadece öğrenci telefonlarında çalar; öğretmen ekranı sessizdir. Hızlı soruda ve test modunda çalışır. Öğrenci sesi kapatabilir.
+
+**Dosyalar:**
+- `public/ses.js` (yeni): Sesi kodda üretir (Web Audio API = tarayıcının içindeki ses motoru). `tonCal(frekans, sure)` bir "osilatör" (ses dalgası üreten parça) ve bir "kazanç" (ses yüksekliği) parçası oluşturup hoparlöre bağlar; ses yavaşça kısılarak biter ("çıt" sesi olmasın). `geriSayimSesi(kalanSaniye)`: 5-4-3-2-1'de 880 Hz kısa bip, 0'da 1320 Hz uzun ton. Ses düğmesi seçimi `localStorage`'da `ses` adıyla saklanır (tema gibi).
+- `public/sayac.js`: Ekrandaki sayı değişince, sayfada `geriSayimSesi` fonksiyonu varsa onu çağırır. Öğretmen sayfası `ses.js`'i yüklemediği için orada fonksiyon yoktur ve ses çalmaz. Test modu da aynı sayacı kullandığı için ses orada da çalar.
+- `public/ogrenci.html`: Üst şeride ses aç/kapat düğmesi (hoparlör simgesi) eklendi; `ses.js` yüklendi.
+- `public/stil.css`: Üst şeritteki iki düğmenin yan yana durması ve ses simgesinin açık/kapalı haline göre değişmesi.
+
+**Neden ilk dokunuşta hazırlanıyor?** Tarayıcılar (özellikle iPhone Safari), kullanıcı sayfaya dokunmadan ses çalmaya izin vermez; yoksa reklamlar kendiliğinden ses çıkarırdı. Bu yüzden ses motoru öğrencinin sayfadaki ilk dokunuşunda (Katıl, şık seçme, herhangi bir yer) açılır. Sayfa yenilenip öğrenci hiçbir yere dokunmazsa o soruda ses çalmayabilir. iPhone sessiz moddaysa ses hiç çalmaz (telefonun kuralı).
