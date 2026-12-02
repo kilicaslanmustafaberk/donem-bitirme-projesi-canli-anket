@@ -70,6 +70,17 @@ db.exec(`
     puan        INTEGER NOT NULL DEFAULT 0, -- bu oydan kazanılan puan (yanlış/anket = 0)
     UNIQUE (soru_id, tarayici_id)           -- Bir tarayıcı bir soruya sadece 1 oy verebilir
   );
+
+  -- Güvenlik olayları (G13): öğrenci çıkarma, çok fazla yanlış kod, IP sınırı, hız sınırı vb.
+  -- 14 gün sonra silinir (içinde IP adresi var).
+  CREATE TABLE IF NOT EXISTS olaylar (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    oda_kod   TEXT,                         -- olay bir odayla ilgiliyse oda kodu
+    tur       TEXT NOT NULL,                -- olayın türü (örn. "ogrenci-cikarildi")
+    ayrinti   TEXT,
+    ip        TEXT,
+    zaman     TEXT NOT NULL
+  );
 `);
 
 // ---------- ESKİ VERİ TABANINI GÜNCELLEME ----------
@@ -92,19 +103,35 @@ sutunEkle("sorular", "test_id", "INTEGER REFERENCES testler(id)");
 // Sunucu kapanınca hafızadaki odalar silinir. Veri tabanında "açık" görünen odaları kapalı yap.
 db.prepare("UPDATE odalar SET kapanis = datetime('now') WHERE kapanis IS NULL").run();
 
-// Kapanalı 14 günü geçen odaların IP adreslerini sil (KVKK).
-function eskiIpleriSil() {
-  const sonuc = db.prepare(`
-    UPDATE katilimcilar SET ip = NULL
-    WHERE ip IS NOT NULL
-      AND oda_id IN (SELECT id FROM odalar
-                     WHERE kapanis IS NOT NULL
-                       AND kapanis < datetime('now', ?))
-  `).run("-" + IP_SAKLAMA_GUN + " days");
-  if (sonuc.changes > 0) console.log(sonuc.changes, "eski IP adresi silindi.");
+// KVKK (G12): Kapanalı 14 günü geçen odaların kişisel verilerini anonimleştir.
+// IP silinir, isim "Silinmiş kullanıcı" olur, tarayıcı kimliği (hem katılımda hem oylarda)
+// rastgele olmayan bir yer tutucuyla değişir. Cevaplar ve puanlar isimsiz istatistik olarak kalır.
+// 14 günü geçen güvenlik olayları da (içlerinde IP var) silinir.
+function eskiVerileriAnonimlestir() {
+  const sure = "-" + IP_SAKLAMA_GUN + " days";
+  const eskiOdalar = `SELECT id FROM odalar WHERE kapanis IS NOT NULL AND kapanis < datetime('now', ?)`;
+
+  const kisiler = db.prepare(`
+    UPDATE katilimcilar
+    SET ip = NULL, isim = 'Silinmiş kullanıcı', tarayici_id = 'silindi-' || id
+    WHERE tarayici_id NOT LIKE 'silindi-%' AND oda_id IN (${eskiOdalar})
+  `).run(sure);
+
+  const oylar = db.prepare(`
+    UPDATE oylar SET tarayici_id = 'silindi-' || id
+    WHERE tarayici_id NOT LIKE 'silindi-%'
+      AND soru_id IN (SELECT id FROM sorular WHERE oda_id IN (${eskiOdalar}))
+  `).run(sure);
+
+  const olaylar = db.prepare("DELETE FROM olaylar WHERE zaman < datetime('now', ?)").run(sure);
+
+  if (kisiler.changes + oylar.changes + olaylar.changes > 0) {
+    console.log("KVKK temizliği:", kisiler.changes, "katılımcı ve", oylar.changes, "oy anonimleştirildi,",
+      olaylar.changes, "eski olay silindi.");
+  }
 }
-eskiIpleriSil();                                      // Sunucu açılınca bir kez çalıştır
-setInterval(eskiIpleriSil, 24 * 60 * 60 * 1000);      // Sonra her 24 saatte bir tekrar çalıştır
+eskiVerileriAnonimlestir();                                      // Sunucu açılınca bir kez çalıştır
+setInterval(eskiVerileriAnonimlestir, 24 * 60 * 60 * 1000);      // Sonra her 24 saatte bir tekrar çalıştır
 
 // ---------- FONKSİYONLAR ----------
 // "?" işaretleri yerine gelen değerler güvenli şekilde konur (SQL enjeksiyonunu önler).
@@ -121,11 +148,26 @@ function odaKapat(odaId) {
 }
 
 // Katılan öğrenciyi kaydeder.
+// GÜVENLİK (G4): Aynı kişi (aynı tarayıcı kimliği) bu odaya daha önce katıldıysa yeni satır
+// eklemek yerine mevcut satırını günceller. Böylece katıl-çık döngüsüyle veri tabanı şişirilemez.
 function katilimciEkle(odaId, isim, tarayiciId, ip) {
-  db.prepare(`
-    INSERT INTO katilimcilar (oda_id, isim, tarayici_id, ip, katilma)
-    VALUES (?, ?, ?, ?, datetime('now'))
-  `).run(odaId, isim, tarayiciId, ip);
+  const mevcut = db.prepare("SELECT id FROM katilimcilar WHERE oda_id = ? AND tarayici_id = ?")
+    .get(odaId, tarayiciId);
+  if (mevcut) {
+    db.prepare("UPDATE katilimcilar SET isim = ?, ip = ?, katilma = datetime('now') WHERE id = ?")
+      .run(isim, ip, mevcut.id);
+  } else {
+    db.prepare(`
+      INSERT INTO katilimcilar (oda_id, isim, tarayici_id, ip, katilma)
+      VALUES (?, ?, ?, ?, datetime('now'))
+    `).run(odaId, isim, tarayiciId, ip);
+  }
+}
+
+// GÜVENLİK (G13): Bir güvenlik olayını kaydeder.
+function olayKaydet(odaKodu, tur, ayrinti, ip) {
+  db.prepare("INSERT INTO olaylar (oda_kod, tur, ayrinti, ip, zaman) VALUES (?, ?, ?, ?, datetime('now'))")
+    .run(odaKodu, tur, ayrinti, ip);
 }
 
 // Soruyu ve seçeneklerini kaydeder. Kaydedilen soruyu id'leriyle birlikte döndürür.
@@ -246,6 +288,6 @@ function puanTablosu(odaId) {
 
 // Bu fonksiyonları server.js kullanabilsin diye dışarı açıyoruz.
 module.exports = {
-  odaOlustur, odaKapat, katilimciEkle, soruEkle, testEkle, oyEkle,
+  odaOlustur, odaKapat, katilimciEkle, olayKaydet, soruEkle, testEkle, oyEkle,
   verilenOy, oyVerenler, sonuclar, puanTablosu
 };

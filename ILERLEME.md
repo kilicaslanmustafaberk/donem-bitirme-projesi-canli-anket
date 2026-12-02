@@ -44,6 +44,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Parça 8: 48 durum test edildi (TEST-SONUCLARI.md). 3 sunucu hatası bulundu ve düzeltildi (bozuk mesajla çökme, öğretmenin odasının sahipsiz kalması, Türkçe İ harfi).
 - Parça 9 başı: MIT lisansı eklendi. KOD-ACIKLAMASI.md ve AI-KULLANIM.md sadece yerelde kalacak (.gitignore). Demo video yok. Zip adını ekip kendisi koyacak.
 - Parça 8.5 (çoklu soru): tek sayfada alt alta sorular, sonda "Cevapları gönder", teste toplam süre (soru × 30 sn), her soruda sıra puanı (sıra = gönderme sırası), sonuçta her soru yeşil/kırmızı + toplam. Tek soru modu da kalacak. Testler kaydedilmeyecek. Parça 9 belgelerinden önce yapılacak.
+- Güvenlik denetimi (2 Aralık): 13 bulgu düzeltildi (GUVENLIK-RAPORU.md). IP başına 1 kişi (istisnasız), öğretmen PIN'i yok, öğretmen puan tablosu soru açıkken gizli, isimler de 14 gün sonra anonimleşir. readme.md'ye yazılacak: öğretmen sayfası sunucu bilgisayarında açılmalı; test için farklı cihazlar gerekir.
 
 ## Sıradaki parça
 Parça 9 - Teslim hazırlığı: readme.md, KOD-ACIKLAMASI.md ve AI-KULLANIM.md (bu ikisi sadece yerelde kalır), temiz demo verisiyle veri tabanı dışa aktarımı (.sql) ve nötr adlı teslim zip'i.

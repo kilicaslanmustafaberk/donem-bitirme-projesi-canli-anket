@@ -278,3 +278,21 @@ Yeni paket kurulmadı.
 4. "Cevapları gönder" → `testi-gonder`. Sunucu cevapları temizler (`testCevaplariniTemizle`: sadece bu testin soruları ve geçerli seçenekler) ve her soru için mevcut `oyEkle`'yi çağırır. Puan, o soruyu daha önce doğru cevaplayıp gönderenlerin sayısına göre hesaplanır; gönderimler sırayla işlendiği için "gönderme sırası" kendiliğinden oluşur.
 5. Süre bitince ya da öğretmen "Cevapları göster"e basınca `testiKapat` çalışır: "Gönder"e basmamış ama işaretlemiş öğrencilerin taslakları (son değişiklik zamanına göre sırayla) otomatik gönderilir, sonra herkese sonuç ve puan tablosu gider.
 6. Hızlı soru ve test aynı `oylar` tablosunu kullandığı için puan tablosu ikisinin toplamını gösterir.
+
+## Güvenlik denetimi ve düzeltmeler (Parça 9 öncesi)
+
+Ayrıntılı rapor: `GUVENLIK-RAPORU.md` (13 bulgu, OWASP Top 10 tablosu, saldırı denemeleri ve yeniden test sonuçları). Yeni paket kurulmadı.
+
+**Neler değişti:**
+- `server.js`:
+  - **Köken kontrolü (`allowRequest`):** Socket.IO bağlantısının `Origin` başlığı kendi adresimiz değilse reddedilir. Başka bir site, öğrencinin tarayıcısını kullanarak bağlanamaz.
+  - **Güvenlik başlıkları:** `app.disable("x-powered-by")` ve CSP, X-Frame-Options gibi başlıkları ekleyen küçük bir ara katman (middleware).
+  - **Sınırlar:** Her cihaz (IP) bir odaya 1 kişi olarak katılabilir (`oda.ipKimlikleri`). 5 yanlış koddan sonra 1 dakika bekleme (`yanlisKodDenemeleri`). Bağlantı başına saniyede 20 mesaj (`socket.use`). Cihaz başına 3 açık oda. Oda başına 100 kişi. Kod üretme döngüsü en fazla 100 deneme yapar (sunucu donmasın).
+  - **İsim temizleme (`isimTemizle`, `ISIM_KURALI`):** Görünmez karakterler silinir, sadece Latin harfleri, rakamlar ve `. ' -` kabul edilir.
+  - **`olayKaydet`:** Güvenlik olayları `olaylar` tablosuna yazılır.
+- `db.js`: `olaylar` tablosu. `eskiVerileriAnonimlestir` (eski adı `eskiIpleriSil`): 14 günü geçen odalarda isim, IP ve tarayıcı kimliği anonimleşir, eski olaylar silinir. `katilimciEkle` aynı kişi için yeni satır eklemiyor, var olanı güncelliyor.
+- `public/ogretmen.html`: Puan tablosu soru/test açıkken gizli, yanında "Tabloyu gör" düğmesi. Sayfa sunucu bilgisayarı dışından açılınca ağ uyarısı çıkıyor.
+- `public/ogretmen-test.js`: Test başlayınca tablo gizleniyor, test bitince açılıyor.
+- `public/index.html`: Tarayıcı kimliği `crypto.getRandomValues` ile üretiliyor. KVKK metni güncellendi (14 gün sonra isim de silinir, IP tek başına kanıt değildir).
+
+**Önemli (test ederken):** Her cihazdan bir kişi kuralı yüzünden aynı bilgisayardan birden fazla sekmeyle öğrenci olarak girilemez. Test için farklı cihazlar gerekir. Ya da aynı bilgisayarın farklı adreslerini kullanın: `localhost`, `127.0.0.1` ve Wi-Fi adresi farklı cihaz sayılır.
