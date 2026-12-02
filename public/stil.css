@@ -157,6 +157,12 @@ p { margin: 0 0 12px; }
   cursor: pointer;
 }
 .tema-dugmesi svg { width: 20px; height: 20px; }
+/* Üst şeritte yan yana duran düğmeler (ses + tema) */
+.ust-dugmeler { display: flex; gap: 8px; }
+/* Ses düğmesi: ses açıkken hoparlör-dalga, kapalıyken hoparlör-çarpı simgesi görünsün */
+.ikon-ses-kapali { display: none; }
+#sesDugmesi[data-ses="kapali"] .ikon-ses-kapali { display: block; }
+#sesDugmesi[data-ses="kapali"] .ikon-ses-acik { display: none; }
 /* Aydınlık temada ay simgesi (koyuya geç), karanlık temada güneş simgesi (açığa geç) görünsün */
 .ikon-gunes { display: none; }
 :root[data-tema="koyu"] .ikon-gunes { display: block; }

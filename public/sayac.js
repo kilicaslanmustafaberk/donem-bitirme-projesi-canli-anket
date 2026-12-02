@@ -21,12 +21,19 @@ function sayaciBaslat(eleman, kalanMs, bitince, toplamMs) {
   const sayi = eleman.querySelector(".sayac-sayi");
   const cubuk = eleman.querySelector(".sayac-cubuk span");
   eleman.classList.remove("gizli");
+  let oncekiSaniye = null;             // Ekrandaki son sayı (sayı değişince ses çalmak için)
 
   function guncelle() {
     const kalan = Math.max(bitis - Date.now(), 0);
     // Kalan saniye (yukarı yuvarlıyoruz: 0.3 saniye kaldıysa ekranda 1 yazsın).
     const kalanSaniye = Math.ceil(kalan / 1000);
     sayi.textContent = kalanSaniye;
+    // Sayı değiştiyse ses fonksiyonuna haber ver. Bu fonksiyon sadece öğrenci sayfasında
+    // (ses.js içinde) var; öğretmen sayfasında yok, orada ses çalmaz.
+    if (kalanSaniye !== oncekiSaniye && typeof geriSayimSesi === "function") {
+      geriSayimSesi(kalanSaniye);
+    }
+    oncekiSaniye = kalanSaniye;
     cubuk.style.width = (kalan / toplam) * 100 + "%";       // Çubuk kalan süre oranında dolu
     eleman.classList.toggle("az-kaldi", kalanSaniye <= 5);   // Son 5 saniyede kırmızı
 
