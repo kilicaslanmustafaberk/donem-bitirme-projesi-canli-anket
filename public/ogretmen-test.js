@@ -182,8 +182,7 @@ testFormu.addEventListener("submit", (olay) => {
     testSonucEkraniniHazirla(cevap);
     sayaciBaslat(testSayac, cevap.kalanMs, null, cevap.sureMs);
     sonucBolumu.classList.add("gizli");    // Hızlı soru sonuçları varsa gizle
-    puanBolumu.classList.remove("gizli");  // Testte her soru yarışma sorusu: puan tablosu kartı görünsün...
-    puanTablosunuGizle();                  // ...ama test bitene kadar listesi gizli (G7, ogretmen.html)
+    liderlikDugmesiniAyarla(false);        // G7: Test bitene kadar liderlik tablosu açılamaz (ogretmen.html)
     testFormunuSifirla();
     sureElleDegisti = false;
     testFormunuGuncelle();
@@ -240,7 +239,7 @@ testBitirDugmesi.addEventListener("click", () => {
 // (Sunucu hemen ardından son "test-sonuclari"nı gönderir; grafikler o zaman yeşillenir.)
 socket.on("test-kapandi", () => {
   testKapandi = true;
-  puanTablosunuGoster();                 // G7: Cevaplar açıklandı, tablo artık herkese açık
+  liderlikDugmesiniAyarla(true);         // Cevaplar açıklandı: öğretmen isterse tabloyu açabilir
   sayaciDurdur(testSayac);
   testBitirDugmesi.disabled = true;
   testBitirDugmesi.textContent = "Test bitti";

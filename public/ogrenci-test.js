@@ -1,7 +1,7 @@
 // ogrenci-test.js - Öğrenci sayfasının ÇOKLU SORU (TEST) bölümü.
 // Bütün sorular tek sayfada alt alta gösterilir (optik form gibi). Öğrenci cevaplarını
 // "Cevapları gönder"e basana kadar değiştirebilir. Cevaplar gösterilince her soru yeşil/kırmızı olur.
-// Not: "socket", "HARFLER", "sayaciBaslat", "bekleme", "soruBolumu", "puanBolumu", "puanMuhru"
+// Not: "socket", "HARFLER", "sayaciBaslat", "bekleme", "soruBolumu", "puanMuhru"
 // gibi isimler index.html, grafik.js ve sayac.js içinde tanımlı; bu dosya onlardan SONRA yüklenir.
 
 // ---------- SAYFADAKİ ELEMANLAR ----------
@@ -32,7 +32,6 @@ socket.on("yeni-test", (test) => {
   bekleme.classList.add("gizli");
   soruBolumu.classList.add("gizli");
   testBolumu.classList.remove("gizli");
-  if (!test.kapandi) puanBolumu.classList.add("gizli");   // Tablo sadece cevaplar gösterilince
   testHataOgrenci.textContent = "";
 
   sorulariCiz(test);

@@ -432,24 +432,6 @@ button.ikincil { background: transparent; color: var(--ana); }
   border: 1px solid var(--yanlis);
 }
 
-/* Puan tablosu: sıra numarası yuvarlak içinde (birinci altın) */
-.puan-listesi li { justify-content: flex-start; }
-.puan-listesi .sira {
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  border: 2px solid var(--cizgi);
-  font-size: 14px;
-  font-weight: 600;
-}
-.puan-listesi .birinci .sira { background: var(--altin); border-color: var(--altin); color: #fff; }
-.puan-listesi b { margin-left: auto; white-space: nowrap; color: var(--baslik); font-variant-numeric: tabular-nums; }
-/* Öğrencinin kendi satırı: altın sol çizgi */
-.puan-listesi li.ben { background: var(--altin-zemin); box-shadow: inset 3px 0 0 var(--altin); padding: 9px 10px; font-weight: 600; }
-
 
 /* =====================================================================
    12) ÖĞRETMEN FORMU
@@ -535,10 +517,183 @@ button.kucuk-dugme {
 .test-ozet { font-size: 22px; font-weight: 700; color: var(--baslik); text-align: center; margin: 12px 0 0; }
 
 /* =====================================================================
+   12b) GİRİŞ EKRANI (index.html): "Öğrenci girişi / Öğretmen girişi"
+   ===================================================================== */
+.giris-baslik { margin: 24px 0 16px; }
+.giris-secimleri { display: grid; gap: 14px; }
+.giris-karti {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  background: var(--kart);
+  border: 1px solid var(--cizgi);
+  border-radius: 8px;
+  color: var(--yazi);
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.1s;
+}
+.giris-karti:hover { border-color: var(--altin); }
+.giris-karti:active { transform: scale(0.99); }
+.giris-karti b { display: block; font-size: 19px; color: var(--baslik); margin-bottom: 4px; }
+.giris-karti .bilgi { font-size: 15px; }
+.giris-balon { width: 44px; height: 44px; font-size: 18px; }
+/* Üzerine gelince yuvarlak karalanır (optik form teması) */
+.giris-karti:hover .giris-balon,
+.giris-karti:focus-visible .giris-balon { color: var(--ana-yazi); }
+.giris-karti:hover .giris-balon::before,
+.giris-karti:focus-visible .giris-balon::before { animation: karala 0.45s ease-out forwards; }
+
+/* =====================================================================
+   12c) LİDERLİK EKRANI (liderlik.js): tam ekran, lacivert zemin, podyum
+   ===================================================================== */
+body.liderlik-acik { overflow: hidden; }   /* Arkadaki sayfa kaymasın */
+
+.liderlik-ekrani {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  overflow-y: auto;
+  background: #0B2346;                     /* Her temada okulun laciverti */
+  color: #fff;
+  transform: translateY(100%);             /* Başta ekranın altında */
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.liderlik-ekrani.acik { transform: translateY(0); }   /* Kayarak yukarı gelir */
+
+.liderlik-icerik { max-width: 620px; margin: 0 auto; padding: 32px 16px 40px; text-align: center; }
+.liderlik-ust-yazi { color: #C99B3B; font-weight: 600; margin: 0 0 4px; }
+.liderlik-baslik { color: #fff; font-size: 30px; margin-bottom: 28px; }
+
+/* Podyum: üç sütun, basamaklar alta hizalı */
+.podyum {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.podyum-kisi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 10px;
+  opacity: 0;
+  animation: podyum-belir 0.5s ease-out forwards;
+  animation-delay: var(--belirme);         /* liderlik.js her sütun için ayrı gecikme verir */
+}
+.podyum-isim {
+  max-width: 100%;
+  font-weight: 600;
+  font-size: 17px;
+  overflow: hidden;
+  text-overflow: ellipsis;                 /* Uzun isimler "..." ile kısalsın */
+  white-space: nowrap;
+}
+.podyum-isim.bos { color: rgba(255, 255, 255, 0.4); }
+.podyum-puan { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.podyum-puan-etiket { font-size: 13px; color: rgba(255, 255, 255, 0.65); }
+
+.podyum-basamak {
+  display: grid;
+  place-items: start center;
+  padding-top: 10px;
+  border-radius: 6px 6px 0 0;
+  transform-origin: bottom;
+  transform: scaleY(0);                    /* Başta düz, alttan yukarı büyür */
+  animation: basamak-yuksel 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.podyum-sira { font-size: 34px; font-weight: 700; color: #0B2346; }
+/* Basamak boyları ve renkleri: 1. altın, 2. açık mavi, 3. arduvaz */
+.yer-1 .podyum-basamak { height: 150px; background: #C99B3B; animation-delay: 0.55s; }
+.yer-2 .podyum-basamak { height: 110px; background: #9EB8E6; animation-delay: 0.45s; }
+.yer-3 .podyum-basamak { height: 80px;  background: #576C8E; animation-delay: 0.35s; }
+.yer-3 .podyum-sira { color: #fff; }
+.yer-1 .podyum-puan { color: #C99B3B; font-size: 34px; }
+/* Birincinin adının üstünde altın bir optik yuvarlak (taç yerine) */
+.yer-1 .podyum-kisi::before {
+  content: "";
+  width: 22px;
+  height: 22px;
+  margin-bottom: 6px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #C99B3B;
+  box-shadow: inset 0 0 0 2px #0B2346;
+}
+/* Kendi yerim (öğrencide): altın çerçeve */
+.podyum-sutun.ben .podyum-isim { color: #C99B3B; }
+
+/* 4-10. sıralar */
+.liderlik-liste { list-style: none; padding: 0; margin: 0 0 16px; text-align: left; }
+.liderlik-liste li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  opacity: 0;
+  animation: liste-kay 0.4s ease-out forwards;
+  animation-delay: var(--belirme);
+}
+.liderlik-liste li.ben { background: rgba(201, 155, 59, 0.18); box-shadow: inset 3px 0 0 #C99B3B; }
+.liderlik-sira {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  font-size: 14px;
+  font-weight: 600;
+}
+.liderlik-isim { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.liderlik-puan { font-variant-numeric: tabular-nums; }
+
+.liderlik-not { color: rgba(255, 255, 255, 0.8); margin-top: 8px; }
+.ben-notu { color: #C99B3B; font-weight: 600; font-size: 18px; opacity: 0; animation: podyum-belir 0.4s ease-out forwards; animation-delay: var(--belirme); }
+
+/* Öğretmenin "Kapat" düğmesi: lacivert zeminde beyaz çerçeveli */
+.liderlik-kapat { max-width: 260px; margin: 20px auto 0; background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.6); }
+
+@keyframes basamak-yuksel { to { transform: scaleY(1); } }
+@keyframes podyum-belir {
+  from { opacity: 0; transform: translateY(14px) scale(0.9); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes liste-kay {
+  from { opacity: 0; transform: translateX(24px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Telefonda podyum biraz daha kısa */
+@media (max-width: 480px) {
+  .liderlik-baslik { font-size: 24px; margin-bottom: 20px; }
+  .yer-1 .podyum-basamak { height: 120px; }
+  .yer-2 .podyum-basamak { height: 90px; }
+  .yer-3 .podyum-basamak { height: 64px; }
+  .podyum-puan { font-size: 22px; }
+  .yer-1 .podyum-puan { font-size: 26px; }
+  .podyum-isim { font-size: 15px; }
+}
+
+/* =====================================================================
    13) QR KOD
    ===================================================================== */
-.qr-kutusu { text-align: center; cursor: zoom-in; }
+/* Küçük QR: artık bir düğme (klavyeyle de açılabilsin), ama düğme gibi görünmesin */
+button.qr-kutusu {
+  display: block;
+  width: auto;
+  min-height: 0;
+  margin: 0 auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: zoom-in;
+}
 .qr-kutusu img {
+  display: block;
   width: 100%;
   max-width: 220px;
   height: auto;
@@ -546,22 +701,36 @@ button.kucuk-dugme {
   background: #fff;                    /* QR her temada beyaz zeminde olmalı, yoksa okunmaz */
   border-radius: 6px;
 }
-.qr-buyuk-kod { display: none; }       /* Kod sadece büyük gösterimde QR'ın altında çıkar */
 
-/* Büyük hali: bütün ekranı kaplar (projeksiyon için) */
-.qr-kutusu.buyuk {
+/* Tam ekran QR katmanı: <main>'in dışında, her şeyin üstünde (projeksiyon için).
+   Zemin tamamen opak (saydam değil): arkadaki hiçbir yazı QR'ın üstünde görünmesin. */
+.qr-tam-ekran {
   position: fixed;
   inset: 0;                            /* Ekranın dört kenarına yapış = tam ekran */
-  z-index: 10;
-  background: var(--zemin);
+  z-index: 40;                         /* Liderlik ekranından (30) bile üstte */
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--zemin);
   cursor: zoom-out;
 }
-.qr-kutusu.buyuk img { max-width: min(80vw, 72vh); }
-.qr-kutusu.buyuk .qr-buyuk-kod { display: flex; }
+.qr-tam-ekran.gizli { display: none; }
+.qr-tam-ekran img {
+  width: min(86vw, 70vh);              /* Ekranın kısa kenarına sığsın (yatay telefonda da) */
+  height: auto;
+  padding: 12px;
+  background: #fff;                    /* QR çevresinde beyaz boşluk: okuyucular için şart */
+  border-radius: 8px;
+}
+.qr-tam-ekran .oda-kodu { margin: 0; }
+.qr-tam-ekran .rakam { width: 64px; height: 80px; font-size: 48px; }
+.qr-tam-ekran-not { color: var(--yazi-soluk); margin: 0; }
+@media (max-height: 520px) {           /* Yatay telefon: kodu küçült ki QR sığsın */
+  .qr-tam-ekran .rakam { width: 44px; height: 56px; font-size: 32px; }
+}
 .qr-adres { word-break: break-all; }
 
 
@@ -572,10 +741,46 @@ button.kucuk-dugme {
 
 
 /* =====================================================================
+   14b) MOBİL UYUM İYİLEŞTİRMELERİ
+   ===================================================================== */
+/* Dokunma alanı: Apple ve Google'ın önerdiği en küçük parmak hedefi 44 piksel. */
+.liste li button,
+.gizli-cevap button,
+button.kucuk-dugme,
+.test-sorusu .secenek-ekle { min-height: 44px; }
+
+/* Düğmelerde "çift dokunma ile yakınlaştırma" beklemesini kapat: dokununca hemen tepki versin. */
+button, a, input, label { touch-action: manipulation; }
+
+/* Boşluksuz çok uzun kelimeler (link gibi) ekranı taşırmasın, satır sonunda kırılsın. */
+.soru-metni,
+.oy-dugmeleri button span,
+.test-ogrenci-sorusu h3,
+.liste li span,
+.kart p { overflow-wrap: anywhere; }
+
+/* Dar telefonlar (360 piksel ve altı, örn. küçük Android'ler) */
+@media (max-width: 360px) {
+  .sayfa { padding: 12px; }
+  .kart { padding: 16px; }
+  h1 { font-size: 23px; }
+  .soru-metni { font-size: 20px; }
+  /* Oda kodu kutuları 4 tane yan yana sığsın */
+  .rakam { width: 50px; height: 64px; font-size: 38px; }
+  .oda-kodu { gap: 6px; }
+  /* Seçenek satırında "Doğru" yazısı küçülsün, yazı kutusuna yer kalsın */
+  .secenek-satiri { gap: 8px; }
+  .dogru-isaret { font-size: 13px; gap: 6px; }
+  .sayac-sayi { font-size: 34px; }
+}
+
+
+/* =====================================================================
    15) HAREKETİ AZALT: telefonda bu ayar açıksa bütün animasyonları kapat
    ===================================================================== */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
+    animation-delay: 0s !important;          /* Liderlik ekranındaki sıralı belirmeler beklemesin */
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

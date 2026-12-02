@@ -174,6 +174,37 @@ function isimTemizle(ham) {
     .replace(/\s+/g, " ")                    // Birden fazla boşluğu teke indir
     .trim();
 }
+// CİHAZ BİLGİSİ: Tarayıcının gönderdiği "User-Agent" yazısından işletim sistemi ve tarayıcıyı çıkarır.
+// Örnek sonuç: "Android / Chrome", "iOS / Safari", "Windows / Edge".
+// GÜVENLİK:
+//  - User-Agent tarayıcıdan gelir, değiştirilebilir: kesin kanıt değildir.
+//  - İşlemeden önce 300 karaktere kısaltılır; sadece basit "içinde geçiyor mu?" kalıpları kullanılır
+//    (iç içe tekrarlar yok), böylece özel hazırlanmış uzun bir yazı sunucuyu yoramaz (ReDoS).
+//  - Sonuç her zaman aşağıdaki SABİT listelerden biridir; dışarıdan gelen metin veri tabanına yazılmaz.
+//  - Ham User-Agent kaydedilmez (KVKK: gereğinden fazla veri tutmama).
+function cihazBilgisi(userAgent) {
+  const ua = String(userAgent || "").slice(0, 300);
+
+  let sistem = "Diğer";
+  if (/iPhone|iPad|iPod/.test(ua)) sistem = "iOS";
+  else if (/Android/.test(ua)) sistem = "Android";
+  else if (/Windows/.test(ua)) sistem = "Windows";
+  else if (/CrOS/.test(ua)) sistem = "ChromeOS";
+  else if (/Macintosh|Mac OS X/.test(ua)) sistem = "macOS";
+  else if (/Linux/.test(ua)) sistem = "Linux";
+
+  // Sıra önemli: Edge ve Opera'nın yazısında "Chrome" da geçer, Chrome'unkinde "Safari" de geçer.
+  let tarayici = "Diğer";
+  if (/Edg\//.test(ua)) tarayici = "Edge";
+  else if (/OPR\/|Opera/.test(ua)) tarayici = "Opera";
+  else if (/SamsungBrowser/.test(ua)) tarayici = "Samsung Internet";
+  else if (/Firefox\/|FxiOS/.test(ua)) tarayici = "Firefox";
+  else if (/Chrome\/|CriOS/.test(ua)) tarayici = "Chrome";
+  else if (/Safari\//.test(ua)) tarayici = "Safari";
+
+  return sistem + " / " + tarayici;
+}
+
 // İzin verilen karakterler: Latin alfabesi harfleri (Türkçe dahil), rakamlar, boşluk ve . ' -
 // (Kiril "А" gibi Latin "A"ya benzeyen harflerle başkasının adının taklit edilmesini engeller.)
 const ISIM_KURALI = /^[\p{Script=Latin}\p{N} .'-]+$/u;
@@ -206,29 +237,46 @@ function sonuclariGonder(kod) {
   }
 }
 
-// Puan tablosunu öğretmene gönderir (öğretmen her zaman canlı görür).
-// ogrencilereDe = true ise odadaki öğrencilere de gönderir:
-// her öğrenciye ilk 10 kişi + kendi sırası gider. Tarayıcı kimlikleri ASLA gönderilmez.
-function puanTablosunuGonder(kod, ogrencilereDe) {
+// ---------- LİDERLİK EKRANI ----------
+// Liderlik tablosunu (ilk 10 kişi) gönderir. Öğretmen "Liderlik tablosunu göster"e basınca çalışır.
+// Öğretmene sadece ilk 10 gider; her öğrenciye ilk 10 + kendi sırası gider.
+// Tarayıcı kimlikleri ASLA gönderilmez. tekSoketId verilirse sadece o kişiye gönderir
+// (tablo açıkken odaya yeni katılan ya da sayfayı yenileyen öğrenci için).
+function liderligiGonder(kod, tekSoketId = null) {
   const oda = odalar[kod];
   if (!oda) return;
 
   const tablo = vt.puanTablosu(oda.id);
   // Sadece ekranda gereken bilgileri al (tarayici_id gizli kalsın).
   const temizle = (satir) => ({ sira: satir.sira, isim: satir.isim, puan: satir.puan });
-
-  io.to(oda.ogretmenId).emit("puan-tablosu", { liste: tablo.map(temizle) });
-
-  if (!ogrencilereDe) return;
   const ilk10 = tablo.slice(0, 10);
+
+  if (!tekSoketId) io.to(oda.ogretmenId).emit("liderlik", { liste: ilk10.map(temizle), ben: null });
+
   for (const [ogrenciSoketId, kisi] of Object.entries(oda.katilimcilar)) {
+    if (tekSoketId && ogrenciSoketId !== tekSoketId) continue;
     const benimSatirim = tablo.find((satir) => satir.tarayici_id === kisi.tarayiciId);
-    io.to(ogrenciSoketId).emit("puan-tablosu", {
+    io.to(ogrenciSoketId).emit("liderlik", {
       // "ben: true" → bu satır, tabloyu alan öğrencinin kendi satırı (ekranda vurgulanır).
       liste: ilk10.map((satir) => ({ ...temizle(satir), ben: satir.tarayici_id === kisi.tarayiciId })),
       ben: benimSatirim ? temizle(benimSatirim) : null
     });
   }
+}
+
+// Odada şu an cevaplanmakta olan (kapanmamış) bir soru ya da test var mı?
+// GÜVENLİK: Liderlik tablosu bu durumda AÇILAMAZ. Yoksa puanı artan öğrencilerin
+// doğru cevap verdiği, cevaplar açıklanmadan anlaşılırdı.
+function acikSoruVarMi(oda) {
+  return (oda.aktifSoru !== null && !oda.aktifSoru.kapandi) || (oda.aktifTest !== null && !oda.aktifTest.kapandi);
+}
+
+// Açık liderlik ekranını herkes için kapatır (öğretmen "Kapat" dediğinde ya da yeni soru başlarken).
+function liderligiKapat(kod) {
+  const oda = odalar[kod];
+  if (!oda || !oda.liderlikAcik) return;
+  oda.liderlikAcik = false;
+  io.to(kod).emit("liderlik-kapandi");   // Odadaki herkese (öğretmen dahil)
 }
 
 // Öğrenciye gönderilecek soru bilgisini hazırlar.
@@ -272,8 +320,7 @@ function soruyuKapat(kod) {
   for (const [ogrenciSoketId, kisi] of Object.entries(oda.katilimcilar)) {
     soruyuOgrenciyeGonder(oda, ogrenciSoketId, kisi.tarayiciId);
   }
-  // Puan tablosunu herkese göster (sadece yarışma sorusunda).
-  puanTablosunuGonder(kod, oda.aktifSoru.dogruSecenekId !== null);
+  // (Puan tablosu artık otomatik gösterilmiyor: öğretmen "Liderlik tablosunu göster" ile açar.)
   // Öğretmenin ekranına da "soru kapandı" haberi ver (süre bittiğinde düğmesi güncellensin).
   io.to(oda.ogretmenId).emit("soru-kapandi");
 }
@@ -369,13 +416,6 @@ function sureyiDogrula(sure, enFazla) {
   return sayi;
 }
 
-// Odada puan tablosu öğrencilere açık mı?
-// (Yarışma sorusunun ya da testin cevapları gösterilmişse açıktır.)
-function tabloAcikMi(oda) {
-  const soruAcik = oda.aktifSoru !== null && oda.aktifSoru.kapandi && oda.aktifSoru.dogruSecenekId !== null;
-  const testAcik = oda.aktifTest !== null && oda.aktifTest.kapandi;
-  return soruAcik || testAcik;
-}
 
 // =====================================================================
 // ÇOKLU SORU (TEST) YARDIMCI FONKSİYONLARI
@@ -481,7 +521,6 @@ function testiKapat(kod) {
   for (const [ogrenciSoketId, kisi] of Object.entries(oda.katilimcilar)) {
     testiOgrenciyeGonder(oda, ogrenciSoketId, kisi.tarayiciId);
   }
-  puanTablosunuGonder(kod, true);
   // Önce "kapandı" haberi, sonra son sonuçlar: öğretmen ekranı grafiklerde doğru çubuğu yeşil boyasın.
   io.to(oda.ogretmenId).emit("test-kapandi");
   testSonuclariniGonder(kod);
@@ -540,6 +579,7 @@ io.on("connection", (socket) => {
     const id = vt.odaOlustur(kod);    // Veri tabanına kaydet
     odalar[kod] = {
       id, ogretmenId: socket.id, ogretmenIp: ip, katilimcilar: {}, aktifSoru: null, aktifTest: null,
+      liderlikAcik: false,           // Liderlik ekranı şu an herkese açık mı?
       // GÜVENLİK (G1): Bu odaya hangi IP adresinden kimin (tarayıcı kimliği) katıldığı.
       // Her IP adresinden sadece BİR kişi katılabilir → tek kişi kimlik uydurup çok oy veremez.
       ipKimlikleri: new Map()        // ip → tarayiciId
@@ -551,7 +591,7 @@ io.on("connection", (socket) => {
 
     // Telefonların açacağı katılım adresi. "?kod=4821" sayesinde sayfa oda koduyla açılır.
     // (Adresi her oda açılışında yeniden buluyoruz, çünkü bilgisayar başka Wi-Fi'a geçmiş olabilir.)
-    const katilimAdresi = "http://" + yerelAdresBul() + ":" + PORT + "/?kod=" + kod;
+    const katilimAdresi = "http://" + yerelAdresBul() + ":" + PORT + "/ogrenci.html?kod=" + kod;
 
     // QR kod resmini üret. toDataURL resmi yazı olarak verir ("data:image/png;base64,...");
     // bu yazı doğrudan <img src="..."> içine konabilir, ayrı bir resim dosyası gerekmez.
@@ -629,7 +669,8 @@ io.on("connection", (socket) => {
     // Her şey yolunda: öğrenciyi hafızaya ve veri tabanına ekle.
     oda.ipKimlikleri.set(ip, tarayiciId);   // G1: Bu IP artık bu kişiye ait
     oda.katilimcilar[socket.id] = { isim, tarayiciId };
-    vt.katilimciEkle(oda.id, isim, tarayiciId, ip);
+    // Cihaz bilgisi ("Android / Chrome" gibi) IP ile birlikte sadece veri tabanına yazılır.
+    vt.katilimciEkle(oda.id, isim, tarayiciId, ip, cihazBilgisi(socket.handshake.headers["user-agent"]));
     socket.data.rol = "ogrenci";
     socket.data.odaKodu = kod;
     socket.data.tarayiciId = tarayiciId;
@@ -643,9 +684,8 @@ io.on("connection", (socket) => {
     if (oda.aktifSoru) soruyuOgrenciyeGonder(oda, socket.id, tarayiciId);
     if (oda.aktifTest) testiOgrenciyeGonder(oda, socket.id, tarayiciId);
 
-    // Puan tablosu: öğretmene yeni kişiyi göster.
-    // Cevaplar gösterilmişse öğrenciler de tabloyu görüyor demektir, onlara da gönder.
-    puanTablosunuGonder(kod, tabloAcikMi(oda));
+    // Liderlik ekranı şu an açıksa, yeni katılan (ya da sayfayı yenileyen) öğrenci de görsün.
+    if (oda.liderlikAcik) liderligiGonder(kod, socket.id);
   });
 
   // ---------- ÖĞRETMEN: SORU GÖNDER ----------
@@ -670,6 +710,7 @@ io.on("connection", (socket) => {
     // Önceki soru ya da test hâlâ açıksa önce onu kapat (sonuçları gösterilir, sahipsiz kalmaz).
     acikOlaniKapat(kod);
     oda.aktifTest = null;
+    liderligiKapat(kod);            // Liderlik ekranı açıksa yeni soru gelmeden kapansın
 
     // Veri tabanına kaydet ve odanın aktif sorusu yap.
     oda.aktifSoru = vt.soruEkle(oda.id, metin, secenekler, yeniDogruSira, sure);
@@ -747,6 +788,7 @@ io.on("connection", (socket) => {
     // Açık hızlı soru ya da test varsa önce kapat.
     acikOlaniKapat(kod);
     oda.aktifSoru = null;
+    liderligiKapat(kod);            // Liderlik ekranı açıksa test gelmeden kapansın
 
     // Veri tabanına kaydet: önce test, sonra her soru bu testin numarasıyla.
     const testId = vt.testEkle(oda.id, sure);
@@ -813,7 +855,6 @@ io.on("connection", (socket) => {
     // Öğrenciye puanını şimdi söylemiyoruz; cevaplar gösterilince görecek.
     cevap({ basarili: true });
     testSonuclariniGonder(kod);
-    puanTablosunuGonder(kod, false);
   });
 
   // ---------- ÖĞRETMEN: TESTİN CEVAPLARINI GÖSTER ----------
@@ -854,7 +895,33 @@ io.on("connection", (socket) => {
     // Öğrenciye puanını şimdi SÖYLEMİYORUZ (doğru mu yanlış mı anlaşılmasın). "Cevabı Göster"de görecek.
     cevap({ basarili: true });
     sonuclariGonder(kod);           // Grafikleri güncelle
-    puanTablosunuGonder(kod, false); // Öğretmenin puan tablosunu güncelle
+  });
+
+  // ---------- ÖĞRETMEN: LİDERLİK TABLOSUNU GÖSTER ----------
+  // Öğretmen cevapları gösterdikten (ve isterse soruları tek tek açıkladıktan) sonra kendisi basar.
+  // Herkesin ekranı liderlik ekranına geçer.
+  socket.on("liderlik-goster", (cevap) => {
+    cevap = guvenliCevap(cevap);
+    const kod = socket.data.odaKodu;
+    const oda = odalar[kod];
+    // GÜVENLİK: Sadece o odanın öğretmeni açabilir.
+    if (!oda || oda.ogretmenId !== socket.id) return cevap({ hata: "Önce oda açmalısın." });
+    // GÜVENLİK: Cevaplanmakta olan soru/test varken açılamaz (erken cevap sızıntısı olmasın).
+    if (acikSoruVarMi(oda)) return cevap({ hata: "Önce cevapları göster, sonra liderlik tablosunu aç." });
+
+    oda.liderlikAcik = true;
+    liderligiGonder(kod);
+    console.log("Liderlik tablosu açıldı:", kod);
+    cevap({ basarili: true });
+  });
+
+  // ---------- ÖĞRETMEN: LİDERLİK TABLOSUNU KAPAT ----------
+  socket.on("liderlik-kapat", (cevap) => {
+    cevap = guvenliCevap(cevap);
+    const oda = odalar[socket.data.odaKodu];
+    if (!oda || oda.ogretmenId !== socket.id) return cevap({ hata: "Önce oda açmalısın." });
+    liderligiKapat(socket.data.odaKodu);
+    cevap({ basarili: true });
   });
 
   // ---------- ÖĞRENCİ: ODADAN ÇIK ----------
