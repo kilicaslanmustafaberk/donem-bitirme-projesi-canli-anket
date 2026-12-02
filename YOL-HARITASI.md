@@ -79,6 +79,12 @@ Tarihler ders takvimine göre hedeftir.
 - Tarayıcılar dokunmadan ses çalmaya izin vermediği için ses, öğrencinin sayfadaki ilk dokunuşunda hazırlanır. iPhone sessiz moddaysa ses çalmaz (telefonun kuralı).
 - Bitti sayılır: öğrenci telefonunda son 5 saniyede bip duyuluyor, ses kapatılınca duyulmuyor, öğretmen ekranı sessiz.
 
+## Parça 8.8 - Odayı kapat düğmesi, ankette cevap değiştirme (Parça 9'dan önce)
+- **Odayı kapat:** Öğretmen panelinde "Odayı kapat" düğmesi. Önce "Emin misiniz?" sorulur. Oda, öğretmen sekmeyi kapatmış gibi kapanır (öğrencilere haber gider, kapanış zamanı kaydedilir). Sonra öğretmene "Ana menüye dön" ve "Yeni oda oluştur" seçenekleri gösterilir. Sunucu isteğin o odanın öğretmeninden geldiğini kontrol eder.
+- **Cevap değiştirme:** Sadece hızlı sorudaki puansız (doğru cevabı işaretlenmemiş) anket sorularında öğrenci, oylama bitene kadar cevabını değiştirebilir. Eski oy güncellenir (çift oy olmaz). Puanlı sorular ilk seçimde kilitlenir; test modu şimdiki gibi kalır ("Cevapları gönder" kilitler).
+- **Grafik:** Öğrenciler hızlı soruların grafiğini oylama bitince görür (çoğunluğa bakıp cevap seçilmesin). Öğretmen her zaman canlı görür.
+- Bitti sayılır: öğretmen odayı kapatınca öğrenciler haber alıyor ve öğretmen seçim ekranını görüyor; anket sorusunda cevap değişince grafik doğru sayıyı gösteriyor; puanlı soruda değiştirme reddediliyor.
+
 ## Parça 9 - Teslim hazırlığı (hedef: 1 Ocak)
 - KOD-ACIKLAMASI.md, readme.md, AI-KULLANIM.md hazırla (CLAUDE.md'deki "Proje sonunda" bölümü). KOD-ACIKLAMASI.md ve AI-KULLANIM.md sadece bizim bilgisayarımızda kalır, GitHub'a gönderilmez.
 - Veri tabanı dışa aktarımını hazırla: temiz demo verisi (uydurma IP'lerle) + .sql dosyası.

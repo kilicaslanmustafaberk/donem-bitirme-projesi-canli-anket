@@ -228,13 +228,8 @@ function sonuclariGonder(kod) {
 
   const paket = { soruId: oda.aktifSoru.id, sonuclar: vt.sonuclar(oda.aktifSoru.id) };
   io.to(oda.ogretmenId).emit("sonuclar", paket);
-
-  const oyVerenler = vt.oyVerenler(oda.aktifSoru.id);  // Oy vermiş tarayıcı kimlikleri
-  for (const [ogrenciSoketId, kisi] of Object.entries(oda.katilimcilar)) {
-    if (oda.aktifSoru.kapandi || oyVerenler.includes(kisi.tarayiciId)) {
-      io.to(ogrenciSoketId).emit("sonuclar", paket);
-    }
-  }
+  // Öğrenciler grafiği oylama SÜRERKEN görmez (Parça 8.8): çoğunluğa bakıp cevap seçilmesin.
+  // Soru kapanınca grafik herkese soruyuKapat → soruyuOgrenciyeGonder ile gider.
 }
 
 // ---------- LİDERLİK EKRANI ----------
@@ -341,14 +336,29 @@ function ogrenciyiOdadanCikar(socket) {
 }
 
 // Aktif soruyu tek bir öğrenciye, onun durumuna göre gönderir:
-// soru + (oy verdiyse ya da soru kapandıysa) grafik + (soru kapandıysa) puan tablosu.
+// soru + (soru kapandıysa) grafik.
 function soruyuOgrenciyeGonder(oda, ogrenciSoketId, tarayiciId) {
   const soru = ogrenciIcinSoru(oda.aktifSoru, tarayiciId);
   io.to(ogrenciSoketId).emit("yeni-soru", soru);
 
-  if (soru.kapandi || soru.verilenOy !== null) {
+  if (soru.kapandi) {   // Grafik sadece oylama bitince (Parça 8.8)
     io.to(ogrenciSoketId).emit("sonuclar", { soruId: soru.id, sonuclar: vt.sonuclar(soru.id) });
   }
+}
+
+// Odayı kapatır: öğrencilere haber verir, zamanlayıcıları durdurur, kapanış zamanını kaydeder.
+// Hem öğretmen sekmeyi kapatınca (disconnect) hem "Odayı kapat" düğmesine basınca çalışır.
+function odayiKapat(kod) {
+  const oda = odalar[kod];
+  if (!oda) return;
+  io.to(kod).emit("oda-kapandi");
+  if (oda.aktifSoru) clearTimeout(oda.aktifSoru.zamanlayici); // Bekleyen zamanlayıcı kalmasın
+  if (oda.aktifTest) clearTimeout(oda.aktifTest.zamanlayici);
+  vt.odaKapat(oda.id);          // Kapanış zamanını kaydet (IP silme süresi buradan başlar)
+  // Öğrencileri Socket.IO odasından çıkar (artık bu odanın mesajlarını almasınlar).
+  io.in(kod).socketsLeave(kod);
+  delete odalar[kod];
+  console.log("Oda kapandı:", kod);
 }
 
 // ---------- GELEN VERİYİ GÜVENLİ HALE GETİRME ----------
@@ -886,8 +896,21 @@ io.on("connection", (socket) => {
     if (soru.bitis !== null && Date.now() > soru.bitis) return cevap({ hata: "Süre doldu." });
     if (!soru.secenekler.some((s) => s.id === bilgi.secenekId)) return cevap({ hata: "Geçersiz seçenek." });
 
-    // Veri tabanına yazmayı dene (puan da burada hesaplanır).
-    // Daha önce oy verdiyse UNIQUE kuralı yüzünden eklenmez.
+    // Daha önce oy verdiyse:
+    //  - Puansız ANKET sorusunda (doğru cevap yok) oyunu değiştirebilir: eski oy güncellenir.
+    //  - Puanlı sorularda değiştiremez (sıra puanı ilk cevaba göre verilir).
+    const oncekiOy = vt.verilenOy(soru.id, socket.data.tarayiciId);
+    if (oncekiOy) {
+      if (soru.dogruSecenekId !== null) return cevap({ hata: "Bu soruya zaten oy verdin." });
+      vt.oyDegistir(soru.id, bilgi.secenekId, socket.data.tarayiciId);
+      console.log(oda.katilimcilar[socket.id].isim, "cevabını değiştirdi:", kod);
+      cevap({ basarili: true });
+      sonuclariGonder(kod);         // Öğretmenin grafiğini güncelle
+      return;
+    }
+
+    // İlk oy: veri tabanına yazmayı dene (puan da burada hesaplanır).
+    // Aynı anda iki istek gelirse UNIQUE kuralı ikincisini eklemez.
     const sonuc = vt.oyEkle(soru.id, bilgi.secenekId, socket.data.tarayiciId, soru.dogruSecenekId);
     if (!sonuc.kabul) return cevap({ hata: "Bu soruya zaten oy verdin." });
 
@@ -933,6 +956,21 @@ io.on("connection", (socket) => {
     cevap({ basarili: true });
   });
 
+  // ---------- ÖĞRETMEN: ODAYI KAPAT ----------
+  // Öğretmen sayfadan çıkmadan odayı kapatabilsin (Parça 8.8).
+  socket.on("oda-kapat", (cevap) => {
+    cevap = guvenliCevap(cevap);
+    const kod = socket.data.odaKodu;
+    const oda = odalar[kod];
+    // GÜVENLİK: Sadece o odanın öğretmeni kapatabilir.
+    if (!oda || oda.ogretmenId !== socket.id) return cevap({ hata: "Kapatılacak bir odan yok." });
+    odayiKapat(kod);
+    // Bu bağlantı artık hiçbir odada değil: öğretmen aynı sayfadan yeni oda açabilir.
+    socket.data.odaKodu = null;
+    socket.data.rol = null;
+    cevap({ basarili: true });
+  });
+
   // ---------- ÖĞRETMEN: ÖĞRENCİYİ AT ----------
   socket.on("ogrenci-at", (ogrenciId) => {
     if (typeof ogrenciId !== "string") return;  // Bozuk veri: yok say
@@ -966,13 +1004,8 @@ io.on("connection", (socket) => {
     if (!oda) return;
 
     if (socket.data.rol === "ogretmen") {
-      // Öğretmen çıkarsa oda kapanır, öğrencilere haber verilir.
-      io.to(kod).emit("oda-kapandi");
-      if (oda.aktifSoru) clearTimeout(oda.aktifSoru.zamanlayici); // Bekleyen zamanlayıcı kalmasın
-      if (oda.aktifTest) clearTimeout(oda.aktifTest.zamanlayici);
-      vt.odaKapat(oda.id);          // Kapanış zamanını kaydet (IP silme süresi buradan başlar)
-      delete odalar[kod];
-      console.log("Oda kapandı:", kod);
+      // Öğretmen çıkarsa (sekmeyi kapatırsa) oda kapanır.
+      odayiKapat(kod);
     } else {
       // Öğrenci çıkarsa listeden silinir.
       delete oda.katilimcilar[socket.id];
