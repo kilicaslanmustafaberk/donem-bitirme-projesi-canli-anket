@@ -39,6 +39,14 @@
       <button id="odaAcDugmesi">Oda aç</button>
     </div>
 
+    <!-- 3. bölüm: Oda kapatıldıktan sonra (başta gizli). Öğretmen nereye gideceğini seçer. -->
+    <div id="kapandiBolumu" class="kart dar gizli">
+      <h1>Oda kapatıldı</h1>
+      <p class="bilgi">Ne yapmak istersin?</p>
+      <button id="yeniOdaDugmesi" type="button">Yeni oda oluştur</button>
+      <button id="anaMenuDugmesi" class="ikincil" type="button">Ana menüye dön</button>
+    </div>
+
     <!-- 2. bölüm: Oda açıldıktan sonra (başta gizli). Geniş ekranda iki sütun. -->
     <div id="odaBolumu" class="sutunlar gizli">
 
@@ -73,6 +81,14 @@
       <p id="liderlikNotu" class="bilgi kucuk">Cevapları gösterdikten sonra açabilirsin. Herkesin ekranında görünür.</p>
       <button id="liderlikDugmesi" type="button">Liderlik tablosunu göster</button>
       <p id="liderlikHata" class="hata"></p>
+    </div>
+
+    <!-- Odayı kapat: öğretmen sayfadan çıkmadan odayı bitirebilir (Parça 8.8). -->
+    <div class="kart">
+      <h2>Odayı kapat</h2>
+      <p class="bilgi kucuk">Ders bitince odayı kapat. Öğrencilere "Oda kapandı" yazar.</p>
+      <button id="odaKapatDugmesi" class="ikincil" type="button">Odayı kapat</button>
+      <p id="odaKapatHata" class="hata"></p>
     </div>
     </div>
 
@@ -510,6 +526,33 @@
         satir.appendChild(atDugmesi);
         liste.appendChild(satir);
       });
+    });
+
+    // ---------- ODAYI KAPAT ----------
+    // Önce onay sor. Sunucu odayı kapatınca (öğrencilere "oda kapandı" haberi gider)
+    // öğretmene "Yeni oda oluştur" / "Ana menüye dön" seçeneklerini göster.
+    document.getElementById("odaKapatDugmesi").addEventListener("click", () => {
+      if (!confirm("Odayı kapatmak istediğine emin misin? Öğrenciler odadan çıkarılacak.")) return;
+      socket.emit("oda-kapat", (cevap) => {
+        if (cevap.hata) {
+          document.getElementById("odaKapatHata").textContent = cevap.hata;
+          return;
+        }
+        liderligiEkrandanKaldir(true);        // Liderlik ekranı açıksa kapat
+        qrTamEkran.classList.add("gizli");     // Büyük QR açıksa kapat
+        document.body.classList.remove("liderlik-acik");
+        sayaciDurdur(sayac);                   // Çalışan geri sayım varsa durdur
+        odaBolumu.classList.add("gizli");
+        document.getElementById("kapandiBolumu").classList.remove("gizli");
+      });
+    });
+
+    // "Yeni oda oluştur": sayfayı yeniden yükle → temiz bir "Yeni oda" ekranı gelir
+    // (eski sorular, grafikler, test formu ekrandan tamamen silinir).
+    document.getElementById("yeniOdaDugmesi").addEventListener("click", () => location.reload());
+    // "Ana menüye dön": öğrenci/öğretmen giriş seçim ekranı.
+    document.getElementById("anaMenuDugmesi").addEventListener("click", () => {
+      location.href = "/";
     });
 
     // Bağlantı koparsa uyar (sunucu kapanınca oda da silinir).

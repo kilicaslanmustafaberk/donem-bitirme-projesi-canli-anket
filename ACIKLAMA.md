@@ -335,3 +335,23 @@ Yeni paket kurulmadı, ses dosyası eklenmedi.
 - `public/stil.css`: Üst şeritteki iki düğmenin yan yana durması ve ses simgesinin açık/kapalı haline göre değişmesi.
 
 **Neden ilk dokunuşta hazırlanıyor?** Tarayıcılar (özellikle iPhone Safari), kullanıcı sayfaya dokunmadan ses çalmaya izin vermez; yoksa reklamlar kendiliğinden ses çıkarırdı. Bu yüzden ses motoru öğrencinin sayfadaki ilk dokunuşunda (Katıl, şık seçme, herhangi bir yer) açılır. Sayfa yenilenip öğrenci hiçbir yere dokunmazsa o soruda ses çalmayabilir. iPhone sessiz moddaysa ses hiç çalmaz (telefonun kuralı).
+
+## Parça 8.8 - Odayı kapat düğmesi, ankette cevap değiştirme
+
+Yeni paket kurulmadı.
+
+**Kararlarımız:** Öğretmen odayı sayfadan çıkmadan kapatabilir; sonra "Yeni oda oluştur" ya da "Ana menüye dön" seçer. Cevap değiştirme SADECE hızlı sorudaki puansız anket sorularında var. Puanlı sorular ilk seçimde kilitlenir, test modu değişmedi ("Cevapları gönder" kilitler). Öğrenciler grafiği oylama bitince görür.
+
+**Dosyalar:**
+- `server.js`:
+  - `odayiKapat(kod)` (yeni): Odayı kapatmanın tek yeri. Öğrencilere `oda-kapandi` gönderir, zamanlayıcıları durdurur, kapanış zamanını kaydeder (`vt.odaKapat`), herkesi Socket.IO odasından çıkarır (`socketsLeave`) ve odayı siler. Hem öğretmen sekmeyi kapatınca (`disconnect`) hem de yeni `oda-kapat` olayında çalışır.
+  - `oda-kapat` olayı (yeni): GÜVENLİK: sadece o odanın öğretmeni kapatabilir (öğrenci gönderirse "Kapatılacak bir odan yok." cevabı gelir). Kapatınca bağlantının oda bilgisi silinir.
+  - `oy-ver`: Öğrencinin önceki oyu varsa: soru puanlıysa reddedilir ("Bu soruya zaten oy verdin."); puansız anketse `vt.oyDegistir` ile eski oy güncellenir ve öğretmenin grafiği yenilenir.
+  - `sonuclariGonder` ve `soruyuOgrenciyeGonder`: Öğrencilere grafik artık sadece soru kapanınca gider.
+- `db.js`: `oyDegistir(soruId, secenekId, tarayiciId)` (yeni): `UPDATE` ile var olan oy satırının şıkkını değiştirir; yeni satır eklenmez, yani aynı kişinin çift oyu olmaz. Artık kullanılmayan `oyVerenler` silindi.
+- `public/ogretmen.html`: Sol sütunun altında "Odayı kapat" kartı (önce `confirm` ile onay sorulur). Kapanınca "Oda kapatıldı" kartı: "Yeni oda oluştur" sayfayı yeniden yükler (temiz "Yeni oda" ekranı), "Ana menüye dön" `/` adresine gider.
+- `public/ogrenci.html`: `oyKaydedildiMesaji()`: puanlı soruda düğmeleri kilitler; ankette düğmeleri açık bırakır ve "Oylama bitene kadar değiştirebilirsin" yazar. Yeni şık seçilince eski karalama silinir. Süre bitince düğmeler her durumda kilitlenir.
+
+**Neden grafik oylama bitince?** Cevap değiştirilebilen bir ankette öğrenci grafiği görürse çoğunluğa bakıp cevabını ona çevirebilir. Grafik kapanışta gösterilince herkes kendi fikrini verir.
+
+**Test (ayrı kopya, 3001 portu):** Ankette A → B değişikliği sonrası öğretmen grafiği [1, 1, 0] gösterdi, veri tabanında öğrenci başına tek satır vardı. Sayfa yenilenince seçim ve değiştirme hakkı korundu. Oylama bitince değiştirme reddedildi ve grafik göründü. Puanlı soruda ikinci oy reddedildi. Öğrencinin `oda-kapat` göndermesi reddedildi. Odayı kapatınca iki öğrenci de katılma formuna döndü, kapanış zamanı kaydedildi; "Yeni oda oluştur" ve "Ana menüye dön" çalıştı. 5 saniyelik ankette süre bitince düğmeler kilitlendi.

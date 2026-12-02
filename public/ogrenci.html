@@ -223,6 +223,7 @@
     let aktifSoruId = null;
     // Soru kapandıktan sonra doğru seçeneğin numarası (kapanmadan önce null).
     let aktifDogruSecenekId = null;
+    let aktifSoruPuanli = false;   // Aktif soru puanlı mı? (Puansız ankette cevap değiştirilebilir)
     const puanMuhru = document.getElementById("puanMuhru");
 
     // Katıl formuna geri dönmek için kullandığımız yardımcı fonksiyon.
@@ -317,7 +318,7 @@
     socket.on("yeni-soru", (soru) => {
       aktifSoruId = soru.id;
       document.getElementById("testBolumu").classList.add("gizli");   // Test ekranı açıksa kapat
-      grafikBolumu.classList.add("gizli");   // Grafik, oy verilene (ya da soru kapanana) kadar gizli
+      grafikBolumu.classList.add("gizli");   // Grafik, soru kapanana (oylama bitene) kadar gizli
       bekleme.classList.add("gizli");
       soruBolumu.classList.remove("gizli");
       soruMetni.textContent = soru.metin;
@@ -326,6 +327,7 @@
       oyHata.textContent = "";
       oyDugmeleri.innerHTML = "";
       aktifDogruSecenekId = soru.dogruSecenekId;  // Soru kapanmadıysa null (grafikte doğru çubuğu boyamak için)
+      aktifSoruPuanli = soru.puanli;
 
       // Puan mührü: yarışma sorusu kapandıysa ve puan aldıysa göster.
       const muhurGoster = soru.kapandi && soru.puanli && soru.kazanilanPuan > 0;
@@ -367,7 +369,7 @@
       if (soru.kapandi) {
         dugmeleriKilitle(kapanisMesaji(soru));
       } else if (soru.verilenOy !== null) {
-        dugmeleriKilitle("Oyun kaydedildi. Cevap, süre bitince ya da öğretmen gösterince açıklanacak.");
+        oyKaydedildiMesaji();   // Puanlıda düğmeler kilitlenir, ankette açık kalır
       }
 
       // Geri sayım: soru açıksa başlat, kapandıysa durdur.
@@ -375,10 +377,10 @@
         sayaciDurdur(sayac);
       } else {
         sayaciBaslat(sayac, soru.kalanMs, () => {
-          // Süre bitti ve hâlâ oy vermediysem düğmeleri kapat.
+          // Süre bitti: düğmeleri kapat (ankette cevap değiştirme de biter).
           // (Sunucu da süre dolduktan sonra gelen oyu kabul etmez. Az sonra cevap gösterilecek.)
           const oyVerdim = oyDugmeleri.querySelector(".secildi") !== null;
-          if (!oyVerdim) dugmeleriKilitle("Süre doldu.");
+          dugmeleriKilitle(oyVerdim ? "Süre doldu. Cevabın kaydedildi." : "Süre doldu.");
         }, soru.sureMs);
       }
     });
@@ -406,8 +408,22 @@
       oyMesaji.textContent = mesaj;
     }
 
+    // Oy kaydedildikten sonraki mesaj:
+    // - Puanlı soruda düğmeler kilitlenir (cevap değiştirilemez).
+    // - Puansız ankette düğmeler açık kalır, öğrenci oylama bitene kadar cevabını değiştirebilir.
+    function oyKaydedildiMesaji() {
+      if (aktifSoruPuanli) {
+        dugmeleriKilitle("Oyun kaydedildi. Cevap, süre bitince ya da öğretmen gösterince açıklanacak.");
+      } else {
+        oyDugmeleri.querySelectorAll("button").forEach((d) => (d.disabled = false));
+        oyMesaji.textContent = "Cevabın kaydedildi. Oylama bitene kadar başka şıkka dokunarak değiştirebilirsin.";
+      }
+    }
+
     // ---------- OY VER ----------
+    // Ankette zaten seçili olan şıkka tekrar basılırsa bir şey yapma.
     function oyVer(soruId, secenekId, dugme) {
+      if (dugme.classList.contains("secildi")) return;
       oyHata.textContent = "";
       dugmeleriKilitle("");                  // Sunucu cevap verene kadar tekrar basılmasın
 
@@ -416,14 +432,16 @@
           oyHata.textContent = cevap.hata;
           return;
         }
+        // Önceki seçimin karalamasını sil (ankette cevap değiştiyse), yenisini karala.
+        oyDugmeleri.querySelectorAll(".secildi").forEach((d) => d.classList.remove("secildi"));
         dugme.classList.add("secildi");      // Yuvarlak karalanır (animasyon stil.css'te)
-        oyMesaji.textContent = "Oyun kaydedildi.";
+        oyKaydedildiMesaji();
       });
     }
 
     // ---------- SONUÇ GRAFİĞİ ----------
-    // Sunucu sonuçları SADECE oy vermiş öğrencilere gönderir.
-    // Gelince grafiği göster ve güncelle; başkaları oy verdikçe tekrar gelir.
+    // Sunucu sonuçları öğrencilere SADECE oylama bitince gönderir (çoğunluğa bakıp cevap seçilmesin).
+    // Gelince grafiği göster.
     socket.on("sonuclar", (paket) => {
       if (paket.soruId !== aktifSoruId) return; // Eski sorunun sonucuysa yok say
       grafikBolumu.classList.remove("gizli");
@@ -441,7 +459,7 @@
       formaDon("Öğretmen seni odadan çıkardı.");
     });
 
-    // Öğretmen ayrılırsa oda kapanır:
+    // Öğretmen ayrılırsa ya da "Odayı kapat"a basarsa oda kapanır:
     socket.on("oda-kapandi", () => {
       formaDon("Oda kapandı.");
     });

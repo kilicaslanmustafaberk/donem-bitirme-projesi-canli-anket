@@ -19,6 +19,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Güvenlik | Güvenlik denetimi ve 13 düzeltme | Parça 9 öncesi | bitti |
 | Parça 8.6 | Liderlik ekranı, giriş ekranı, cihaz bilgisi | Parça 9 öncesi | bitti |
 | Parça 8.7 | Son 5 saniye sesi | Parça 9 öncesi | bitti |
+| Parça 8.8 | Odayı kapat düğmesi, ankette cevap değiştirme | Parça 9 öncesi | bitti |
 | Parça 9 | Teslim hazırlığı (MIT lisansı eklendi) | 1 Ocak | yapılacak |
 
 ## Alınan kararlar
@@ -51,6 +52,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Parça 8.6 kararları: liderlik tablosu herkesin ekranında, podyum + liste; öğretmen "Kapat" der ya da yeni soruda kapanır; öğretmen panelindeki puan tablosu kaldırılır; "/" seçim ekranı, QR doğrudan öğrenci sayfasına; öğretmen PIN'i yok; cihaz bilgisi işletim sistemi + tarayıcı, sadece veri tabanında.
 - Parça 8.6 sırasında: büyük QR sayfanın en üstünde ayrı katmanda açılıyor (form öğeleri üstüne biniyordu); mobil iyileştirmeler (44 px dokunma, 320-360 px ekranlar); KVKK metnine "ilk 10 isim sınıfa gösterilir" eklendi.
 - Parça 8.7 kararları: son 5 saniyede kodla üretilen klasik bip (önizlemede A seçildi), sadece öğrenci telefonlarında, ses aç/kapat düğmesi var, hızlı soru ve test modunda çalışır.
+- Parça 8.8 kararları: "Odayı kapat" düğmesi (onaylı; sonra "Yeni oda oluştur" / "Ana menüye dön"); cevap değiştirme sadece puansız anket sorularında; test modu değişmedi; öğrenciler grafiği oylama bitince görür.
 
 ## Sıradaki parça
 Parça 9 - Teslim hazırlığı: readme.md (öğretmen sayfası sunucu bilgisayarında açılmalı; test için farklı cihazlar gerekir; giriş adresi "/"), KOD-ACIKLAMASI.md ve AI-KULLANIM.md (sadece yerelde), temiz demo verisiyle .sql dışa aktarımı, nötr adlı teslim zip'i.

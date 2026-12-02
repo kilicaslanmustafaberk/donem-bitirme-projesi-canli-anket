@@ -235,18 +235,19 @@ function oyEkle(soruId, secenekId, tarayiciId, dogruSecenekId) {
   return { kabul: sonuc.changes === 1, puan }; // 1 satır eklendiyse oy kabul edildi
 }
 
+// Anket (puansız) sorusunda öğrencinin VAR OLAN oyunu yeni şıkla değiştirir.
+// Yeni satır eklenmez, eski satır güncellenir: aynı kişinin çift oyu olmaz.
+// Puanlı sorularda KULLANILMAZ (sunucu kontrol eder); puan zaten 0'dır.
+function oyDegistir(soruId, secenekId, tarayiciId) {
+  db.prepare("UPDATE oylar SET secenek_id = ?, zaman = datetime('now') WHERE soru_id = ? AND tarayici_id = ?")
+    .run(secenekId, soruId, tarayiciId);
+}
+
 // Bu tarayıcının bu soruya verdiği oyu döndürür: { secenekId, puan }. Oy vermediyse null.
 function verilenOy(soruId, tarayiciId) {
   const satir = db.prepare("SELECT secenek_id, puan FROM oylar WHERE soru_id = ? AND tarayici_id = ?")
     .get(soruId, tarayiciId);
   return satir ? { secenekId: satir.secenek_id, puan: satir.puan } : null;
-}
-
-// Bir soruya oy vermiş bütün tarayıcı kimliklerini liste olarak döndürür.
-function oyVerenler(soruId) {
-  return db.prepare("SELECT tarayici_id FROM oylar WHERE soru_id = ?")
-    .all(soruId)
-    .map((satir) => satir.tarayici_id);
 }
 
 // Bir sorunun her seçeneğine kaç oy geldiğini sayar.
@@ -292,5 +293,5 @@ function puanTablosu(odaId) {
 // Bu fonksiyonları server.js kullanabilsin diye dışarı açıyoruz.
 module.exports = {
   odaOlustur, odaKapat, katilimciEkle, olayKaydet, soruEkle, testEkle, oyEkle,
-  verilenOy, oyVerenler, sonuclar, puanTablosu
+  oyDegistir, verilenOy, sonuclar, puanTablosu
 };
