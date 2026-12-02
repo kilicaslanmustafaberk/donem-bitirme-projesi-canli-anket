@@ -124,3 +124,30 @@ Bu tablo teknik rapordaki "Test" bölümünde kullanılacak.
 | 63 | Hızlı soru modu (tek soru) hâlâ çalışıyor mu? | Evet, puan tabloya eklenir | +100, tablo toplamı doğru | Geçti |
 | 64 | Yeni test olaylarına bozuk veri (96 mesaj) | Sunucu çökmez | Ayakta kaldı | Geçti |
 | 65 | Telefonda öğretmen test formu ve öğrenci test ekranı | Taşma yok | Taşma yok | Geçti |
+
+## 9. Liderlik ekranı, giriş ekranı, cihaz bilgisi - Parça 8.6
+
+| No | Durum | Beklenen | Gerçekleşen | Sonuç |
+|---|---|---|---|---|
+| 66 | "/" adresi | Öğrenci/öğretmen seçim ekranı | Açıldı (telefon boyutunda düzgün) | Geçti |
+| 67 | `/?kod=1234` (eski QR/link) | `ogrenci.html?kod=1234`'e gider | Gitti | Geçti |
+| 68 | `/?kod=//kotu-site.example`, `javascript:alert(1)`, 5 haneli kod | Yönlendirme yok, seçim ekranı kalır | Kaldı | Geçti |
+| 69 | QR adresi | `/ogrenci.html?kod=...` | Öyle; elle yazılacak adres kısa (`http://ip:3000`) | Geçti |
+| 70 | Cevap gösterilince öğrencide tablo | Soruların altında tablo yok, kendiliğinden açılmaz | Yok | Geçti |
+| 71 | Soru/test açıkken liderlik düğmesi | Kapalı | Kapalı | Geçti |
+| 72 | Öğretmen F12 ile soru/test açıkken tabloyu açmaya çalışır | Sunucu reddeder | "Önce cevapları göster..." (hızlı soruda ve testte) | Geçti |
+| 73 | Öğrenci F12 ile tabloyu açmaya/kapatmaya çalışır | Reddedilir | "Önce oda açmalısın." | Geçti |
+| 74 | Öğretmen "Liderlik tablosunu göster" (gerçek tıklama) | Öğretmen ve öğrenci ekranlarında animasyonlu podyum | Açıldı; Ayşe 1. (100), öğrencide "Sen 1. sıradasın." | Geçti |
+| 75 | Tablo açıkken sayfayı yenileyen öğrenci | Tablo yeniden gelir | Geldi ("Sen 2. sıradasın.") | Geçti |
+| 76 | Öğretmen "Kapat" | Herkeste kapanır | Kapandı | Geçti |
+| 77 | Tablo açıkken yeni soru | Tablo kendiliğinden kapanır, düğme kapalı olur | Öyle | Geçti |
+| 78 | 3 kez aç/kapat (sekme arka plandayken) | Her seferinde açılır, artık öğe kalmaz | **İlk denemede 3. açılış olmadı (hata)**: arka plandaki sayfada `requestAnimationFrame` çalışmıyordu. Düzeltmeden sonra 3/3 açıldı | Düzeltildi |
+| 79 | Test modu bitince tablo | Açılır, puanlar doğru | Mehmet 295, Ayşe 100 | Geçti |
+| 80 | 10 kişilik tablo görünümü (telefon) | Podyum + 4-10. sıralar + "Senin sıran" | Düzgün, yana taşma yok | Geçti |
+| 81 | Büyük QR (geniş ekran) | Arkadaki form öğeleri QR'ın üstünde görünmez | **Önce görünüyordu (hata, ekip bildirdi).** Düzeltmeden sonra temiz | Düzeltildi |
+| 82 | Büyük QR Esc ile kapatma | Kapanır | Kapandı | Geçti |
+| 83 | 320 px telefon (öğretmen sayfası) | Taşma yok, oda kodu sığar, düğmeler ≥ 44 px | Taşma yok, kod 263/296 px, 44 px altı düğme yok | Geçti |
+| 84 | Cihaz bilgisi (10 farklı User-Agent) | Doğru işletim sistemi / tarayıcı | 10/10 doğru; zararlı metin "Diğer / Diğer" | Geçti |
+| 85 | 1,6 MB uzun User-Agent | Sunucu yorulmaz (ReDoS yok) | 0,4 ms | Geçti |
+| 86 | Veri tabanında cihaz | "Android / Chrome" gibi, ham User-Agent yok | Öyle | Geçti |
+| 87 | Güvenlik regresyonu (G1, G3, G4, G5, G8, G10, dosya yolu, bozuk veri) | Hepsi hâlâ engellenir | Hepsi engellendi, sunucu ayakta | Geçti |

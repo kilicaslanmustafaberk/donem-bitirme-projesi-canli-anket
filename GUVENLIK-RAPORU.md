@@ -36,6 +36,22 @@ Aşağıdaki 13 bulgunun **hepsi düzeltildi** ve saldırılar **yeniden denendi
 - **CSP'de `'unsafe-inline'` (G10):** Sayfalarımızda `<script>` içinde kod olduğu için gerekiyor. Satır içi kodlar ayrı `.js` dosyalarına taşınırsa kaldırılabilir.
 - **Öğretmen PIN'i yok (G9):** Aynı ağdaki herkes oda açabilir (en fazla 3).
 
+### Ek inceleme: Parça 8.6 (3 Aralık 2026)
+
+Liderlik ekranı, giriş ekranı ve cihaz bilgisi eklendikten sonra yeni ve değişen kod tekrar incelendi, saldırılar tekrar denendi (TEST-SONUCLARI.md, 66-87).
+
+| Konu | Önlem | Sonuç |
+|---|---|---|
+| Liderlik tablosu açılarak erken cevap sızıntısı (G7'nin yeni hali) | Sunucu, açık soru/test varken `liderlik-goster`'i reddeder (`acikSoruVarMi`); öğretmen düğmesi de kapalı | Öğretmen bile F12 ile açamadı |
+| Öğrencinin tabloyu açması/kapatması | Sadece o odanın öğretmeni | Reddedildi |
+| Giriş ekranında açık yönlendirme (open redirect) | `?kod=` sadece 4 rakamsa kullanılır, hedef sabit (`ogrenci.html`) | `//kotu-site.example`, `javascript:` reddedildi |
+| User-Agent ile ReDoS / veri tabanına zararlı metin | 300 karaktere kısaltma, basit kalıplar, sonuç sabit listeden | 1,6 MB yazı 0,4 ms; zararlı metin "Diğer / Diğer" |
+| Liderlik ve QR katmanlarında XSS | Bütün yazılar `textContent` | Kod çalıştırılamıyor |
+| KVKK: isimlerin sınıfa gösterilmesi | Aydınlatma metnine eklendi: "ilk 10'a girersen adın ve puanın herkesin ekranında gösterilir"; cihaz türü de metne eklendi, 14 gün sonra siliniyor | - |
+| Önceki düzeltmeler (G1, G3, G4, G5, G8, G10, dosya yolu, bozuk veri) | - | Hepsi hâlâ çalışıyor |
+
+**Kalan risk güncellemesi:** Giriş ekranında "Öğretmen girişi" artık herkese görünüyor ve PIN yok (ekip kararı). Herhangi biri oda açabilir (cihaz başına en fazla 3). Başka birinin odasını yönetmek mümkün değil.
+
 ---
 
 Aşağıdaki bölümler denetimin **ilk halidir** (düzeltmelerden önce bulunanlar).

@@ -64,6 +64,13 @@ Tarihler ders takvimine göre hedeftir.
 - Testler kaydedilip tekrar kullanılmaz (şimdilik). Gönderilen sorular ve cevaplar yine veri tabanına kaydedilir.
 - Bitti sayılır: 10 soruluk bir test 3 öğrenciyle çözülüyor, puanlar ve sonuç ekranı doğru, tek soru modu hâlâ çalışıyor.
 
+## Parça 8.6 - Liderlik ekranı, giriş ekranı, cihaz bilgisi (Parça 9'dan önce)
+- **Liderlik ekranı:** Puan tablosu soruların altından ve öğretmen panelinden kaldırılır. Öğretmen cevapları gösterdikten sonra (soruları tek tek açıklayabilsin diye) "Liderlik tablosunu göster"e kendisi basar. Herkesin ekranı (öğretmen + öğrenciler) animasyonla liderlik ekranına geçer: ilk 3 kişi podyumda (basamaklar yükselir, 3. → 2. → 1. sırayla belirir, puanlar sayarak artar), altında 4-10. sıralar. Öğrenci kendi sırasını da görür. Öğretmen "Kapat" ile herkesi geri döndürür; yeni soru/test başlarsa tablo kendiliğinden kapanır.
+- **Giriş ekranı:** "/" adresi "Öğrenci girişi / Öğretmen girişi" seçim ekranı olur. Öğrenci sayfası "/ogrenci.html" olur. QR kod ve "?kod=" linkleri doğrudan öğrenci sayfasını açar. Odada olan öğrenci "/" adresini açarsa odasına döner. Öğretmen PIN'i yok (önceki karar).
+- **Cihaz bilgisi:** IP'nin yanına işletim sistemi + tarayıcı (örn. "Android / Chrome") kaydedilir. Sunucu User-Agent'tan çıkarır; ham User-Agent kaydedilmez. Sadece veri tabanında durur, 14 gün sonra silinir, KVKK metnine eklenir.
+- **Güvenlik:** Liderlik tablosu sadece o odanın öğretmeni tarafından ve sadece açık soru/test yokken açılabilir (sunucu kontrol eder). Öğrencilere tarayıcı kimlikleri gitmez.
+- Bitti sayılır: öğretmen cevapları gösterip tabloyu açınca öğretmen ve öğrenci ekranlarında animasyonlu liderlik ekranı çıkıyor; "/" seçim ekranı ve QR çalışıyor; veri tabanında cihaz bilgisi var.
+
 ## Parça 9 - Teslim hazırlığı (hedef: 1 Ocak)
 - KOD-ACIKLAMASI.md, readme.md, AI-KULLANIM.md hazırla (CLAUDE.md'deki "Proje sonunda" bölümü). KOD-ACIKLAMASI.md ve AI-KULLANIM.md sadece bizim bilgisayarımızda kalır, GitHub'a gönderilmez.
 - Veri tabanı dışa aktarımını hazırla: temiz demo verisi (uydurma IP'lerle) + .sql dosyası.

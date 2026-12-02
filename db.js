@@ -33,7 +33,8 @@ db.exec(`
     isim        TEXT NOT NULL,
     tarayici_id TEXT NOT NULL,              -- tarayıcıya kaydettiğimiz rastgele kimlik
     ip          TEXT,                       -- IP adresi (14 gün sonra silinir, ekranda gösterilmez)
-    katilma     TEXT NOT NULL
+    katilma     TEXT NOT NULL,
+    cihaz       TEXT                        -- "Android / Chrome" gibi (14 gün sonra silinir, ekranda gösterilmez)
   );
 
   -- Çoklu soru (test) kayıtları. Tek sorularda (Hızlı soru) test yoktur.
@@ -98,6 +99,7 @@ sutunEkle("sorular", "dogru_secenek_id", "INTEGER");
 sutunEkle("oylar", "puan", "INTEGER NOT NULL DEFAULT 0");
 sutunEkle("sorular", "sure_sn", "INTEGER");
 sutunEkle("sorular", "test_id", "INTEGER REFERENCES testler(id)");
+sutunEkle("katilimcilar", "cihaz", "TEXT");
 
 // ---------- SUNUCU AÇILIRKEN TEMİZLİK ----------
 // Sunucu kapanınca hafızadaki odalar silinir. Veri tabanında "açık" görünen odaları kapalı yap.
@@ -113,7 +115,7 @@ function eskiVerileriAnonimlestir() {
 
   const kisiler = db.prepare(`
     UPDATE katilimcilar
-    SET ip = NULL, isim = 'Silinmiş kullanıcı', tarayici_id = 'silindi-' || id
+    SET ip = NULL, cihaz = NULL, isim = 'Silinmiş kullanıcı', tarayici_id = 'silindi-' || id
     WHERE tarayici_id NOT LIKE 'silindi-%' AND oda_id IN (${eskiOdalar})
   `).run(sure);
 
@@ -150,17 +152,18 @@ function odaKapat(odaId) {
 // Katılan öğrenciyi kaydeder.
 // GÜVENLİK (G4): Aynı kişi (aynı tarayıcı kimliği) bu odaya daha önce katıldıysa yeni satır
 // eklemek yerine mevcut satırını günceller. Böylece katıl-çık döngüsüyle veri tabanı şişirilemez.
-function katilimciEkle(odaId, isim, tarayiciId, ip) {
+// cihaz: "Android / Chrome" gibi kısa özet (server.js'teki cihazBilgisi fonksiyonu üretir).
+function katilimciEkle(odaId, isim, tarayiciId, ip, cihaz) {
   const mevcut = db.prepare("SELECT id FROM katilimcilar WHERE oda_id = ? AND tarayici_id = ?")
     .get(odaId, tarayiciId);
   if (mevcut) {
-    db.prepare("UPDATE katilimcilar SET isim = ?, ip = ?, katilma = datetime('now') WHERE id = ?")
-      .run(isim, ip, mevcut.id);
+    db.prepare("UPDATE katilimcilar SET isim = ?, ip = ?, cihaz = ?, katilma = datetime('now') WHERE id = ?")
+      .run(isim, ip, cihaz, mevcut.id);
   } else {
     db.prepare(`
-      INSERT INTO katilimcilar (oda_id, isim, tarayici_id, ip, katilma)
-      VALUES (?, ?, ?, ?, datetime('now'))
-    `).run(odaId, isim, tarayiciId, ip);
+      INSERT INTO katilimcilar (oda_id, isim, tarayici_id, ip, cihaz, katilma)
+      VALUES (?, ?, ?, ?, ?, datetime('now'))
+    `).run(odaId, isim, tarayiciId, ip, cihaz);
   }
 }
 

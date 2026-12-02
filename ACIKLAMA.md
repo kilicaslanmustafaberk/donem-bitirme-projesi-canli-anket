@@ -296,3 +296,28 @@ Ayrıntılı rapor: `GUVENLIK-RAPORU.md` (13 bulgu, OWASP Top 10 tablosu, saldı
 - `public/index.html`: Tarayıcı kimliği `crypto.getRandomValues` ile üretiliyor. KVKK metni güncellendi (14 gün sonra isim de silinir, IP tek başına kanıt değildir).
 
 **Önemli (test ederken):** Her cihazdan bir kişi kuralı yüzünden aynı bilgisayardan birden fazla sekmeyle öğrenci olarak girilemez. Test için farklı cihazlar gerekir. Ya da aynı bilgisayarın farklı adreslerini kullanın: `localhost`, `127.0.0.1` ve Wi-Fi adresi farklı cihaz sayılır.
+
+## Parça 8.6 - Liderlik ekranı, giriş ekranı, cihaz bilgisi
+
+Yeni paket kurulmadı.
+
+**Kararlarımız:** Puan tablosu soruların altından ve öğretmen panelinden kaldırıldı. Öğretmen cevapları gösterdikten sonra (soruları tek tek açıklayabilsin diye) "Liderlik tablosunu göster"e kendisi basar; herkesin ekranında podyumlu liderlik ekranı açılır. "/" adresi giriş seçim ekranı oldu. Öğretmen PIN'i yok. Cihaz bilgisi (işletim sistemi + tarayıcı) sadece veri tabanında tutulur.
+
+**Dosyalar:**
+- `public/index.html` (yeni): Giriş ekranı. "A: Öğrenci girişi" ve "B: Öğretmen girişi" kartları (optik form teması). Eski `/?kod=4821` linkleri ve odada kayıtlı öğrenciler `ogrenci.html`'e yönlendirilir. GÜVENLİK: kod sadece 4 rakamsa kullanılır, hedef her zaman kendi sayfamızdır (açık yönlendirme açığı yok).
+- `public/ogrenci.html`: Eski `index.html` bu ada taşındı (`git mv`, geçmişi korundu). Soruların altındaki puan tablosu kaldırıldı. KVKK metnine cihaz türü ve "ilk 10'a girersen adın ve puanın sınıfa gösterilir" eklendi.
+- `public/liderlik.js` (yeni): İki sayfanın ortak liderlik ekranı. `liderligiGoster(paket, kapat)` ekranı oluşturur; `liderligiEkrandanKaldir()` kapatır. Animasyon: alttan kayarak açılma, podyum basamaklarının yükselmesi, isimlerin 3. → 2. → 1. sırayla belirmesi, puanların 0'dan sayması (`requestAnimationFrame`), 4-10. sıraların kayarak gelmesi. "Hareketi azalt" ayarında animasyonsuz.
+- `server.js`: `liderligiGonder`, `acikSoruVarMi`, `liderligiKapat`; yeni olaylar `liderlik-goster` ve `liderlik-kapat`; `cihazBilgisi(userAgent)`. QR adresi `/ogrenci.html?kod=...` oldu. Eski `puanTablosunuGonder` kaldırıldı.
+- `db.js`: `katilimcilar.cihaz` sütunu; 14 gün sonra silinir.
+- `public/ogretmen.html`: Sol sütunda "Liderlik tablosu" kartı (soru/test açıkken düğme kapalı). Büyük QR artık `<main>`'in dışında ayrı tam ekran katman (`qrTamEkran`).
+- `public/stil.css`: Giriş ekranı, liderlik ekranı, yeni QR katmanı ve mobil iyileştirmeler (44 px dokunma alanı, 360 px altı ekranlar, uzun kelime kırma).
+- `public/grafik.js`: Artık kullanılmayan `puanSatiriOlustur` silindi.
+
+**Nasıl çalışıyor (liderlik):**
+1. Öğretmen düğmeye basar → `liderlik-goster`. Sunucu iki şeyi kontrol eder: istek o odanın öğretmeninden mi geliyor ve **açık soru/test yok mu** (`acikSoruVarMi`). Açık soru varken tablo açılsaydı, puanı artanın doğru cevap verdiği anlaşılırdı.
+2. Sunucu `oda.liderlikAcik = true` yapar ve `liderlik` paketini gönderir: öğretmene ilk 10, her öğrenciye ilk 10 + kendi sırası (tarayıcı kimlikleri gönderilmez). Tablo açıkken katılan ya da sayfayı yenileyen öğrenci de tabloyu alır.
+3. Öğretmen "Kapat"a (ya da Esc'ye) basınca ya da yeni soru/test başlayınca `liderligiKapat` herkese `liderlik-kapandi` gönderir.
+
+**Cihaz bilgisi:** `cihazBilgisi` User-Agent'ı 300 karaktere kısaltır, basit kalıplarla işletim sistemini (iOS, Android, Windows, ChromeOS, macOS, Linux, Diğer) ve tarayıcıyı (Edge, Opera, Samsung Internet, Firefox, Chrome, Safari, Diğer) bulur. Sonuç her zaman bu sabit listelerden biridir; ham User-Agent kaydedilmez. 1,6 MB'lık zararlı bir yazı 0,4 ms'de işlenir (ReDoS yok).
+
+**QR düzeltmesi:** Büyük QR eskiden sol sütunun içinde büyüyordu. Sol sütun geniş ekranda `position: sticky` olduğu için kendi katmanını (stacking context) oluşturuyor; bu yüzden sağ sütundaki form öğeleri QR'ın üstünde görünüyor ve QR okunmuyordu. Artık QR sayfanın en üst seviyesindeki ayrı bir katmanda (`z-index: 40`, opak zemin) açılıyor.

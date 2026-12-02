@@ -104,26 +104,3 @@ document.addEventListener("temadegisti", () => {
     }
   });
 });
-
-// Puan tablosunun bir satırını oluşturur (öğretmen ve öğrenci aynı görünümü kullanır):
-//  (1)  Zeynep                      195 puan
-// kisi örneği: { sira: 1, isim: "Zeynep", puan: 195 }
-function puanSatiriOlustur(kisi) {
-  const satir = document.createElement("li");
-  if (kisi.sira === 1 && kisi.puan > 0) satir.classList.add("birinci");  // Birinci altın yuvarlak alır
-
-  const sira = document.createElement("span");
-  sira.className = "sira";
-  sira.textContent = kisi.sira;
-
-  const ad = document.createElement("span");
-  ad.textContent = kisi.isim;                // textContent: HTML kodu çalıştırılmaz, güvenli
-
-  const puan = document.createElement("b");
-  puan.textContent = kisi.puan + " puan";
-
-  satir.appendChild(sira);
-  satir.appendChild(ad);
-  satir.appendChild(puan);
-  return satir;
-}

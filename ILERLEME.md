@@ -16,6 +16,8 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 7.5 | Görsel tasarım (CSS) | 26 Aralık | bitti |
 | Parça 8 | Test ve hata düzeltme | 27 Aralık | bitti |
 | Parça 8.5 | Çoklu soru (test modu) | Parça 9 öncesi | bitti |
+| Güvenlik | Güvenlik denetimi ve 13 düzeltme | Parça 9 öncesi | bitti |
+| Parça 8.6 | Liderlik ekranı, giriş ekranı, cihaz bilgisi | Parça 9 öncesi | bitti |
 | Parça 9 | Teslim hazırlığı (MIT lisansı eklendi) | 1 Ocak | yapılacak |
 
 ## Alınan kararlar
@@ -45,6 +47,8 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Parça 9 başı: MIT lisansı eklendi. KOD-ACIKLAMASI.md ve AI-KULLANIM.md sadece yerelde kalacak (.gitignore). Demo video yok. Zip adını ekip kendisi koyacak.
 - Parça 8.5 (çoklu soru): tek sayfada alt alta sorular, sonda "Cevapları gönder", teste toplam süre (soru × 30 sn), her soruda sıra puanı (sıra = gönderme sırası), sonuçta her soru yeşil/kırmızı + toplam. Tek soru modu da kalacak. Testler kaydedilmeyecek. Parça 9 belgelerinden önce yapılacak.
 - Güvenlik denetimi (2 Aralık): 13 bulgu düzeltildi (GUVENLIK-RAPORU.md). IP başına 1 kişi (istisnasız), öğretmen PIN'i yok, öğretmen puan tablosu soru açıkken gizli, isimler de 14 gün sonra anonimleşir. readme.md'ye yazılacak: öğretmen sayfası sunucu bilgisayarında açılmalı; test için farklı cihazlar gerekir.
+- Parça 8.6 kararları: liderlik tablosu herkesin ekranında, podyum + liste; öğretmen "Kapat" der ya da yeni soruda kapanır; öğretmen panelindeki puan tablosu kaldırılır; "/" seçim ekranı, QR doğrudan öğrenci sayfasına; öğretmen PIN'i yok; cihaz bilgisi işletim sistemi + tarayıcı, sadece veri tabanında.
+- Parça 8.6 sırasında: büyük QR sayfanın en üstünde ayrı katmanda açılıyor (form öğeleri üstüne biniyordu); mobil iyileştirmeler (44 px dokunma, 320-360 px ekranlar); KVKK metnine "ilk 10 isim sınıfa gösterilir" eklendi.
 
 ## Sıradaki parça
-Parça 9 - Teslim hazırlığı: readme.md, KOD-ACIKLAMASI.md ve AI-KULLANIM.md (bu ikisi sadece yerelde kalır), temiz demo verisiyle veri tabanı dışa aktarımı (.sql) ve nötr adlı teslim zip'i.
+Parça 9 - Teslim hazırlığı: readme.md (öğretmen sayfası sunucu bilgisayarında açılmalı; test için farklı cihazlar gerekir; giriş adresi "/"), KOD-ACIKLAMASI.md ve AI-KULLANIM.md (sadece yerelde), temiz demo verisiyle .sql dışa aktarımı, nötr adlı teslim zip'i.
