@@ -13,10 +13,49 @@ const QRCode = require("qrcode");            // Yazıyı (adresi) QR kod resmine
 // 2) Sunucuyu oluşturuyoruz.
 const app = express();                       // Express uygulaması
 const server = http.createServer(app);       // Express'i bir HTTP sunucusunun içine koyuyoruz
-const io = new Server(server);               // Socket.IO'yu aynı sunucuya bağlıyoruz
+// Socket.IO'yu aynı sunucuya bağlıyoruz. İki güvenlik ayarıyla:
+const io = new Server(server, {
+  // Bir mesaj en fazla 100 KB olabilir (varsayılan 1 MB). Dev mesajlarla sunucu yorulmasın.
+  maxHttpBufferSize: 100 * 1024,
+  // GÜVENLİK (G5): Sadece KENDİ sayfalarımızdan gelen bağlantıları kabul et.
+  // Tarayıcı her WebSocket bağlantısında "Origin" (köken) başlığıyla isteğin hangi siteden geldiğini söyler.
+  // Başka bir site, onu ziyaret eden öğrencinin tarayıcısı üzerinden sunucumuza bağlanmaya çalışırsa reddedilir.
+  allowRequest: (istek, karar) => {
+    const koken = istek.headers.origin;
+    if (!koken) return karar(null, true);   // Köken yoksa: kendi sayfamızdan normal istek ya da tarayıcı dışı bir araç
+    const izinli = koken === "http://" + istek.headers.host;
+    if (!izinli) olayKaydet(null, "koken-reddedildi", koken, istekIpAdresi(istek));
+    karar(null, izinli);
+  }
+});
 
 // Sunucunun çalışacağı kapı numarası (port). Tarayıcıda localhost:3000 yazacağız.
 const PORT = 3000;
+
+// GÜVENLİK (G10): Yanıtlara güvenlik başlıkları ekle.
+app.disable("x-powered-by");                 // "Bu sunucu Express ile yazıldı" bilgisini saldırgana verme
+app.use((istek, yanit, devam) => {
+  // CSP (İçerik Güvenlik Politikası): sayfa sadece kendi sunucumuzdaki dosyaları yükleyebilir,
+  // sadece kendi sunucumuza bağlanabilir, başka bir sitenin çerçevesi (iframe) içinde açılamaz.
+  // Not: Sayfalarımızda <script> içinde yazılmış kod olduğu için 'unsafe-inline' gerekiyor.
+  yanit.setHeader("Content-Security-Policy", [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",                  // QR kod "data:image/png..." resmi olarak geliyor
+    "font-src 'self'",
+    "connect-src 'self' ws://" + istek.headers.host,   // Socket.IO bağlantısı
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'"                 // Tıklama hilesi (clickjacking) engeli
+  ].join("; "));
+  yanit.setHeader("X-Frame-Options", "DENY");              // Eski tarayıcılar için çerçeve engeli
+  yanit.setHeader("X-Content-Type-Options", "nosniff");    // Tarayıcı dosya türünü tahmin etmesin
+  yanit.setHeader("Referrer-Policy", "no-referrer");       // Başka sitelere adresimizi gönderme
+  yanit.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  devam();
+});
 
 // 3) "public" klasöründeki dosyaları (html, css, js) tarayıcıya olduğu gibi gönder.
 app.use(express.static("public"));
@@ -71,14 +110,73 @@ function yerelAdresBul() {
 }
 
 // Daha önce kullanılmamış, 4 haneli (1000-9999 arası) rastgele bir kod üretir.
+// GÜVENLİK (G2): En fazla 100 kez dener. Kodların neredeyse hepsi doluysa sonsuza kadar
+// dönüp sunucuyu kilitlemek yerine null döner ("şu an oda açılamıyor").
 function yeniKodUret() {
-  let kod;
-  do {
+  for (let deneme = 0; deneme < 100; deneme++) {
     // Math.random() 0 ile 1 arası sayı verir. 9000 ile çarpıp 1000 ekleyince 1000-9999 olur.
-    kod = String(Math.floor(1000 + Math.random() * 9000));
-  } while (odalar[kod]); // Bu kodla açık bir oda varsa tekrar üret
-  return kod;
+    const kod = String(Math.floor(1000 + Math.random() * 9000));
+    if (!odalar[kod]) return kod;            // Bu kodla açık oda yoksa kullan
+  }
+  return null;
 }
+
+// ---------- GÜVENLİK YARDIMCILARI ----------
+// Güvenlik sınırları (sayılar tek yerde dursun, kolay değiştirilsin).
+const IP_BASINA_EN_FAZLA_ODA = 3;            // G2: Bir cihaz aynı anda en fazla 3 oda açabilir
+const ODA_BASINA_EN_FAZLA_KISI = 100;        // G4: Bir odaya en fazla 100 öğrenci
+const YANLIS_KOD_SINIRI = 5;                 // G3: 5 yanlış oda kodu denemesinden sonra...
+const YANLIS_KOD_BEKLEME_MS = 60 * 1000;     //     ...1 dakika bekleme
+const SANIYEDE_EN_FAZLA_OLAY = 20;           // G4: Bir bağlantı saniyede en fazla 20 mesaj gönderebilir
+
+// Bağlantının IP adresi. Node bazen IPv4 adresini IPv6 biçiminde verir ("::ffff:192.168.1.5"),
+// baştaki "::ffff:" kısmını siliyoruz.
+function ipAdresi(socket) {
+  return socket.handshake.address.replace(/^::ffff:/, "");
+}
+// Henüz Socket.IO bağlantısı kurulmamış bir HTTP isteğinin IP adresi (köken kontrolü için).
+function istekIpAdresi(istek) {
+  return String(istek.socket.remoteAddress || "").replace(/^::ffff:/, "");
+}
+
+// GÜVENLİK (G13): Önemli güvenlik olaylarını veri tabanına ve terminale yazar.
+// tur örnekleri: "ogrenci-cikarildi", "cok-yanlis-kod", "ip-siniri", "hiz-siniri", "koken-reddedildi"
+function olayKaydet(odaKodu, tur, ayrinti, ip) {
+  vt.olayKaydet(odaKodu, tur, String(ayrinti).slice(0, 200), ip);
+  console.log("[GÜVENLİK]", tur, odaKodu || "-", ayrinti, ip);
+}
+
+// GÜVENLİK (G3): Yanlış oda kodu denemelerini IP adresine göre sayar.
+// Kaba kuvvetle (bütün kodları sırayla deneyerek) oda bulunmasını engeller.
+const yanlisKodDenemeleri = new Map();       // ip → { sayi, baslangic }
+function yanlisKodEngelliMi(ip) {
+  const kayit = yanlisKodDenemeleri.get(ip);
+  if (!kayit) return false;
+  if (Date.now() - kayit.baslangic > YANLIS_KOD_BEKLEME_MS) {   // Süre dolduysa sayacı sıfırla
+    yanlisKodDenemeleri.delete(ip);
+    return false;
+  }
+  return kayit.sayi >= YANLIS_KOD_SINIRI;
+}
+function yanlisKodEkle(ip, kod) {
+  const kayit = yanlisKodDenemeleri.get(ip) || { sayi: 0, baslangic: Date.now() };
+  kayit.sayi++;
+  yanlisKodDenemeleri.set(ip, kayit);
+  if (kayit.sayi === YANLIS_KOD_SINIRI) olayKaydet(null, "cok-yanlis-kod", "son denenen kod: " + kod, ip);
+}
+
+// GÜVENLİK (G8): İsmi temizler. Benzer görünen özel karakterleri standart hale getirir,
+// görünmez karakterleri (örneğin sıfır genişlikli boşluk) siler, fazla boşlukları teke indirir.
+function isimTemizle(ham) {
+  return String(ham || "")
+    .normalize("NFKC")                       // Örn: tam genişlikli "Ａ" → normal "A"
+    .replace(/[\p{Cc}\p{Cf}]/gu, "")         // Görünmez ve kontrol karakterlerini sil
+    .replace(/\s+/g, " ")                    // Birden fazla boşluğu teke indir
+    .trim();
+}
+// İzin verilen karakterler: Latin alfabesi harfleri (Türkçe dahil), rakamlar, boşluk ve . ' -
+// (Kiril "А" gibi Latin "A"ya benzeyen harflerle başkasının adının taklit edilmesini engeller.)
+const ISIM_KURALI = /^[\p{Script=Latin}\p{N} .'-]+$/u;
 
 // Bir odanın katılımcı listesini öğretmene gönderir. (IP gönderilmez!)
 function listeyiGonder(kod) {
@@ -401,6 +499,25 @@ function acikOlaniKapat(kod) {
 io.on("connection", (socket) => {
   console.log("Bağlandı:", socket.id);
 
+  // GÜVENLİK (G4): Hız sınırı. socket.use, bu bağlantıdan gelen HER mesajdan önce çalışır.
+  // Bir saniyede 20'den fazla mesaj gelirse fazlası yok sayılır (sunucuyu mesaj yağmuruna boğmasın).
+  socket.use((paket, devam) => {
+    const simdi = Date.now();
+    if (simdi - (socket.data.pencereBaslangici || 0) >= 1000) {   // Yeni bir saniye başladı
+      socket.data.pencereBaslangici = simdi;
+      socket.data.olaySayisi = 0;
+    }
+    socket.data.olaySayisi++;
+    if (socket.data.olaySayisi > SANIYEDE_EN_FAZLA_OLAY) {
+      if (!socket.data.hizUyarisiYazildi) {   // Aynı bağlantı için bir kez kaydet
+        socket.data.hizUyarisiYazildi = true;
+        olayKaydet(socket.data.odaKodu, "hiz-siniri", "olay: " + paket[0], ipAdresi(socket));
+      }
+      return;                                 // devam() çağrılmıyor → mesaj yok sayılır
+    }
+    devam();
+  });
+
   // ---------- ÖĞRETMEN: ODA AÇ ----------
   // "cevap" bir geri dönüş fonksiyonudur: sonucu, isteği gönderen tarayıcıya iletir.
   // "async": içinde "await" ile bir işin bitmesini bekleyebileceğimiz fonksiyon.
@@ -409,9 +526,24 @@ io.on("connection", (socket) => {
     // Bu bağlantı zaten bir odadaysa (öğretmen ya da öğrenci) ikinci oda açılmasın.
     // Yoksa eski oda sahipsiz kalır ve hiç kapanmaz.
     if (socket.data.odaKodu && odalar[socket.data.odaKodu]) return cevap({ hata: "Zaten bir odadasın." });
+
+    // GÜVENLİK (G2): Bir cihaz aynı anda en fazla 3 oda açabilir (bütün kodları doldurmasın).
+    const ip = ipAdresi(socket);
+    const buIpninOdalari = Object.values(odalar).filter((o) => o.ogretmenIp === ip).length;
+    if (buIpninOdalari >= IP_BASINA_EN_FAZLA_ODA) {
+      olayKaydet(null, "oda-siniri", buIpninOdalari + " açık oda", ip);
+      return cevap({ hata: "Bu cihazdan çok fazla oda açık. Eski odaları kapatıp tekrar dene." });
+    }
     const kod = yeniKodUret();
+    if (kod === null) return cevap({ hata: "Şu an yeni oda açılamıyor. Biraz sonra tekrar dene." });
+
     const id = vt.odaOlustur(kod);    // Veri tabanına kaydet
-    odalar[kod] = { id, ogretmenId: socket.id, katilimcilar: {}, aktifSoru: null, aktifTest: null };
+    odalar[kod] = {
+      id, ogretmenId: socket.id, ogretmenIp: ip, katilimcilar: {}, aktifSoru: null, aktifTest: null,
+      // GÜVENLİK (G1): Bu odaya hangi IP adresinden kimin (tarayıcı kimliği) katıldığı.
+      // Her IP adresinden sadece BİR kişi katılabilir → tek kişi kimlik uydurup çok oy veremez.
+      ipKimlikleri: new Map()        // ip → tarayiciId
+    };
 
     socket.data.rol = "ogretmen";     // Bu bağlantının kim olduğunu not ediyoruz
     socket.data.odaKodu = kod;
@@ -437,20 +569,41 @@ io.on("connection", (socket) => {
     if (socket.data.rol === "ogretmen") return cevap({ hata: "Öğretmen bağlantısıyla öğrenci olarak katılamazsın." });
     // Öğrenci zaten başka bir odadaysa önce oradan çıkar (eski odada hayalet kayıt kalmasın).
     ogrenciyiOdadanCikar(socket);
-    // Gelen veriyi temizle: baştaki/sondaki boşlukları sil.
+    // Gelen veriyi temizle: kodun boşluklarını sil, ismi isimTemizle ile temizle (G8).
     const kod = String(bilgi.kod || "").trim();
-    const isim = String(bilgi.isim || "").trim();
+    const isim = isimTemizle(bilgi.isim);
     const tarayiciId = String(bilgi.tarayiciId || "");
+    // Bağlanan cihazın IP adresi. Sadece veri tabanına yazılır, hiçbir ekranda gösterilmez.
+    const ip = ipAdresi(socket);
+
+    // GÜVENLİK (G3): Bu IP çok fazla yanlış kod denediyse bir süre beklesin.
+    if (yanlisKodEngelliMi(ip)) return cevap({ hata: "Çok fazla yanlış kod denendi. 1 dakika sonra tekrar dene." });
 
     // Kontroller: hata varsa uyarı mesajıyla geri dön.
     if (bilgi.kvkkOnay !== true) return cevap({ hata: "Katılmak için aydınlatma metnini onaylamalısın." });
     if (isim === "") return cevap({ hata: "Lütfen adını yaz." });
     if (isim.length > 20) return cevap({ hata: "Ad en fazla 20 karakter olabilir." });
+    if (!ISIM_KURALI.test(isim)) return cevap({ hata: "Ad sadece harf, rakam, boşluk ve . - ' içerebilir." });
     if (!/^\d{4}$/.test(kod)) return cevap({ hata: "Oda kodu 4 rakamdan oluşmalı." });
     if (tarayiciId.length < 8 || tarayiciId.length > 64) return cevap({ hata: "Sayfayı yenileyip tekrar dene." });
 
     const oda = odalar[kod];
-    if (!oda) return cevap({ hata: "Böyle bir oda yok. Kodu kontrol et." });
+    if (!oda) {
+      yanlisKodEkle(ip, kod);        // G3: Yanlış denemeyi say
+      return cevap({ hata: "Böyle bir oda yok. Kodu kontrol et." });
+    }
+
+    // GÜVENLİK (G1): Bu IP adresinden odaya daha önce BAŞKA bir kimlik katıldıysa reddet.
+    // (Aynı kişinin sayfayı yenileyip geri dönmesi serbest: tarayıcı kimliği aynıdır.)
+    const buIpninKimligi = oda.ipKimlikleri.get(ip);
+    if (buIpninKimligi && buIpninKimligi !== tarayiciId) {
+      olayKaydet(kod, "ip-siniri", "ad: " + isim, ip);
+      return cevap({ hata: "Bu cihazdan bu odaya zaten başka biri katıldı. Her cihazdan bir kişi katılabilir." });
+    }
+    // GÜVENLİK (G4): Oda dolu mu?
+    if (Object.keys(oda.katilimcilar).length >= ODA_BASINA_EN_FAZLA_KISI) {
+      return cevap({ hata: "Oda dolu (en fazla " + ODA_BASINA_EN_FAZLA_KISI + " kişi)." });
+    }
 
     // Aynı tarayıcı bu odada zaten kayıtlıysa (örneğin sayfayı yeniledi ya da ikinci sekme açtı)
     // bu "aynı öğrencinin geri dönmesi" demektir: eski kaydını sil, yeni bağlantı onun yerini alsın.
@@ -473,11 +626,8 @@ io.on("connection", (socket) => {
       return cevap({ hata: "Bu ad odada zaten var. Başka bir ad dene." });
     }
 
-    // Bağlanan cihazın IP adresi. Sadece veri tabanına yazılır, hiçbir ekranda gösterilmez.
-    // Node bazen IPv4 adresini IPv6 biçiminde verir: "::ffff:192.168.1.5". Baştaki "::ffff:" kısmını siliyoruz.
-    const ip = socket.handshake.address.replace(/^::ffff:/, "");
-
     // Her şey yolunda: öğrenciyi hafızaya ve veri tabanına ekle.
+    oda.ipKimlikleri.set(ip, tarayiciId);   // G1: Bu IP artık bu kişiye ait
     oda.katilimcilar[socket.id] = { isim, tarayiciId };
     vt.katilimciEkle(oda.id, isim, tarayiciId, ip);
     socket.data.rol = "ogrenci";
@@ -726,11 +876,13 @@ io.on("connection", (socket) => {
     if (!oda || oda.ogretmenId !== socket.id) return;
     if (!oda.katilimcilar[ogrenciId]) return;
 
-    console.log(oda.katilimcilar[ogrenciId].isim, "odadan atıldı:", kod);
+    // Atılan öğrencinin bağlantısını bul (IP'sini kaydetmek ve haber vermek için).
+    const ogrenciSoketi = io.sockets.sockets.get(ogrenciId);
+    // GÜVENLİK (G13): Kimin, hangi IP'den çıkarıldığını kaydet (sorun olursa sonradan bakılabilsin).
+    olayKaydet(kod, "ogrenci-cikarildi", "ad: " + oda.katilimcilar[ogrenciId].isim,
+      ogrenciSoketi ? ipAdresi(ogrenciSoketi) : "?");
     delete oda.katilimcilar[ogrenciId];       // Listeden sil
 
-    // Atılan öğrencinin bağlantısını bul, haber ver ve odadan çıkar.
-    const ogrenciSoketi = io.sockets.sockets.get(ogrenciId);
     if (ogrenciSoketi) {
       ogrenciSoketi.emit("atildin");
       ogrenciSoketi.leave(kod);

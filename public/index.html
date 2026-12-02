@@ -45,13 +45,14 @@
       <!-- KVKK aydınlatma metni ve onay kutusu -->
       <div class="kvkk">
         <p>
-          <b>Aydınlatma Metni (KVKK):</b> Odaya katıldığında adın, cihazının
+          <b>Aydınlatma Metni (KVKK):</b> Odaya katıldığında adın, cevapların, cihazının
           <b>IP adresi</b> ve tarayıcına kaydedilen rastgele bir <b>kimlik numarası</b>
-          saklanır. IP adresi yalnızca derse uygun olmayan kullanımı (argo, siyaset vb.)
-          tespit etmek için tutulur, hiçbir ekranda gösterilmez ve oda kapandıktan
-          <b>14 gün sonra</b> otomatik olarak silinir. Tarayıcı kimliği aynı soruya
-          ikinci kez oy verilmesini engellemek için kullanılır. Bu bilgiler yalnızca
-          proje ekibi tarafından görülebilir ve kimseyle paylaşılmaz.
+          saklanır. IP adresi derse uygun olmayan kullanımı (argo, siyaset vb.) tespit etmeye
+          ve her cihazdan tek kişinin katılmasını sağlamaya yardımcı olur; tek başına kesin kanıt
+          sayılmaz ve hiçbir ekranda gösterilmez. Tarayıcı kimliği aynı soruya ikinci kez oy
+          verilmesini engeller. Oda kapandıktan <b>14 gün sonra</b> adın, IP adresin ve
+          kimlik numaran otomatik olarak silinir; cevapların yalnızca isimsiz istatistik olarak kalır.
+          Bu bilgiler yalnızca proje ekibi tarafından görülebilir ve kimseyle paylaşılmaz.
         </p>
         <label class="onay">
           <input id="kvkkOnay" type="checkbox">
@@ -150,8 +151,11 @@
       } catch (e) { /* Gizli sekme gibi durumlarda depo kapalı olabilir */ }
 
       if (!kimlik) {
-        // Zaman + rastgele harfler: çakışma ihtimali yok denecek kadar az.
-        kimlik = Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+        // GÜVENLİK (G11): Tahmin edilemeyen 16 rastgele bayt (32 karakterlik onaltılık metin).
+        // crypto.getRandomValues tarayıcının güvenli rastgele sayı üretecidir (Math.random değil).
+        const baytlar = new Uint8Array(16);
+        crypto.getRandomValues(baytlar);
+        kimlik = Array.from(baytlar, (b) => b.toString(16).padStart(2, "0")).join("");
         try {
           localStorage.setItem("tarayiciId", kimlik);
         } catch (e) { /* Kaydedilemezse bu sayfa açık kaldıkça yine çalışır */ }

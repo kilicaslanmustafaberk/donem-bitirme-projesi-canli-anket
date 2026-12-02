@@ -31,6 +31,11 @@
     <div id="baslangic" class="kart dar">
       <h1>Yeni oda</h1>
       <p class="bilgi">Oda açınca 4 haneli bir kod ve QR kod çıkar. Öğrenciler telefonlarıyla bu kodla katılır.</p>
+      <!-- GÜVENLİK (G6): Bağlantı şifresiz (HTTP). Öğretmen sayfası başka bir cihazda açılırsa
+           sorular ve doğru cevaplar Wi-Fi'da açık metin olarak gider. Bu durumda uyarı gösterilir. -->
+      <p id="agUyarisi" class="hata gizli">Bu sayfayı sunucunun çalıştığı bilgisayarda açman önerilir.
+        Başka bir cihazdan açınca sorular ve doğru cevaplar Wi-Fi üzerinden şifresiz gider;
+        aynı ağdaki biri bunları görebilir.</p>
       <button id="odaAcDugmesi">Oda aç</button>
     </div>
 
@@ -165,7 +170,13 @@
       <!-- Puan tablosu (ilk yarışma sorusu gönderilince görünür) -->
       <div id="puanBolumu" class="kart gizli">
         <h2>Puan tablosu</h2>
-        <ol id="puanListesi" class="liste puan-listesi"></ol>
+        <!-- GÜVENLİK (G7): Soru/test açıkken tablo gizli. Projeksiyonda kimin puanının arttığı
+             görünürse, o öğrencinin doğru cevap verdiği anlaşılır. Öğretmen isterse kendisi açar. -->
+        <div class="gizli-cevap">
+          <button id="tabloyuGorDugmesi" type="button">Tabloyu gör</button>
+          <span id="tabloNotu" class="bilgi kucuk">Cevaplar gösterilince kendiliğinden açılır.</span>
+        </div>
+        <ol id="puanListesi" class="liste puan-listesi gizli"></ol>
       </div>
     </div>
     </div>
@@ -207,6 +218,32 @@
     const cevapGosterDugmesi = document.getElementById("cevapGosterDugmesi");
     const puanBolumu = document.getElementById("puanBolumu");
     const puanListesi = document.getElementById("puanListesi");
+    const tabloyuGorDugmesi = document.getElementById("tabloyuGorDugmesi");
+    const tabloNotu = document.getElementById("tabloNotu");
+
+    // GÜVENLİK (G6): Sayfa sunucu bilgisayarında (localhost) açılmadıysa uyarı göster.
+    if (!["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+      document.getElementById("agUyarisi").classList.remove("gizli");
+    }
+
+    // GÜVENLİK (G7): Puan tablosunu gizler / gösterir.
+    // Soru ya da test başlayınca gizlenir, cevaplar gösterilince kendiliğinden açılır.
+    function puanTablosunuGizle() {
+      puanListesi.classList.add("gizli");
+      tabloyuGorDugmesi.textContent = "Tabloyu gör";
+      tabloyuGorDugmesi.classList.remove("gizli");
+      tabloNotu.classList.remove("gizli");
+    }
+    function puanTablosunuGoster() {
+      puanListesi.classList.remove("gizli");
+      tabloyuGorDugmesi.classList.add("gizli");   // Cevaplar açıklandı, gizleyecek bir şey yok
+      tabloNotu.classList.add("gizli");
+    }
+    // Öğretmen soru açıkken de isterse bakabilir (projeksiyon kapalıyken).
+    tabloyuGorDugmesi.addEventListener("click", () => {
+      const gizliMi = puanListesi.classList.toggle("gizli");
+      tabloyuGorDugmesi.textContent = gizliMi ? "Tabloyu gör" : "Gizle";
+    });
     const qrKutusu = document.getElementById("qrKutusu");
     const qrResmi = document.getElementById("qrResmi");
     const qrBuyukKod = document.getElementById("qrBuyukKod");
@@ -347,6 +384,7 @@
         aktifDogruSecenekId = cevap.dogruSecenekId;
         soruKapandi = false;
         sonSonuclar = [];
+        puanTablosunuGizle();                     // G7: Soru açıkken puan tablosu gizli
 
         // Doğru cevap yazısı başta GİZLİ: öğretmen ekranı projeksiyona yansıtılırsa öğrenciler görmesin.
         dogruCevapYazisi.classList.add("gizli");
@@ -391,6 +429,7 @@
 
     // Soru kapandı: öğretmen düğmeye bastı ya da süre bitti.
     socket.on("soru-kapandi", () => {
+      puanTablosunuGoster();                  // G7: Cevaplar açıklandı, tablo artık herkese açık
       sayaciDurdur(sayac);
       cevapGosterDugmesi.disabled = true;
       cevapGosterDugmesi.textContent = "Oylama bitti";
