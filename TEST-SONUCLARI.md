@@ -151,3 +151,52 @@ Bu tablo teknik rapordaki "Test" bölümünde kullanılacak.
 | 85 | 1,6 MB uzun User-Agent | Sunucu yorulmaz (ReDoS yok) | 0,4 ms | Geçti |
 | 86 | Veri tabanında cihaz | "Android / Chrome" gibi, ham User-Agent yok | Öyle | Geçti |
 | 87 | Güvenlik regresyonu (G1, G3, G4, G5, G8, G10, dosya yolu, bozuk veri) | Hepsi hâlâ engellenir | Hepsi engellendi, sunucu ayakta | Geçti |
+
+## 10. Son tam test - Parça 9d (3 Aralık 2026)
+
+Projenin GitHub'daki son hali temiz bir klasöre indirildi, readme.md'deki adımlarla kuruldu (`npm install`: 0 güvenlik açığı) ve `node server.js` ile çalıştırıldı. Gerçek veri tabanına dokunulmadı. Deneme otomatik yapıldı: görünmez bir Chrome tarayıcısında 1 öğretmen ve 3 öğrenci sayfası açıldı. Öğrenciler **üç farklı ağ adresinden** bağlandı (127.0.0.1, ::1 ve bilgisayarın Wi-Fi adresi); böylece "her cihazdan bir kişi" kuralı açıkken denenebildi.
+
+| No | Durum | Sonuç | Ayrıntı |
+|---|---|---|---|
+| 1 | Sayfa açılıyor: / | Geçti | 200 |
+| 2 | Sayfa açılıyor: /ogretmen.html | Geçti | 200 |
+| 3 | Sayfa açılıyor: /ogrenci.html | Geçti | 200 |
+| 4 | Sayfa açılıyor: /kutuphane/chart.umd.min.js | Geçti | 200 |
+| 5 | Güvenlik başlıkları (CSP, X-Frame-Options) var, X-Powered-By yok | Geçti |  |
+| 6 | Oda açıldı, 4 haneli kod | Geçti | 1703 |
+| 7 | QR kod resmi oluştu | Geçti |  |
+| 8 | Ayşe katıldı (bekleme ekranı) | Geçti |  |
+| 9 | Mehmet katıldı (bekleme ekranı) | Geçti |  |
+| 10 | Zeynep katıldı (bekleme ekranı) | Geçti |  |
+| 11 | Öğretmen listesinde 3 kişi | Geçti | 3 |
+| 12 | KVKK onayı olmadan katılma reddedildi | Geçti | Katılmak için aydınlatma metnini onaylamalısın. |
+| 13 | Aynı IP'den ikinci öğrenci reddedildi | Geçti | Bu cihazdan bu odaya zaten başka biri katıldı. Her cihazdan bir kişi katılabilir. |
+| 14 | Soru öğrencilere ulaştı | Geçti |  |
+| 15 | Ankette cevap değiştirilebildi (Ayşe B seçili) | Geçti |  |
+| 16 | Öğretmende 3 oy (değiştirme yeni oy sayılmadı) | Geçti | 3 oy geldi, odada 3 kişi var. |
+| 17 | Öğrenci grafiği oylama bitmeden görmüyor | Geçti |  |
+| 18 | Öğrenci odayı kapatamaz | Geçti | Kapatılacak bir odan yok. |
+| 19 | Öğrenci soru gönderemez | Geçti | Önce oda açmalısın. |
+| 20 | Öğrenci liderlik tablosunu açamaz | Geçti | Önce oda açmalısın. |
+| 21 | Oylama bitince öğrenci grafiği görüyor | Geçti |  |
+| 22 | Oylama bitince şıklar kilitlendi | Geçti |  |
+| 23 | Yarışma sorusu açıkken öğrenciye giden mesajda doğru cevap yok | Geçti | "yeni-soru",{"id":7,"metin":"HTML'de en büyük başlık hangisi?","secenekler":{"id":17,"meti |
+| 24 | Yarışma sorusunda ilk seçim kesin (şıklar kilitli) | Geçti |  |
+| 25 | Puanlar: 1. doğru 100, 2. doğru 95, yanlış 0 | Geçti | Zeynep "+100", Ayşe "+95", Mehmet "" |
+| 26 | Liderlik ekranı öğrencide açıldı, birinci Zeynep | Geçti | Canlı AnketLiderlik tablosuAyşe95puan2Zeynep100puan1Mehmet0puan3Sen 1. sıradasın |
+| 27 | Öğretmen kapatınca öğrencide de kapandı | Geçti |  |
+| 28 | Test öğrencilere ulaştı | Geçti |  |
+| 29 | Öğretmende 3 kişi gönderdi | Geçti | 3 kişi gönderdi, odada 3 kişi var. |
+| 30 | Testi ikinci kez gönderme reddedildi | Geçti | Bu test artık aktif değil. |
+| 31 | Test sonucu: Ayşe 2/2 doğru | Geçti | 2/2 doğru |
+| 32 | Test sonucu: Zeynep 1/2 doğru (bir soru boş) | Geçti | 1/2 doğru |
+| 33 | Sayfa yenilenince öğrenci odaya geri döndü | Geçti |  |
+| 34 | Tema düğmesi karanlık temaya geçirdi | Geçti |  |
+| 35 | Çıkarılan öğrenci katılma formuna döndü | Geçti |  |
+| 36 | Öğretmen listesinde 2 kişi | Geçti | 2 |
+| 37 | Odayı kapat: öğretmende seçim ekranı | Geçti |  |
+| 38 | Odayı kapat: öğrenciler katılma formuna döndü | Geçti |  |
+| 39 | 6. yanlış kodda 1 dakika kilit | Geçti | Çok fazla yanlış kod denendi. 1 dakika sonra tekrar dene. |
+| 40 | Hiçbir sayfada JavaScript hatası yok | Geçti |  |
+
+**Sonuç: 40/40 geçti.** İlk çalıştırmada 3 durum test betiğinin kendi hatası yüzünden kaldı (iki olaya fazladan veri gönderilmişti; bir kontrol sayfadaki sabit bir yazıyı yakalıyordu). Betik düzeltilip yeniden çalıştırıldı; uygulamada değişiklik gerekmedi.
