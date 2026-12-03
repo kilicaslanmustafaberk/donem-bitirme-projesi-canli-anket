@@ -377,3 +377,13 @@ Yeni paket kurulmadı.
   - `public/ogrenci-test.js` (satır 5)
 
   Bu yorumlar, artık olmayan davranışları (örnek: öğrencinin grafiği oy verince görmesi) anlatıyordu.
+
+## Parça 9c - Teknik rapor ve sunum
+
+Projeye yeni paket kurulmadı. Belgeleri üretmek için `docx` (Word dosyası üretir) ve `pptxgenjs` (PowerPoint dosyası üretir) kütüphaneleri, projeye değil, geçici bir çalışma klasörüne kuruldu; `package.json` değişmedi. Belgeleri açıp PDF yapmak için bilgisayara LibreOffice kuruldu (ekip izniyle).
+
+- `teslim-belgeleri/` klasörü (yeni, sadece bilgisayarımızda, `.gitignore`'da):
+  - `Teknik-Rapor.docx` ve `Teknik-Rapor.pdf`: 25 sayfa. Kapak, özet, içindekiler, 10 bölüm (giriş, teknolojiler, mimari, veri tabanı, özellikler, güvenlik ve KVKK, test, sorunlar ve çözümler, yapay zekâ kullanımı, sonuç), kaynakça, kurulum eki. 12 şekil (mimari ve veri tabanı şeması, ekran görüntüleri), 7 tablo. Yazı tipi Times New Roman 12, satır aralığı 1,5.
+  - `Sunum.pptx` ve `Sunum.pdf`: 16 slayt, yaklaşık 15 dakika (3 dakikası canlı demo). Her slaytın konuşmacı notlarında kimin konuşacağı ve ne söyleneceği yazıyor (PowerPoint/LibreOffice'te "Notlar" bölümü).
+- Ekran görüntüleri, uydurma isimlerle (Ayşe, Mehmet, Zeynep, Can, Elif) yapılan bir deneme dersinden alındı. Deneme dersi, projenin geçici bir kopyasında (3001 portu) yapıldı; gerçek veri tabanına dokunulmadı. Bu bilgisayardaki sahte öğrencilerin hepsi aynı IP adresinden bağlandığı için "her cihazdan bir kişi" kuralı SADECE o geçici kopyada kapatıldı; projenin kodu değişmedi.
+- Yanlış bilgi düzeltmesi: `KOD-ACIKLAMASI.md` grafik bölümünde `grafik.resize()` için yazılan "Parça 8'de bulunan hata buydu" ifadesi kanıtlanamadığı için "söylenmezse grafik eski boyutta kalır" olarak değiştirildi.
