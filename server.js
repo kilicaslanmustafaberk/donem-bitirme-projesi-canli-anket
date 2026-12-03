@@ -218,10 +218,10 @@ function listeyiGonder(kod) {
   io.to(oda.ogretmenId).emit("katilimci-listesi", liste);
 }
 
-// Aktif sorunun oy sayılarını veri tabanından okur ve
-// öğretmene + o soruya OY VERMİŞ öğrencilere gönderir.
-// Oy vermeyen öğrenciye sonuç gönderilmez (başkalarının oyundan etkilenmesin).
-// Soru kapandıysa (Cevabı Göster) herkes görebilir.
+// Aktif sorunun oy sayılarını veri tabanından okur ve SADECE öğretmene gönderir.
+// Öğrenciler oylama sürerken grafiği görmez (başkalarının oyundan etkilenmesinler).
+// Soru kapanınca (Cevabı Göster ya da süre bitti) grafik öğrencilere
+// soruyuOgrenciyeGonder fonksiyonuyla gider.
 function sonuclariGonder(kod) {
   const oda = odalar[kod];
   if (!oda || !oda.aktifSoru) return;
