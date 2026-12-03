@@ -398,4 +398,4 @@ Yeni paket kurulmadı.
   - Belgeler: `readme.md`, `LICENSE`, `veritabani-ornek.sql`, ACIKLAMA, ILERLEME, TEST-SONUCLARI, GUVENLIK-RAPORU
   - `teslim-belgeleri/`: rapor ve sunum, PDF ile Word/PowerPoint halleri
 
-  Zip, Windows'un kendi aracıyla (`Compress-Archive`) yapıldı. Dosyalar Git'in kayıtlı halinden alındı (`git archive`); böylece yereldeki gizli ya da kişisel dosyalar karışmadı. Zip'e girmeyenler: `node_modules`, gerçek veri tabanı (`veri/`), `.git`, CLAUDE.md, YOL-HARITASI.md, KOD-ACIKLAMASI.md, AI-KULLANIM.md.
+  Zip, Windows'un kendi `tar` aracıyla yapıldı. (`Compress-Archive` klasör ayracını `\` yazıyor; zip Mac'te ya da Linux'ta açılırsa klasörler bozulabilirdi.) Zip boş bir klasöre açılıp `npm install` + `node server.js` ile denendi: bütün sayfalar açıldı. Dosyalar Git'in kayıtlı halinden alındı (`git archive`); böylece yereldeki gizli ya da kişisel dosyalar karışmadı. Zip'e girmeyenler: `node_modules`, gerçek veri tabanı (`veri/`), `.git`, CLAUDE.md, YOL-HARITASI.md, KOD-ACIKLAMASI.md, AI-KULLANIM.md.
