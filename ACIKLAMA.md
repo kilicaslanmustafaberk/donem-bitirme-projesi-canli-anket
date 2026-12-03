@@ -387,3 +387,15 @@ Projeye yeni paket kurulmadı. Belgeleri üretmek için `docx` (Word dosyası ü
   - `Sunum.pptx` ve `Sunum.pdf`: 16 slayt, yaklaşık 15 dakika (3 dakikası canlı demo). Her slaytın konuşmacı notlarında kimin konuşacağı ve ne söyleneceği yazıyor (PowerPoint/LibreOffice'te "Notlar" bölümü).
 - Ekran görüntüleri, uydurma isimlerle (Ayşe, Mehmet, Zeynep, Can, Elif) yapılan bir deneme dersinden alındı. Deneme dersi, projenin geçici bir kopyasında (3001 portu) yapıldı; gerçek veri tabanına dokunulmadı. Bu bilgisayardaki sahte öğrencilerin hepsi aynı IP adresinden bağlandığı için "her cihazdan bir kişi" kuralı SADECE o geçici kopyada kapatıldı; projenin kodu değişmedi.
 - Yanlış bilgi düzeltmesi: `KOD-ACIKLAMASI.md` grafik bölümünde `grafik.resize()` için yazılan "Parça 8'de bulunan hata buydu" ifadesi kanıtlanamadığı için "söylenmezse grafik eski boyutta kalır" olarak değiştirildi.
+
+## Parça 9d - Son tam test ve teslim zip'i
+
+Yeni paket kurulmadı.
+
+- **Son tam test:** Projenin GitHub'daki son hali temiz bir geçici klasöre indirildi ve readme.md'deki adımlarla kuruldu: `npm install` hatasız çalıştı, 0 güvenlik açığı çıktı. Sunucu `node server.js` ile başlatıldı. Otomatik bir deneme dersinde 40 durum denendi, 40'ı da geçti (TEST-SONUCLARI.md, bölüm 10). Bu kez "her cihazdan bir kişi" kuralı açıktı. Öğrenciler üç farklı ağ adresinden bağlandı: 127.0.0.1, ::1 ve Wi-Fi adresi. Uygulamada değişiklik gerekmedi.
+- **Teslim zip'i:** `25350158-25350105-NBP253.zip` proje klasöründe duruyor (`.gitignore`'daki `*.zip` kuralıyla GitHub'a gitmez). İçinde aynı adlı tek bir klasör var:
+  - Kod: `server.js`, `db.js`, `public/`, `package.json` ve `package-lock.json`
+  - Belgeler: `readme.md`, `LICENSE`, `veritabani-ornek.sql`, ACIKLAMA, ILERLEME, TEST-SONUCLARI, GUVENLIK-RAPORU
+  - `teslim-belgeleri/`: rapor ve sunum, PDF ile Word/PowerPoint halleri
+
+  Zip, Windows'un kendi aracıyla (`Compress-Archive`) yapıldı. Dosyalar Git'in kayıtlı halinden alındı (`git archive`); böylece yereldeki gizli ya da kişisel dosyalar karışmadı. Zip'e girmeyenler: `node_modules`, gerçek veri tabanı (`veri/`), `.git`, CLAUDE.md, YOL-HARITASI.md, KOD-ACIKLAMASI.md, AI-KULLANIM.md.
