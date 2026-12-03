@@ -1,0 +1,107 @@
+# Canlı Anket: Canlı Sınıf Anketi ve Yarışma Uygulaması
+
+NBP253 dönem projesi. Öğretmen bir oda açar, öğrenciler telefonlarından 4 haneli kodla ya da QR kodu okutarak katılır.
+Öğretmen anket ya da yarışma sorusu gönderir; cevaplar anında grafikte görünür, doğru cevap verenler sıra puanı kazanır.
+
+**Hazırlayanlar:** Mustafa Berk Kılıçaslan, Efe Bafralı
+
+## Özellikler
+
+- **Oda ve katılım:** 4 haneli oda kodu, QR kod, KVKK aydınlatma metni ve onay kutusu.
+- **Hızlı soru:** Anket (puansız) ya da yarışma (doğru cevabı işaretli) sorusu. Ankette öğrenci oylama bitene kadar cevabını değiştirebilir.
+- **Test modu:** Birden fazla soru tek seferde gönderilir, öğrenci hepsini cevaplayıp "Cevapları gönder"e basar.
+- **Canlı grafik:** Öğretmen cevapları anında görür; öğrenciler oylama bitince görür.
+- **Puan ve liderlik ekranı:** Doğru cevap sırasına göre 100, 95, 90 ... (en az 5) puan. Öğretmen isterse herkesin ekranında animasyonlu podyum açılır.
+- **Geri sayım:** Soruya süre konabilir; öğrenci telefonunda son 5 saniyede bip sesi çalar (kapatılabilir).
+- **Odayı kapat**, öğrenciyi odadan çıkarma, aydınlık/karanlık tema, telefona uygun tasarım.
+- **Güvenlik:** Aynı IP'den bir odaya tek kişi, çift oy engeli, yanlış kod denemesine bekleme, hız sınırı, güvenlik başlıkları. Ayrıntılar: [GUVENLIK-RAPORU.md](GUVENLIK-RAPORU.md).
+
+## Kullanılan teknolojiler
+
+| Parça | Ne işe yarıyor |
+|---|---|
+| [Node.js](https://nodejs.org) | Sunucuyu çalıştırır |
+| Express | Sayfaları (HTML, CSS, JS) tarayıcıya gönderir |
+| Socket.IO | Sunucu ile telefonlar arasında anlık (canlı) haberleşme |
+| SQLite (`node:sqlite`, Node.js'in içinde) | Veri tabanı; tek bir dosya: `veri/anket.db` |
+| Chart.js | Sonuç grafiği |
+| qrcode | Katılım QR kodu |
+| Lexend yazı tipi | Okunaklı yazı tipi (projenin içinden verilir, internet gerekmez) |
+
+## Kurulum
+
+1. **Node.js kurun:** [nodejs.org](https://nodejs.org) adresinden **24 veya daha yeni** bir sürüm (biz 26 ile test ettik). Veri tabanı için Node.js'in içindeki SQLite kullanıldığı için eski sürümler çalışmaz. Kontrol etmek için:
+   ```
+   node -v
+   ```
+2. **Projeyi indirin:** GitHub'da "Code → Download ZIP" ile indirip açın ya da:
+   ```
+   git clone https://github.com/kilicaslanmustafaberk/donem-bitirme-projesi-canli-anket.git
+   cd donem-bitirme-projesi-canli-anket
+   ```
+3. **Kütüphaneleri indirin** (proje klasöründeyken):
+   ```
+   npm install
+   ```
+   > **Windows PowerShell notu:** "betik çalıştırma devre dışı" (execution policy) hatası alırsanız `npm` yerine `npm.cmd` yazın: `npm.cmd install`
+
+## Çalıştırma
+
+```
+node server.js
+```
+
+Ekranda üç adres yazar:
+
+```
+Sunucu çalışıyor: http://localhost:3000
+Öğretmen sayfası: http://localhost:3000/ogretmen.html
+Telefondan (aynı Wi-Fi): http://192.168.1.25:3000
+```
+
+- **Öğretmen:** Sunucunun çalıştığı bilgisayarda `http://localhost:3000` adresini açıp "Öğretmen girişi"ni seçer ve "Oda aç"a basar. Projeksiyona bu ekran yansıtılır.
+- **Öğrenciler:** Telefonları **bilgisayarla aynı Wi-Fi'a** bağlıyken QR kodu okutur ya da üçüncü satırdaki adresi açıp "Öğrenci girişi"ni seçer ve oda kodunu yazar.
+- Sunucuyu durdurmak için terminalde `Ctrl + C`.
+
+İlk çalıştırmada `veri/` klasörü ve veri tabanı kendiliğinden oluşturulur.
+
+## Bilinmesi gerekenler
+
+- **Windows güvenlik duvarı:** İlk çalıştırmada Windows "Node.js'e ağ erişimi verilsin mi?" diye sorabilir. Telefonların bağlanabilmesi için **Özel ağlar** için izin verin.
+- **Öğretmen sayfasını sunucu bilgisayarında açın.** Bağlantı şifresiz (HTTP) olduğu için öğretmen sayfası başka bir cihazdan açılırsa sorular ve doğru cevaplar Wi-Fi'da açık gider. Sayfa bu durumda uyarı gösterir.
+- **Denemek için farklı cihazlar gerekir.** Hile olmasın diye aynı IP adresinden bir odaya yalnızca bir öğrenci katılabilir. Aynı bilgisayarda iki sekmeyle iki öğrenci olunamaz; her öğrenci için ayrı bir telefon kullanın.
+- **Okul/kampüs Wi-Fi'ı** cihazların birbirini görmesini engelliyorsa telefonlar bağlanamaz. Bu durumda telefondan açılan bir erişim noktası (hotspot) kullanılabilir.
+- **Kişisel veriler (KVKK):** IP adresi, cihaz türü ve isimler oda kapandıktan 14 gün sonra kendiliğinden anonimleştirilir. Gerçek veri tabanı (`veri/`) GitHub'a gönderilmez.
+
+## Örnek veri tabanı
+
+[veritabani-ornek.sql](veritabani-ornek.sql) dosyası tabloların yapısını ve uydurma bir demo dersini (uydurma isimler ve IP adresleri) içerir. İçine bakmak için:
+
+- [DB Browser for SQLite](https://sqlitebrowser.org) ile: **File → Import → Database from SQL file** menüsünden dosyayı seçip yeni bir veri tabanı olarak kaydedin.
+- Ya da `sqlite3` komut satırı aracıyla: `sqlite3 ornek.db < veritabani-ornek.sql`
+
+## Klasör yapısı
+
+```
+server.js            Sunucu: odalar, sorular, oylar, güvenlik kontrolleri
+db.js                Veri tabanı: tablolar ve sorgular
+public/              Tarayıcıya giden dosyalar
+  index.html           Giriş ekranı (öğrenci / öğretmen seçimi)
+  ogrenci.html         Öğrenci sayfası
+  ogretmen.html        Öğretmen paneli
+  ogrenci-test.js      Öğrenci tarafında test modu
+  ogretmen-test.js     Öğretmen tarafında test modu
+  grafik.js            Sonuç grafiği (Chart.js)
+  liderlik.js          Animasyonlu liderlik ekranı
+  sayac.js             Geri sayım
+  ses.js               Son 5 saniye bip sesi
+  tema.js              Aydınlık / karanlık tema
+  stil.css             Bütün tasarım
+veri/                Veri tabanı dosyası (otomatik oluşur, GitHub'da yok)
+```
+
+Diğer belgeler: [ACIKLAMA.md](ACIKLAMA.md) (her parçada ne yapıldı), [ILERLEME.md](ILERLEME.md) (parçaların durumu ve kararlar), [TEST-SONUCLARI.md](TEST-SONUCLARI.md), [GUVENLIK-RAPORU.md](GUVENLIK-RAPORU.md).
+
+## Lisans
+
+[MIT](LICENSE)

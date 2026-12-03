@@ -20,7 +20,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 8.6 | Liderlik ekranı, giriş ekranı, cihaz bilgisi | Parça 9 öncesi | bitti |
 | Parça 8.7 | Son 5 saniye sesi | Parça 9 öncesi | bitti |
 | Parça 8.8 | Odayı kapat düğmesi, ankette cevap değiştirme | Parça 9 öncesi | bitti |
-| Parça 9 | Teslim hazırlığı (MIT lisansı eklendi) | 1 Ocak | yapılacak |
+| Parça 9 | Teslim hazırlığı (MIT lisansı eklendi) | 1 Ocak | yapılıyor (9a bitti) |
 
 ## Alınan kararlar
 - Parça 1: Sunucu için Express + Socket.IO kullanılacak.
@@ -55,7 +55,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Parça 8.8 kararları: "Odayı kapat" düğmesi (onaylı; sonra "Yeni oda oluştur" / "Ana menüye dön"); cevap değiştirme sadece puansız anket sorularında; test modu değişmedi; öğrenciler grafiği oylama bitince görür.
 
 ## Sıradaki parça
-Parça 9 - Teslim hazırlığı. Plan 3 Aralık'ta anlatıldı, ONAY BEKLİYOR (yarın önce plan onaylanacak, sonra 9a ile başlanacak).
+Parça 9 - Teslim hazırlığı. Plan onaylandı. 9a bitti (CLAUDE.md ve YOL-HARITASI.md GitHub'dan kaldırıldı, readme.md, veritabani-ornek.sql). Sıradaki: 9b.
 
 Alınan kararlar (3 Aralık):
 - CLAUDE.md ve YOL-HARITASI.md GitHub'dan kaldırılacak (güncel halden silinip .gitignore'a eklenecek), bilgisayarda kalacak. Eski commit'lerden silinmeyecek (ekip "GitHub'da gözükmesin yeter" dedi; geçmişten silmek istenirse ayrıca konuşulacak).

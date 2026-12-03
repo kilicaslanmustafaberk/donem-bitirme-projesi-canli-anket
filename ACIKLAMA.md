@@ -13,7 +13,7 @@ Her parça bitince buraya kısa bir not eklenir: hangi dosyalar, ne işe yarıyo
 - `.gitignore`: Git'in takip etmeyeceği dosyaların listesi. `node_modules`, `.env` (gizli bilgiler) ve veri tabanı dosyaları GitHub'a gitmez.
 - `ILERLEME.md`: Parçaların durumu (yapılacak / bitti).
 - `ACIKLAMA.md`: Bu dosya. Her parçanın kısa notu.
-- `CLAUDE.md`, `YOL-HARITASI.md`: Bizim yazdığımız kurallar ve plan.
+- `CLAUDE.md`, `YOL-HARITASI.md`: Bizim yazdığımız kurallar ve plan. (Parça 9: GitHub'dan kaldırıldı, sadece bizim bilgisayarımızda duruyor.)
 
 **Nasıl çalışıyor:**
 - `git init` ile klasör bir Git deposu yapıldı. Ana dal: `main`.
@@ -107,7 +107,7 @@ Yeni kütüphane kurulmadı. Veri tabanı olarak Node.js'in içinde hazır gelen
 
 ## Ek düzeltme (Parça 3 sonrası) - Sayfa yenilenince odaya dönme ve "Odadan Çık"
 
-**Değişen dosyalar:** `server.js`, `public/index.html`, `public/ogretmen.html`, `YOL-HARITASI.md` (Parça 7.5 eklendi).
+**Değişen dosyalar:** `server.js`, `public/index.html`, `public/ogretmen.html`, `YOL-HARITASI.md` (Parça 7.5 eklendi; bu dosya artık sadece bilgisayarımızda).
 
 **Nasıl çalışıyor:**
 1. Öğrenci katılınca oda kodu ve adı `localStorage`'a `oturum` adıyla yazılır (JSON olarak).
@@ -355,3 +355,11 @@ Yeni paket kurulmadı.
 **Neden grafik oylama bitince?** Cevap değiştirilebilen bir ankette öğrenci grafiği görürse çoğunluğa bakıp cevabını ona çevirebilir. Grafik kapanışta gösterilince herkes kendi fikrini verir.
 
 **Test (ayrı kopya, 3001 portu):** Ankette A → B değişikliği sonrası öğretmen grafiği [1, 1, 0] gösterdi, veri tabanında öğrenci başına tek satır vardı. Sayfa yenilenince seçim ve değiştirme hakkı korundu. Oylama bitince değiştirme reddedildi ve grafik göründü. Puanlı soruda ikinci oy reddedildi. Öğrencinin `oda-kapat` göndermesi reddedildi. Odayı kapatınca iki öğrenci de katılma formuna döndü, kapanış zamanı kaydedildi; "Yeni oda oluştur" ve "Ana menüye dön" çalıştı. 5 saniyelik ankette süre bitince düğmeler kilitlendi.
+
+## Parça 9a - GitHub temizliği, readme ve örnek veri tabanı
+
+Yeni paket kurulmadı.
+
+- `CLAUDE.md` ve `YOL-HARITASI.md`: GitHub'dan kaldırıldı (`git rm --cached`: dosya Git'in takibinden çıkar ama bilgisayardan silinmez) ve `.gitignore`'a eklendi. Bilgisayarımızda duruyorlar. Not: Eski commit'lerin içinde hâlâ bulunuyorlar (geçmiş yeniden yazılmadı).
+- `readme.md` (yeni): Projenin ne olduğu, özellikler, kullanılan teknolojiler, kurulum (Node.js 24 ve üstü, `npm install`, PowerShell için `npm.cmd` notu), çalıştırma (`node server.js`), bilinmesi gerekenler (güvenlik duvarı izni, öğretmen sayfası sunucu bilgisayarında, IP başına 1 öğrenci olduğu için farklı cihazlarla deneme, okul Wi-Fi'ı, KVKK), örnek veri tabanının nasıl açılacağı, klasör yapısı.
+- `veritabani-ornek.sql` (yeni): Tablo yapıları + uydurma demo dersi: 1 oda (4821), 5 öğrenci (IP'ler 10.0.0.11-15), 2 anket + 2 yarışma sorusu, 3 soruluk 1 test, 3 güvenlik olayı. Veri, uygulamanın kendi `db.js` fonksiyonlarıyla (oyEkle, oyDegistir...) ayrı, geçici bir veri tabanında üretildi; bu yüzden puanlar gerçek kurala göre hesaplandı. Gerçek veri tabanımıza (`veri/anket.db`) dokunulmadı. Dosya boş bir veri tabanına yüklenerek denendi: bütün tablolar doldu, puan sıralaması doğru (Elif 485, Zeynep 370, Can 345, Ayşe 285, Mehmet 280).
