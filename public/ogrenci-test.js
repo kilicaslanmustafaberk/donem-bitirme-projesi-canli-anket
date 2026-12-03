@@ -2,7 +2,7 @@
 // Bütün sorular tek sayfada alt alta gösterilir (optik form gibi). Öğrenci cevaplarını
 // "Cevapları gönder"e basana kadar değiştirebilir. Cevaplar gösterilince her soru yeşil/kırmızı olur.
 // Not: "socket", "HARFLER", "sayaciBaslat", "bekleme", "soruBolumu", "puanMuhru"
-// gibi isimler index.html, grafik.js ve sayac.js içinde tanımlı; bu dosya onlardan SONRA yüklenir.
+// gibi isimler ogrenci.html, grafik.js ve sayac.js içinde tanımlı; bu dosya onlardan SONRA yüklenir.
 
 // ---------- SAYFADAKİ ELEMANLAR ----------
 const testBolumu = document.getElementById("testBolumu");

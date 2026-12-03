@@ -363,3 +363,17 @@ Yeni paket kurulmadı.
 - `CLAUDE.md` ve `YOL-HARITASI.md`: GitHub'dan kaldırıldı (`git rm --cached`: dosya Git'in takibinden çıkar ama bilgisayardan silinmez) ve `.gitignore`'a eklendi. Bilgisayarımızda duruyorlar. Not: Eski commit'lerin içinde hâlâ bulunuyorlar (geçmiş yeniden yazılmadı).
 - `readme.md` (yeni): Projenin ne olduğu, özellikler, kullanılan teknolojiler, kurulum (Node.js 24 ve üstü, `npm install`, PowerShell için `npm.cmd` notu), çalıştırma (`node server.js`), bilinmesi gerekenler (güvenlik duvarı izni, öğretmen sayfası sunucu bilgisayarında, IP başına 1 öğrenci olduğu için farklı cihazlarla deneme, okul Wi-Fi'ı, KVKK), örnek veri tabanının nasıl açılacağı, klasör yapısı.
 - `veritabani-ornek.sql` (yeni): Tablo yapıları + uydurma demo dersi: 1 oda (4821), 5 öğrenci (IP'ler 10.0.0.11-15), 2 anket + 2 yarışma sorusu, 3 soruluk 1 test, 3 güvenlik olayı. Veri, uygulamanın kendi `db.js` fonksiyonlarıyla (oyEkle, oyDegistir...) ayrı, geçici bir veri tabanında üretildi; bu yüzden puanlar gerçek kurala göre hesaplandı. Gerçek veri tabanımıza (`veri/anket.db`) dokunulmadı. Dosya boş bir veri tabanına yüklenerek denendi: bütün tablolar doldu, puan sıralaması doğru (Elif 485, Zeynep 370, Can 345, Ayşe 285, Mehmet 280).
+
+## Parça 9b - Kod açıklaması ve yapay zekâ kullanımı belgeleri
+
+Yeni paket kurulmadı.
+
+- `KOD-ACIKLAMASI.md` (yeni, sadece bilgisayarımızda, `.gitignore`'da): Bütün dosyaların satır numaralı bloklar hâlinde basit Türkçe açıklaması (genel resim, server.js, db.js, üç HTML sayfası, test modu dosyaları, grafik.js, liderlik.js, sayac.js, ses.js, tema.js, stil.css, package.json ve diğerleri). Her bölümün sonunda "Hoca şunu sorarsa ne cevap veririz?" soruları var.
+- `AI-KULLANIM.md` (yeni, sadece bilgisayarımızda): Her parçada Claude Code'un ne yaptığı, bizim hangi kararları verdiğimiz.
+- Açıklama yazılırken eskimiş birkaç kod yorumu bulundu ve düzeltildi (kodun çalışması değişmedi, satır sayıları aynı kaldı):
+  - `server.js` (satır 221-224)
+  - `public/ogrenci.html` (satır 103, 105, 146, 219)
+  - `public/grafik.js` (satır 2)
+  - `public/ogrenci-test.js` (satır 5)
+
+  Bu yorumlar, artık olmayan davranışları (örnek: öğrencinin grafiği oy verince görmesi) anlatıyordu.

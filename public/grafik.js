@@ -1,5 +1,5 @@
 // grafik.js - Öğretmen ve öğrenci sayfalarının ORTAK kodu:
-// Chart.js ile sonuç grafiği + puan tablosu satırı.
+// Chart.js ile sonuç grafiği (çubuk grafik).
 // Bu dosya, Chart.js dosyasından SONRA sayfaya eklenmelidir.
 
 // Seçeneklerin başına yazılacak harfler (en fazla 6 seçenek).

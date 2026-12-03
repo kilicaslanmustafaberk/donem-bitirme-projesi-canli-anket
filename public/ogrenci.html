@@ -100,9 +100,9 @@
       <p id="oyMesaji" class="basari" aria-live="polite"></p>
       <p id="oyHata" class="hata"></p>
 
-      <!-- Oy verdikten sonra açılan canlı sonuç grafiği (başta gizli) -->
+      <!-- Oylama bitince açılan sonuç grafiği (başta gizli) -->
       <div id="grafikBolumu" class="gizli">
-        <h3>Anlık sonuçlar</h3>
+        <h3>Sonuçlar</h3>
         <div class="grafik-kutusu"><canvas id="grafikAlani"></canvas></div>
       </div>
 
@@ -143,7 +143,7 @@
   <!-- Chart.js kütüphanesi (kendi sunucumuzdan) ve bizim ortak grafik kodumuz -->
   <script src="/kutuphane/chart.umd.min.js"></script>
   <script src="grafik.js"></script>
-  <!-- Bizim ortak geri sayım kodumuz -->
+  <!-- Son 5 saniye bip sesi (sadece öğrencide) ve ortak geri sayım kodumuz -->
   <script src="ses.js"></script>
   <script src="sayac.js"></script>
   <script>
@@ -216,7 +216,7 @@
     const soruTuru = document.getElementById("soruTuru");
     const sayac = document.getElementById("sayac");
 
-    // Boş grafiği bir kere oluşturuyoruz, oy verince verileriyle dolduracağız.
+    // Boş grafiği bir kere oluşturuyoruz, oylama bitince verileriyle dolduracağız.
     const grafik = grafikOlustur(document.getElementById("grafikAlani"));
 
     // Ekrandaki sorunun numarası (eski bir sorunun sonuçları gelirse karıştırmamak için).
