@@ -412,10 +412,9 @@ Hoca sunum şablonu (nbp253-sunum-sablonu.pptx), yönergesi ve kullanım rehberi
   - Bir slaytta en çok 6 satır metin var (Kaynakça bu sınırın dışında).
   - Kod slaytında 14 satır var (sınır 15). Kod `db.js` dosyasındaki `oyEkle()` fonksiyonu. Slaytta okunabilsin diye uzun satırlar bölündü ve yorumlar kısaltıldı.
   - Sunum yaklaşık 10 dakika, ardından 5 dakika soru.
-- Her slaytın Notlar bölümünde kimin konuşacağı, ne kadar süreceği ve ne söyleneceği yazıyor:
-  - Berk: Problem, Yapılan iş, Teknik yapı ve Kod.
-  - Efe: Gösterim, Sonuç, İş bölümü, Kaynakça ve Yapay zekâ beyanı.
-- İş bölümü slaytına "işlerin tamamı birlikte yapıldı" yazıldı (ekip kararı).
+- Her slaytın Notlar bölümünde ne kadar süreceği ve ne söyleneceği yazıyor.
+- İş bölümü slaytında bütün bölümler (problem ve amaç, yapılan iş, teknik yapı, gösterim, sonuç) iki üyede ortak; ekip her bölümü kendisi parça parça anlatacak (ekip kararı).
+- Ekip isteğiyle sonradan: İçindekiler'deki "Süre: 10 dakika sunum, 5 dakika soru" kutusu ve Yapılan İş'teki "Ara demo videosu çekilmedi" satırı kaldırıldı.
 - Yapay zekâ beyanı tablosu üç sütunlu: Araç, Nerede kullanıldı, Çıktı nasıl denetlendi. Kodu Claude Code yazdı. Özellik, teknoloji ve tasarım kararları, denemeler ve denetim ekibe ait.
 - Yedek ekran görüntüsü slaytı eklenmedi (ekip kararı: canlı gösterim yapılacak).
 - Teslim zip'i (`25350158-25350105-NBP253.zip`, masaüstünde) yeni sunumla yeniden yapıldı.

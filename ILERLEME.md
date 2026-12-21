@@ -59,7 +59,7 @@ Parça 9 - Teslim hazırlığı. Plan onaylandı. 9a bitti (CLAUDE.md ve YOL-HAR
 
 Ek iş (22 Aralık): Sunum, hocanın gönderdiği şablon, yönerge ve rehbere göre yeniden yapıldı. Bitti. Yeni dosya: teslim-belgeleri/nbp253-p06-sunum.pptx/.pdf, 12 slayt, 10 dk + 5 dk soru. Eski Sunum.pptx/.pdf silindi, zip yeniden yapıldı.
 
-Sunum kararları (22 Aralık): Dönem Projesi No 6. İş bölümünde "birlikte" yazacak. Yeni sunum eskisinin yerine geçecek. Yedek ekran görüntüsü slaytı eklenmeyecek (canlı gösterim yapılacak). Sonuç Tablosu slaytı silindi (uygulama projesi).
+Sunum kararları (22 Aralık): Dönem Projesi No 6. İş bölümünde bütün bölümler iki üyede ortak, ekip kendisi parça parça anlatacak. İçindekiler'deki süre kutusu ve "Ara demo videosu çekilmedi" satırı kaldırıldı. Yeni sunum eskisinin yerine geçecek. Yedek ekran görüntüsü slaytı eklenmeyecek (canlı gösterim yapılacak). Sonuç Tablosu slaytı silindi (uygulama projesi).
 
 Parça 9d kararları (3 Aralık): Zip adı 25350158-25350105-NBP253.zip. Zip'e kaynak kod, readme.md, LICENSE, veritabani-ornek.sql, geliştirme belgeleri (ACIKLAMA, ILERLEME, TEST-SONUCLARI, GUVENLIK-RAPORU) ve rapor/sunumun PDF + Word/PowerPoint halleri girer. AI-KULLANIM.md, KOD-ACIKLAMASI.md, CLAUDE.md, YOL-HARITASI.md, node_modules ve gerçek veri tabanı girmez.
 
