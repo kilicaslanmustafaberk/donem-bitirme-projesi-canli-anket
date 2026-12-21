@@ -384,7 +384,7 @@ Projeye yeni paket kurulmadı. Belgeleri üretmek için `docx` (Word dosyası ü
 
 - `teslim-belgeleri/` klasörü (yeni, sadece bilgisayarımızda, `.gitignore`'da):
   - `Teknik-Rapor.docx` ve `Teknik-Rapor.pdf`: 25 sayfa. Kapak, özet, içindekiler, 10 bölüm (giriş, teknolojiler, mimari, veri tabanı, özellikler, güvenlik ve KVKK, test, sorunlar ve çözümler, yapay zekâ kullanımı, sonuç), kaynakça, kurulum eki. 12 şekil (mimari ve veri tabanı şeması, ekran görüntüleri), 7 tablo. Yazı tipi Times New Roman 12, satır aralığı 1,5.
-  - `Sunum.pptx` ve `Sunum.pdf`: 16 slayt, yaklaşık 15 dakika (3 dakikası canlı demo). Her slaytın konuşmacı notlarında kimin konuşacağı ve ne söyleneceği yazıyor (PowerPoint/LibreOffice'te "Notlar" bölümü).
+  - `Sunum.pptx` ve `Sunum.pdf`: 16 slayt, yaklaşık 15 dakika (3 dakikası canlı demo). (Sonradan hocanın şablonuyla yeniden yapıldı: bkz. "Sunum hocanın şablonuyla yeniden yapıldı".) Her slaytın konuşmacı notlarında kimin konuşacağı ve ne söyleneceği yazıyor (PowerPoint/LibreOffice'te "Notlar" bölümü).
 - Ekran görüntüleri, uydurma isimlerle (Ayşe, Mehmet, Zeynep, Can, Elif) yapılan bir deneme dersinden alındı. Deneme dersi, projenin geçici bir kopyasında (3001 portu) yapıldı; gerçek veri tabanına dokunulmadı. Bu bilgisayardaki sahte öğrencilerin hepsi aynı IP adresinden bağlandığı için "her cihazdan bir kişi" kuralı SADECE o geçici kopyada kapatıldı; projenin kodu değişmedi.
 - Yanlış bilgi düzeltmesi: `KOD-ACIKLAMASI.md` grafik bölümünde `grafik.resize()` için yazılan "Parça 8'de bulunan hata buydu" ifadesi kanıtlanamadığı için "söylenmezse grafik eski boyutta kalır" olarak değiştirildi.
 
@@ -399,3 +399,23 @@ Yeni paket kurulmadı.
   - `teslim-belgeleri/`: rapor ve sunum, PDF ile Word/PowerPoint halleri
 
   Zip, Windows'un kendi `tar` aracıyla yapıldı. (`Compress-Archive` klasör ayracını `\` yazıyor; zip Mac'te ya da Linux'ta açılırsa klasörler bozulabilirdi.) Zip boş bir klasöre açılıp `npm install` + `node server.js` ile denendi: bütün sayfalar açıldı. Dosyalar Git'in kayıtlı halinden alındı (`git archive`); böylece yereldeki gizli ya da kişisel dosyalar karışmadı. Zip'e girmeyenler: `node_modules`, gerçek veri tabanı (`veri/`), `.git`, CLAUDE.md, YOL-HARITASI.md, KOD-ACIKLAMASI.md, AI-KULLANIM.md.
+
+## Sunum hocanın şablonuyla yeniden yapıldı (22 Aralık)
+
+Hoca sunum şablonu (nbp253-sunum-sablonu.pptx), yönergesi ve kullanım rehberini gönderdi. Sunum bunlara göre baştan yapıldı. Yeni paket kurulmadı.
+
+- `teslim-belgeleri/`: eski `Sunum.pptx` ve `Sunum.pdf` silindi. Yerine `nbp253-p06-sunum.pptx` ve `nbp253-p06-sunum.pdf` geldi. Dosya adı rehbere uygun: Türkçe karakter yok, boşluk yok.
+- Sunum hocanın şablon dosyasının içine yazıldı. Düzenler, renkler ve yazı tipleri değişmedi; yalnızca yönlendirme yazılarının yerine bizim içeriğimiz kondu.
+- 12 slayt: Kapak, İçindekiler, Problem ve Amaç, Yapılan İş, Gösterim, Teknik Yapı (sağda veri modeli çizimi), Önemli Kod Parçası, Sonuç, İş Bölümü, Kaynakça, Yapay Zekâ Kullanım Beyanı, Sorular.
+- Şablondaki "Sonuç Tablosu" slaytı silindi. Rehbere göre bu slayt araştırma ve inceleme projeleri içindir; bizimki bir uygulama projesi.
+- Yönergenin kurallarına uyuldu:
+  - Bir slaytta en çok 6 satır metin var (Kaynakça bu sınırın dışında).
+  - Kod slaytında 14 satır var (sınır 15). Kod `db.js` dosyasındaki `oyEkle()` fonksiyonu. Slaytta okunabilsin diye uzun satırlar bölündü ve yorumlar kısaltıldı.
+  - Sunum yaklaşık 10 dakika, ardından 5 dakika soru.
+- Her slaytın Notlar bölümünde kimin konuşacağı, ne kadar süreceği ve ne söyleneceği yazıyor:
+  - Berk: Problem, Yapılan iş, Teknik yapı ve Kod.
+  - Efe: Gösterim, Sonuç, İş bölümü, Kaynakça ve Yapay zekâ beyanı.
+- İş bölümü slaytına "işlerin tamamı birlikte yapıldı" yazıldı (ekip kararı).
+- Yapay zekâ beyanı tablosu üç sütunlu: Araç, Nerede kullanıldı, Çıktı nasıl denetlendi. Kodu Claude Code yazdı. Özellik, teknoloji ve tasarım kararları, denemeler ve denetim ekibe ait.
+- Yedek ekran görüntüsü slaytı eklenmedi (ekip kararı: canlı gösterim yapılacak).
+- Teslim zip'i (`25350158-25350105-NBP253.zip`, masaüstünde) yeni sunumla yeniden yapıldı.

@@ -57,6 +57,10 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 ## Sıradaki parça
 Parça 9 - Teslim hazırlığı. Plan onaylandı. 9a bitti (CLAUDE.md ve YOL-HARITASI.md GitHub'dan kaldırıldı, readme.md, veritabani-ornek.sql). 9b bitti (KOD-ACIKLAMASI.md, AI-KULLANIM.md, eskimiş kod yorumları düzeltildi). 9c bitti (teslim-belgeleri/: Teknik-Rapor.docx/.pdf 25 sayfa, Sunum.pptx/.pdf 16 slayt). 9d bitti (son tam test 40/40, teslim zip'i 25350158-25350105-NBP253.zip). PROJE BİTTİ.
 
+Ek iş (22 Aralık): Sunum, hocanın gönderdiği şablon, yönerge ve rehbere göre yeniden yapıldı. Bitti. Yeni dosya: teslim-belgeleri/nbp253-p06-sunum.pptx/.pdf, 12 slayt, 10 dk + 5 dk soru. Eski Sunum.pptx/.pdf silindi, zip yeniden yapıldı.
+
+Sunum kararları (22 Aralık): Dönem Projesi No 6. İş bölümünde "birlikte" yazacak. Yeni sunum eskisinin yerine geçecek. Yedek ekran görüntüsü slaytı eklenmeyecek (canlı gösterim yapılacak). Sonuç Tablosu slaytı silindi (uygulama projesi).
+
 Parça 9d kararları (3 Aralık): Zip adı 25350158-25350105-NBP253.zip. Zip'e kaynak kod, readme.md, LICENSE, veritabani-ornek.sql, geliştirme belgeleri (ACIKLAMA, ILERLEME, TEST-SONUCLARI, GUVENLIK-RAPORU) ve rapor/sunumun PDF + Word/PowerPoint halleri girer. AI-KULLANIM.md, KOD-ACIKLAMASI.md, CLAUDE.md, YOL-HARITASI.md, node_modules ve gerçek veri tabanı girmez.
 
 Parça 9c kararları (3 Aralık): Hocanın şablonu yok, düzeni Claude önerdi. Rapor ve sunum taslak değil, doğrudan kullanılacak. Sunum ~15 dk, 16 slayt. Ekran görüntüleri telefon + bilgisayar, uydurma demo verisiyle. Kütüphaneler geçici klasöre kuruldu. LibreOffice kuruldu. Kapak: Ankara Üniversitesi Nallıhan MYO, Ufuk Tanyeri, 25350158 Mustafa Berk Kılıçaslan, 25350105 Efe Bafralı, NBP253 Dönem Projesi.
