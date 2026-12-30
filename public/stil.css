@@ -662,6 +662,19 @@ body.liderlik-acik { overflow: hidden; }   /* Arkadaki sayfa kaymasın */
   .cevap-tablosu td { padding: 3px 0; border: 0; }
   .cevap-tablosu td::before { content: attr(data-baslik) ": "; color: var(--yazi-soluk); }
 }
+/* Hazır sorular: listesi ve dosya önizlemesi */
+.sablon-baglantisi { display: inline-flex; align-items: center; min-height: 44px; color: var(--baslik); }   /* Parmakla kolay basılsın */
+.hazir-liste li { flex-wrap: wrap; padding: 6px 0; }
+.hazir-liste li > :first-child { flex: 1 1 260px; min-width: 0; width: auto; }
+.hazir-liste .ikincil, .hazir-liste .kucuk-dugme { flex: none; }
+.onizleme details { border-bottom: 1px solid var(--ince); }
+.onizleme summary { min-height: 56px; padding: 14px 0; color: var(--baslik); font-weight: 600; overflow-wrap: anywhere; cursor: pointer; }
+.onizleme summary small { display: block; font-size: 15px; font-weight: 400; color: var(--yazi-soluk); }
+.onizleme .hatali summary small { color: var(--yanlis); font-weight: 600; }
+.onizleme-govde { display: grid; gap: 14px; padding: 4px 0 24px; }
+.onizleme-govde .secenek-satiri { margin: 0; }
+input[type="file"] { font: inherit; max-width: 100%; min-height: 52px; padding: 10px; color: var(--yazi); border: 2px dashed var(--cizgi); border-radius: 10px; }
+
 /* Yazdırırken: düğmeler ve süzgeçler çıkmaz, tablo beyaz kâğıda siyah yazılır */
 @media print {
   .ust-serit, .yazdirma { display: none !important; }

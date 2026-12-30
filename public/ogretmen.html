@@ -23,6 +23,7 @@
         <ul>
           <li><button type="button" data-gorunum="gorunumSoru">Soru sor</button></li>
           <li><button type="button" data-gorunum="gorunumTest">Çoklu soru testi</button></li>
+          <li><button type="button" data-gorunum="gorunumHazir">Hazır sorular</button></li>
           <li><button type="button" data-gorunum="gorunumKatilim">Öğrenciler ve katılım kodu</button></li>
           <!-- GÜVENLİK: Soru ya da test açıkken kapalıdır; sunucu da ayrıca kontrol eder. -->
           <li><button type="button" class="liderlik-ac">Liderlik tablosu<small id="liderlikNotu">Herkesin ekranında açılır</small></button></li>
@@ -77,6 +78,7 @@
       <button id="odaAcDugmesi" class="ana tam" type="button">Oda aç</button>
       <p id="odaAcHata" class="hata" role="alert"></p>
       <div class="satir">
+        <a href="sorular.html">Hazır sorular</a>
         <a href="gecmis.html">Geçmiş oturumlar</a>
         <button id="cikisDugmesi" class="ikincil" type="button">Çıkış yap</button>
       </div>
@@ -89,7 +91,7 @@
       <button id="anaMenuDugmesi" class="ikincil tam" type="button">Ana menüye dön</button>
     </section>
 
-    <!-- 2. bölüm: Oda açıkken. Dört görünümden her an sadece biri ekrandadır (menüden seçilir). -->
+    <!-- 2. bölüm: Oda açıkken. Beş görünümden her an sadece biri ekrandadır (menüden seçilir). -->
     <div id="odaBolumu" class="gizli">
 
       <!-- GÖRÜNÜM 1: katılım kodu ve öğrenci listesi -->
@@ -255,6 +257,21 @@
         </div>
       </section>
 
+      <!-- GÖRÜNÜM 5: dosyadan alınıp kaydedilmiş sorular (hazir-sorular.js) -->
+      <section id="gorunumHazir" class="is gizli">
+        <div class="yakin">
+          <h1 tabindex="-1">Hazır sorular</h1>
+          <p id="hazirNot"></p>
+          <!-- Yeni sekmede açılır: bu sayfadan çıkılırsa oda kapanır -->
+          <a class="sablon-baglantisi" href="sorular.html" target="_blank" rel="noopener">Dosyadan soru al</a>
+        </div>
+        <ul id="hazirListe" class="liste hazir-liste"></ul>
+        <div class="ana-serit">
+          <p id="hazirHata" class="hata" role="alert"></p>
+          <button id="testeKoyDugmesi" class="ana" type="button" disabled>Seçilenleri teste koy (0)</button>
+        </div>
+      </section>
+
       <!-- GÖRÜNÜM 4: sesle yazma ayarları (sesle-yaz.js). Seçimler bu tarayıcıda hatırlanır. -->
       <section id="gorunumAyar" class="is gizli">
         <h1 tabindex="-1">Ses ayarları</h1>
@@ -407,10 +424,10 @@
     });
 
     // ---------- GÖRÜNÜMLER VE ADIMLAR (Parça 10) ----------
-    // Her an tek görünüm: katılım, hızlı soru, test ya da ses ayarları. Menüdeki ve sayfadaki
+    // Her an tek görünüm: katılım, hızlı soru, test, hazır sorular ya da ses ayarları. Menüdeki ve sayfadaki
     // data-gorunum="..." yazan düğmeler o görünümü açar.
     const menu = document.getElementById("menu");
-    const gorunumler = ["gorunumKatilim", "gorunumSoru", "gorunumTest", "gorunumAyar"].map((id) => document.getElementById(id));
+    const gorunumler = ["gorunumKatilim", "gorunumSoru", "gorunumTest", "gorunumAyar", "gorunumHazir"].map((id) => document.getElementById(id));
 
     // Yeni açılan ekranın başlığına odaklan: klavye ve ekran okuyucu oradan devam etsin.
     function basligaOdaklan(bolum) {
@@ -535,6 +552,9 @@
     let sonSonuclar = [];
     let aktifTur = "yarisma";          // Şu anki sorunun türü: "yarisma", "anket" ya da "acik"
     let isaretliSecenekId = null;      // Öğretmenin doğru diye işaretlediği şık (gösterilene kadar SADECE bu sayfada)
+    // Hazır sorudan gelen doğru cevap: { soru, sik }. Formdaki ve şu an sorulan soru için ayrı ayrı.
+    let hazirDogru = null;
+    let aktifHazirDogru = null;
     let cevaplarGosterildi = false;
     let acikCevaplar = [];             // Açık uçlu cevaplar: [{ id, metin, isim }]
     const secilenCevaplar = new Set(); // Projeksiyonda gösterilecek açık uçlu cevapların numaraları
@@ -606,6 +626,7 @@
     function formuSifirla() {
       soruMetni.value = "";
       secenekKutulari.innerHTML = "";
+      hazirDogru = null;
       secenekKutusuEkle();
       secenekKutusuEkle();
     }
@@ -644,6 +665,7 @@
         aktifSoru.textContent = bilgi.metin.trim();
         aktifTur = bilgi.tur;
         isaretliSecenekId = null;
+        aktifHazirDogru = hazirDogru && hazirDogru.soru === bilgi.metin.trim() ? hazirDogru.sik : null;
         cevaplarGosterildi = false;
         sonSonuclar = [];
         acikCevaplar = [];
@@ -700,6 +722,9 @@
     // Oylama bitti: öğretmen düğmeye bastı ya da süre bitti. Sıradaki iş: doğru şıkkı işaretlemek.
     socket.on("soru-kapandi", () => {
       sayaciDurdur(sayac);
+      // Hazır sorunun doğru cevabı kayıtlıysa o şık işaretli gelsin; öğretmen isterse değiştirir.
+      const hazirSik = sonSonuclar.find((s) => s.metin === aktifHazirDogru);
+      if (aktifTur === "yarisma" && hazirSik) isaretliSecenekId = hazirSik.id;
       if (aktifTur !== "anket") soruAdiminaGec(3);
     });
 
@@ -903,6 +928,8 @@
   <script src="ogretmen-test.js"></script>
   <!-- Sesle soru yazma. Yukarıdaki iki formu kullandığı için onlardan sonra yüklenir. -->
   <script src="sesle-yaz.js"></script>
+  <!-- Dosyadan alınmış hazır soruları forma koyar -->
+  <script src="hazir-sorular.js"></script>
   <!-- Ortak animasyonlu liderlik ekranı (öğrenci sayfasıyla aynı dosya) -->
   <script src="liderlik.js"></script>
 </body>

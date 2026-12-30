@@ -25,7 +25,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 10 | Tasarım (3 taslak, seçim, uygulama, erişilebilirlik) | 31 Aralık | bitti |
 | Parça 11 | Veri tabanı ve cevap akışı, geçmiş oturumlar | 1 Ocak | bitti |
 | Parça 12 | Sesle soru yazma | 2 Ocak | bitti (gerçek sesle deneme ekipte) |
-| Parça 13 | Excel ve Word'den soru alma | 2 Ocak | bekliyor (süre yetmezse ikinci çıkacak) |
+| Parça 13 | Excel ve Word'den soru alma | 2 Ocak | bitti |
 | Parça 14 | Moodle soru aktarımı | 3 Ocak öğlen | bekliyor (süre yetmezse ilk çıkacak) |
 | Parça 15 | Son kontrol, belgeler, ana dala birleştirme | 3 Ocak 20.00 | bekliyor (her durumda yapılacak) |
 
@@ -79,11 +79,13 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Parça 11'de Claude'un seçtiği ayrıntılar (istenirse değişir): 5 yanlış şifrede 5 dakika bekleme, giriş 12 saat geçerli, projeksiyonda en fazla 5 açık uçlu cevap, ad soyad en az iki kelime.
 - Parça 12: İlk açılışta "tetik söz" seçili (bas-konuş Ayarlar'da). Sesle yazma hem tek soruda hem testte var.
 - Parça 12'de Claude'un seçtiği ayrıntılar (istenirse değişir): soru hazırlanmayan ekranlarda mikrofon durur, forma dönünce sürer; formda gönderilmemiş soru varsa sesle üstüne yazılmaz; testte açık uçlu soru olmaz.
+- Parça 13: Excel için `read-excel-file`, Word için `mammoth` kuruldu (ekip onayladı). Alınan sorular "Hazır sorular" listesinde kalıcı durur; derste tek soru ya da test olarak seçilir.
+- Parça 13'te Claude'un seçtiği ayrıntılar (istenirse değişir): dosya en fazla 2 MB ve 100 soru; Excel'in sadece ilk sayfası okunur; dosyadaki resimler alınmaz; aynı soru listeye ikinci kez eklenmez; açık uçlu soru teste konmaz.
 - Parça 10 uygulaması: öğretmen adımları şimdilik 3 tane (Hazırla, Oylat, Göster). "Doğru şıkkı işaretle" adımı yeni cevap akışıyla birlikte Parça 11'de eklenecek. Süre bitince cevabın kendiliğinden açıklanması da o zamana kadar eskisi gibi.
 - GitHub geçmişi (30 Aralık): commit'lerden Claude satırı kaldırıldı, e-posta yerine GitHub'ın gizli adresi kullanıldı ve `main` yeniden gönderildi. Dosyalar değişmedi. Eski geçmişin yedeği `veri/yedek/` klasöründe (sadece yerelde).
 
 ## Sıradaki parça
-**2. aşama (30 Aralık):** Proje hocaya sunuldu, hoca iyileştirme istedi. Final teslim 3 Ocak Pazar 23.00. Parça 10 (tasarım) ve Parça 11 (veri tabanı, cevap akışı, geçmiş oturumlar) ve Parça 12 (sesle soru yazma) bitti. Sıradaki: **Parça 13 - Excel ve Word'den soru alma** (başlamadan önce plan anlatılacak, onay alınacak).
+**2. aşama (30 Aralık):** Proje hocaya sunuldu, hoca iyileştirme istedi. Final teslim 3 Ocak Pazar 23.00. Parça 10 (tasarım), Parça 11 (veri tabanı, cevap akışı, geçmiş oturumlar), Parça 12 (sesle soru yazma) ve Parça 13 (Excel ve Word'den soru alma) bitti. Sıradaki: **Parça 14 - Moodle soru aktarımı** (başlamadan önce plan anlatılacak, onay alınacak).
 
 Parça 15'te güncellenecekler: `veritabani-ornek.sql` eski tabloları gösteriyor; KOD-ACIKLAMASI, AI-KULLANIM, rapor, sunum ve zip de eski sürüme ait.
 

@@ -161,6 +161,9 @@ testFormu.addEventListener("submit", (olay) => {
     metin: blok.querySelector(".test-soru-metni").value,
     secenekler: [...blok.querySelectorAll('.test-secenekleri input[type="text"]')].map((k) => k.value)
   }));
+  // Hazır sorulardan gelen doğru cevaplar (soru sonradan değiştirildiyse kullanılmaz).
+  const hazirDogrular = [...testSorulari.children].map((blok, i) =>
+    blok.hazirDogru && blok.hazirDogru.soru === sorular[i].metin.trim() ? blok.hazirDogru.sik : null);
   const sure = testSuresizIsareti.checked ? null : Number(testSureKutusu.value);
 
   onayliGonder("test-baslat", { sorular, sure }, (cevap) => {   // ogretmen.html içinde tanımlı
@@ -171,6 +174,11 @@ testFormu.addEventListener("submit", (olay) => {
     aktifTestBilgisi = cevap;
     testGosterildi = false;
     testDogrulari = {};
+    // Doğru cevabı kayıtlı sorular "İşaretle" adımında işaretli gelsin; öğretmen isterse değiştirir.
+    cevap.sorular.forEach((soru, i) => {
+      const sik = soru.secenekler.find((s) => s.metin === hazirDogrular[i]);
+      if (sik) testDogrulari[soru.id] = sik.id;
+    });
     testSonucEkraniniHazirla(cevap);
     sayaciBaslat(testSayac, cevap.kalanMs, null, cevap.sureMs);
     adimSec(gorunumTest, 2);               // "Çözdür" adımına geç (ogretmen.html)

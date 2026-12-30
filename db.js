@@ -55,6 +55,15 @@ function tablolariOlustur() {
       metin    TEXT NOT NULL
     );
 
+    -- "Hazır sorular" listesi (Parça 13): dosyadan alınan, istenen derste sorulacak sorular.
+    -- Metin burada tekrar yazılmaz, soru havuzundaki numarası durur.
+    CREATE TABLE IF NOT EXISTS hazir_sorular (
+      id               INTEGER PRIMARY KEY AUTOINCREMENT,
+      soru_id          INTEGER NOT NULL UNIQUE REFERENCES sorular(id),   -- aynı soru listede bir kez
+      dogru_secenek_id INTEGER REFERENCES secenekler(id),                -- dosyada yazıyorsa
+      zaman            TEXT NOT NULL
+    );
+
     -- Çoklu soru (test) kayıtları. Tek sorularda test yoktur.
     CREATE TABLE IF NOT EXISTS testler (
       id        INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -175,16 +184,22 @@ function suresiDolanlariTemizle() {
 }
 
 // Bir oturumu bütün kayıtlarıyla siler. (Önce bağlı satırlar, en son oturumun kendisi.)
-// Başka hiçbir derste sorulmamış sorular da gider; veri tabanı gereksiz büyümez.
+// Başka hiçbir derste sorulmamış (ve hazır listesinde olmayan) sorular da gider; veri tabanı gereksiz büyümez.
 function kayitlariSil(oturumId) {
   db.prepare("DELETE FROM cevaplar WHERE oturum_soru_id IN (SELECT id FROM oturum_sorulari WHERE oturum_id = ?)").run(oturumId);
   db.prepare("DELETE FROM oturum_sorulari WHERE oturum_id = ?").run(oturumId);
   db.prepare("DELETE FROM testler WHERE oturum_id = ?").run(oturumId);
   db.prepare("DELETE FROM katilimcilar WHERE oturum_id = ?").run(oturumId);
   db.prepare("DELETE FROM oturumlar WHERE id = ?").run(oturumId);
+  kullanilmayanSorulariSil();
+}
+
+// Ne bir derste sorulmuş ne de hazır listesinde duran soruları siler.
+function kullanilmayanSorulariSil() {
+  const kullanilan = "SELECT soru_id FROM oturum_sorulari UNION SELECT soru_id FROM hazir_sorular";
   db.exec(`
-    DELETE FROM secenekler WHERE soru_id NOT IN (SELECT soru_id FROM oturum_sorulari);
-    DELETE FROM sorular WHERE id NOT IN (SELECT soru_id FROM oturum_sorulari);
+    DELETE FROM secenekler WHERE soru_id NOT IN (${kullanilan});
+    DELETE FROM sorular WHERE id NOT IN (${kullanilan});
   `);
 }
 
@@ -386,9 +401,57 @@ function oturumSil(oturumId) {
   return true;
 }
 
+// ---------- HAZIR SORULAR (Parça 13, sadece şifreyle giren öğretmene) ----------
+// sorular: [{ metin, tur, secenekler: ["...", ...], dogruSira: 1 ya da null }]
+// Soru listede zaten varsa ikinci kez eklenmez; dosyada doğru cevap yazıyorsa o güncellenir.
+function hazirSorulariKaydet(sorular) {
+  return hepsiYaDaHicbiri(() => {
+    let yeni = 0;
+    for (const soru of sorular) {
+      const kayit = soruBulYaDaEkle(soru.metin, soru.tur, soru.secenekler);
+      const dogruId = soru.dogruSira === null ? null : kayit.secenekler[soru.dogruSira].id;
+      const eklendi = db.prepare(`
+        INSERT OR IGNORE INTO hazir_sorular (soru_id, dogru_secenek_id, zaman) VALUES (?, ?, datetime('now'))
+      `).run(kayit.id, dogruId).changes;
+      yeni += eklendi;
+      if (!eklendi && dogruId !== null) {
+        db.prepare("UPDATE hazir_sorular SET dogru_secenek_id = ? WHERE soru_id = ?").run(dogruId, kayit.id);
+      }
+    }
+    return { yeni, zatenVar: sorular.length - yeni };
+  });
+}
+
+// Listedeki sorular, en son eklenen en üstte: [{ id, metin, tur, secenekler: ["..."], dogruSira }]
+function hazirSorular() {
+  const sorular = db.prepare(`
+    SELECT h.id, h.soru_id, h.dogru_secenek_id, s.metin, s.tur
+    FROM hazir_sorular h JOIN sorular s ON s.id = h.soru_id ORDER BY h.id DESC
+  `).all();
+  const secenekleriAl = db.prepare("SELECT id, metin FROM secenekler WHERE soru_id = ? ORDER BY sira");
+  return sorular.map((soru) => {
+    const secenekler = secenekleriAl.all(soru.soru_id);
+    const dogruSira = secenekler.findIndex((s) => s.id === soru.dogru_secenek_id);
+    return {
+      id: soru.id, metin: soru.metin, tur: soru.tur,
+      secenekler: secenekler.map((s) => s.metin), dogruSira: dogruSira < 0 ? null : dogruSira
+    };
+  });
+}
+
+// Soruyu listeden çıkarır. Daha önce bir derste sorulduysa o dersin kaydı bozulmaz.
+function hazirSoruSil(id) {
+  return hepsiYaDaHicbiri(() => {
+    const silindi = db.prepare("DELETE FROM hazir_sorular WHERE id = ?").run(id).changes === 1;
+    if (silindi) kullanilmayanSorulariSil();
+    return silindi;
+  });
+}
+
 // Bu fonksiyonları server.js kullanabilsin diye dışarı açıyoruz.
 module.exports = {
   oturumAc, oturumKapat, katilimciEkle, isimKullaniliyorMu, olayKaydet, soruEkle, testEkle,
   cevapEkle, cevapDegistir, verilenCevap, cevapSayisi, sonuclar, acikCevaplar, cevaplariAcikla,
-  puanTablosu, gecmisOturumlar, gecmisOturum, oturumSil
+  puanTablosu, gecmisOturumlar, gecmisOturum, oturumSil,
+  hazirSorulariKaydet, hazirSorular, hazirSoruSil
 };

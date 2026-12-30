@@ -48,6 +48,8 @@ app.use((istek, yanit, devam) => {
     "font-src 'self'",
     "connect-src 'self' ws://" + istek.headers.host,   // Socket.IO bağlantısı
     "object-src 'none'",
+    // Excel kütüphanesi büyük dosyayı arka planda (worker) açar; sadece soru alma sayfasında izinli.
+    "worker-src 'self'" + (istek.path === "/sorular.html" ? " blob:" : ""),
     "base-uri 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'"                 // Tıklama hilesi (clickjacking) engeli
@@ -70,7 +72,9 @@ app.use(express.static("public"));
 //   HttpOnly        = sayfadaki JavaScript bu çerezi okuyamaz (çalınması zorlaşır)
 //   SameSite=Strict = başka bir siteden gelen isteklere eklenmez
 const ogretmenYolu = express.Router();
-ogretmenYolu.use(express.json({ limit: "2kb" }));     // Gelen JSON en fazla 2 KB
+// Gelen JSON en fazla 2 KB. Sadece soru listesi büyük olabilir; o, giriş kontrolünden SONRA okunur (aşağıda).
+const kucukJson = express.json({ limit: "2kb" });
+ogretmenYolu.use((istek, yanit, devam) => istek.path === "/hazir-sorular" ? devam() : kucukJson(istek, yanit, devam));
 ogretmenYolu.use((istek, yanit, devam) => {
   yanit.setHeader("Cache-Control", "no-store");       // Tarayıcı bu cevapları diske kaydetmesin
   // Başka bir sitenin gönderdiği istekleri reddet (Socket.IO'daki G5 kuralının aynısı).
@@ -157,6 +161,39 @@ ogretmenYolu.post("/oturumlar/:id/sil", (istek, yanit) => {
   yanit.json({ basarili: true });
 });
 
+// ---------- HAZIR SORULAR (Parça 13) ----------
+// Excel/Word dosyası sunucuya GELMEZ; öğretmenin tarayıcısında okunur. Buraya sadece soruların yazısı gelir.
+const EN_FAZLA_HAZIR = 100;                           // Tek seferde kaydedilebilecek soru
+ogretmenYolu.get("/hazir-sorular", (istek, yanit) => yanit.json(vt.hazirSorular()));
+
+ogretmenYolu.post("/hazir-sorular", express.json({ limit: "500kb" }), (istek, yanit) => {
+  const gelenler = guvenliNesne(istek.body).sorular;
+  if (!Array.isArray(gelenler) || gelenler.length < 1 || gelenler.length > EN_FAZLA_HAZIR) {
+    return yanit.status(400).json({ hata: "Tek seferde 1 ile " + EN_FAZLA_HAZIR + " arasında soru kaydedilebilir." });
+  }
+  // Sayfadaki kontrole güvenme, her soruyu burada da kontrol et.
+  const sorular = [];
+  for (let i = 0; i < gelenler.length; i++) {
+    const ham = guvenliNesne(gelenler[i]);
+    const acikMi = !Array.isArray(ham.secenekler) || ham.secenekler.length === 0;
+    const soru = soruyuDogrula(ham, acikMi ? "acik" : "yarisma");
+    if (soru.hata) return yanit.status(400).json({ hata: (i + 1) + ". soru: " + soru.hata });
+    const dogruSira = ham.dogruSira ?? null;
+    // Boş şık atıldıysa sıra kayar; bu yüzden şık sayısı da aynı kalmış olmalı.
+    if (dogruSira !== null && (!Number.isInteger(dogruSira) || dogruSira < 0 || dogruSira >= soru.secenekler.length
+      || ham.secenekler.length !== soru.secenekler.length)) {
+      return yanit.status(400).json({ hata: (i + 1) + ". soru: Doğru şık geçersiz." });
+    }
+    sorular.push({ ...soru, dogruSira });
+  }
+  yanit.json(vt.hazirSorulariKaydet(sorular));
+});
+
+ogretmenYolu.post("/hazir-sorular/:id/sil", (istek, yanit) => {
+  if (!vt.hazirSoruSil(Number(istek.params.id) || 0)) return yanit.status(404).json({ hata: "Soru bulunamadı. Sayfayı yenile." });
+  yanit.json({ basarili: true });
+});
+
 // Bozuk istek ya da beklenmeyen hata: ayrıntıyı terminale yaz, tarayıcıya söyleme.
 ogretmenYolu.use((hata, istek, yanit, devam) => {
   console.error("İstek hatası:", hata.message);
@@ -167,6 +204,11 @@ app.use("/ogretmen", ogretmenYolu);
 // Chart.js'in tarayıcı dosyasını kendi sunucumuzdan veriyoruz (internete gerek kalmasın).
 // Tarayıcı "/kutuphane/chart.umd.min.js" isteyince node_modules içindeki dosya gönderilir.
 app.use("/kutuphane", express.static("node_modules/chart.js/dist"));
+// Excel ve Word dosyalarını okuyan iki kütüphane (sorular.html kullanır).
+app.use("/kutuphane/excel", express.static("node_modules/read-excel-file/bundle"));
+app.get("/kutuphane/mammoth.browser.min.js", (istek, yanit) => {
+  yanit.sendFile("node_modules/mammoth/mammoth.browser.min.js", { root: __dirname });
+});
 
 // Lexend yazı tipi dosyalarını da kendi sunucumuzdan veriyoruz (Google'a istek gitmesin, internet gerekmesin).
 app.use("/fontlar", express.static("node_modules/@fontsource-variable/lexend/files"));

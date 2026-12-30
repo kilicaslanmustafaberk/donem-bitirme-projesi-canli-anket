@@ -497,3 +497,29 @@ Yeni paket kurulmadı. Konuşmayı yazıya tarayıcının hazır özelliği (Web
 - Ekran: sahte bir ses tanıyıcıyla 42 kontrol, 42'si geçti (tek soru, test, ayarlar, bas-konuş, izin ve internet hataları).
 - Eski özellikler: sunucu testi (91 kontrol) ve ekran taraması yeniden yapıldı, bozulan bir şey yok.
 - Denenmeyen: gerçek mikrofon ve gerçek konuşma.
+
+## Parça 13 - Excel ve Word'den soru alma (31 Aralık)
+
+İki kütüphane kuruldu: `read-excel-file` (Excel'i okur) ve `mammoth` (Word'ü okur). Güvenlik taramasında (`npm audit`) açık çıkmadı.
+
+**Kullanımı:** Menü > Hazır sorular > "Dosyadan soru al". Şablon indirilir, doldurulur, dosya seçilir. Önizlemede hatalı sorular sebebiyle görünür; düzeltilir ya da çıkarılır. "Kaydet" sadece hatasız soruları alır. Derste "Hazır sorular"dan seçilen soru forma dolar; kendiliğinden gönderilmez.
+
+**Nasıl çalışıyor:** Dosya sunucuya gitmez. Öğretmenin tarayıcısı dosyayı okur, sunucuya sadece soruların yazısını gönderir.
+
+- `public/sorular.html` (yeni): dosya seçme, önizleme, kayıtlı soruların listesi ve silme.
+- `public/soru-oku.js` (yeni):
+  - `dosyadanSorular()`: türü, boyutu ve dosyanın ilk iki harfini ("PK" = zip paketi) kontrol eder. Adı değiştirilmiş sahte dosya burada yakalanır.
+  - `excelCoz()`: başlık satırını bulur, her satırı bir soruya çevirir.
+  - `wordCoz()`: "Soru:", "A)", "Doğru:" ile başlayan satırları ayırır. Word'ün kendiliğinden yaptığı madde listesini de tanır.
+  - `soruHatalari()`: sorudaki hataları yazı olarak verir.
+- `public/hazir-sorular.js` (yeni): derste listeden seçilen soruyu tek soru ya da test formuna koyar.
+- `public/sablonlar/` (yeni): örnek Excel ve Word dosyaları.
+- `db.js`: `hazir_sorular` tablosu. Sorunun numarasını ve varsa doğru şıkkı tutar. Bir oturum silinince hazır sorular silinmez.
+- `server.js`: `/ogretmen/hazir-sorular` adresleri giriş ister. Gelen her soru sunucuda yeniden kontrol edilir, çünkü tarayıcıdaki kontrol atlatılabilir.
+
+**Doğru cevabın gizliliği:** Dosyada doğru cevap varsa "İşaretle" adımında o şık hazır işaretli gelir. "Cevapları göster"e basılana kadar bu bilgi sadece öğretmenin sayfasındadır; öğrenciye ve projeksiyona gönderilmez.
+
+**Test (geçici kopyada):**
+- Yeni özellik: 43 kontrol, 43'ü geçti. İki şablon, 10 satırlık hatalı dosya, sahte, bozuk, büyük ve yanlış türde dosyalar, girişsiz istek, tek soruda ve testte kullanma bunların içinde.
+- Eski özellikler: sunucu (91), sesle yazma (42) ve ekran taraması (450) yeniden yapıldı, bozulan bir şey yok.
+- Denenmeyen: gerçek Microsoft Excel ve Word ile kaydedilmiş dosyalar (deneme dosyaları LibreOffice ile üretildi).
