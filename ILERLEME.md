@@ -27,7 +27,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 12 | Sesle soru yazma | 2 Ocak | bitti (gerçek sesle deneme ekipte) |
 | Parça 13 | Excel ve Word'den soru alma | 2 Ocak | bitti |
 | Parça 14 | Moodle soru aktarımı | 3 Ocak öğlen | bitti (gerçek Moodle'da denenmedi) |
-| Parça 15 | Son kontrol, belgeler, ana dala birleştirme | 3 Ocak 20.00 | bitti (elle deneme ve birleştirme onayı ekipte) |
+| Parça 15 | Son kontrol, belgeler, ana dala birleştirme | 3 Ocak 20.00 | bitti, ana dala birleştirildi (elle deneme ekipte) |
 
 ## Alınan kararlar
 - Parça 1: Sunucu için Express + Socket.IO kullanılacak.
@@ -93,7 +93,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 
 Kalan işler (ekipte):
 - Parça 10-15'in elle denemesi: gerçek telefon, projeksiyon (Yinele + tek ekran modu), mikrofon, Microsoft Excel ve Word ile kaydedilmiş dosya, gerçek Moodle.
-- `iyilestirmeler` dalını ana dala birleştirme onayı.
+- Ana dalı (`main`) GitHub'a gönderme onayı. (`iyilestirmeler` dalı 31 Aralık'ta bu bilgisayardaki ana dala birleştirildi.)
 - 3 Ocak 23.00'e kadar teslim zip'ini gönderme.
 
 Hazırlıkta yapılanlar:
