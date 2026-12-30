@@ -21,6 +21,13 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 8.7 | Son 5 saniye sesi | Parça 9 öncesi | bitti |
 | Parça 8.8 | Odayı kapat düğmesi, ankette cevap değiştirme | Parça 9 öncesi | bitti |
 | Parça 9 | Teslim hazırlığı (MIT lisansı eklendi) | 1 Ocak | bitti |
+| Hazırlık | 2. aşama hazırlığı: yedek, yeni dal, plan | 30 Aralık | bitti |
+| Parça 10 | Tasarım (3 taslak, seçim, uygulama, erişilebilirlik) | 31 Aralık | bekliyor (onay bekleniyor) |
+| Parça 11 | Veri tabanı ve cevap akışı, geçmiş oturumlar | 1 Ocak | bekliyor |
+| Parça 12 | Sesle soru yazma | 2 Ocak | bekliyor |
+| Parça 13 | Excel ve Word'den soru alma | 2 Ocak | bekliyor (süre yetmezse ikinci çıkacak) |
+| Parça 14 | Moodle soru aktarımı | 3 Ocak öğlen | bekliyor (süre yetmezse ilk çıkacak) |
+| Parça 15 | Son kontrol, belgeler, ana dala birleştirme | 3 Ocak 20.00 | bekliyor (her durumda yapılacak) |
 
 ## Alınan kararlar
 - Parça 1: Sunucu için Express + Socket.IO kullanılacak.
@@ -55,6 +62,15 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Parça 8.8 kararları: "Odayı kapat" düğmesi (onaylı; sonra "Yeni oda oluştur" / "Ana menüye dön"); cevap değiştirme sadece puansız anket sorularında; test modu değişmedi; öğrenciler grafiği oylama bitince görür.
 
 ## Sıradaki parça
+**2. aşama (30 Aralık):** Proje hocaya sunuldu, hoca iyileştirme istedi. Final teslim 3 Ocak Pazar 23.00. Sıradaki: **Parça 10 - Tasarım** (ekibin soruları cevaplaması ve onayı bekleniyor).
+
+Hazırlıkta yapılanlar:
+- Çalışan son hal `main` dalında, commit 4aa18e6. Yeni işler `iyilestirmeler` dalında yapılıyor.
+- Veri tabanı yedeklendi: `veri/yedek/anket-2026-12-30-parca10-oncesi.db` (sadece yerelde, GitHub'a gitmez).
+- Mevcut sürüm ayrı bir kopyada denendi: 16/16 kontrol geçti.
+- Bulgu: 14 günlük KVKK temizliği eski oyların kişi bağını koparmış (165 oyun 158'i isimsiz). Bu oylar kimseye bağlanamaz; taşıma planı Parça 11'de gösterilecek.
+
+### 1. aşamanın notları (Parça 9 ve sunum)
 Parça 9 - Teslim hazırlığı. Plan onaylandı. 9a bitti (CLAUDE.md ve YOL-HARITASI.md GitHub'dan kaldırıldı, readme.md, veritabani-ornek.sql). 9b bitti (KOD-ACIKLAMASI.md, AI-KULLANIM.md, eskimiş kod yorumları düzeltildi). 9c bitti (teslim-belgeleri/: Teknik-Rapor.docx/.pdf 25 sayfa, Sunum.pptx/.pdf 16 slayt). 9d bitti (son tam test 40/40, teslim zip'i 25350158-25350105-NBP253.zip). PROJE BİTTİ.
 
 Ek iş (22 Aralık): Sunum, hocanın gönderdiği şablon, yönerge ve rehbere göre yeniden yapıldı. Bitti. Yeni dosya: teslim-belgeleri/nbp253-p06-sunum.pptx/.pdf, 12 slayt, 10 dk + 5 dk soru. Eski Sunum.pptx/.pdf silindi, zip yeniden yapıldı.
