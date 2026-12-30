@@ -474,3 +474,26 @@ Yeni paket kurulmadı.
 - Ekran: 450 otomatik kontrol (360-1920 piksel, açık ve koyu tema). Tek uyarı, projeksiyonda pencere boyutu değişince açık uçlu cevapların taşmasıydı; düzeltildi ve ayrıca denendi.
 - PDF: 40 satırlık uydurma tabloyla üretildi, bakıldı.
 - Denenmeyenler: gerçek telefonlar ve gerçek projeksiyon.
+
+## Parça 12 - Sesle soru yazma (30 Aralık)
+
+Yeni paket kurulmadı. Konuşmayı yazıya tarayıcının hazır özelliği (Web Speech API) çevirir.
+
+**Kullanımı:** Öğretmen "Yeni soru, Türkiye'nin başkenti neresidir, A şıkkı İstanbul, B şıkkı Ankara, soru tamam" der; yazı forma dolar. "Soru iptal" siler. Soru kendiliğinden gönderilmez. Doğru cevap için sesli komut yoktur, çünkü sınıf duyar.
+
+- `public/sesle-yaz.js` (yeni): bütün iş burada.
+  - `sesCoz()`: duyulan yazıyı kelimelere böler, komutları bulur, soru ve şıkları ayırır. Büyük/küçük harf, noktalama, ş-s, ı-i farkları ve "be şıkkı" gibi okunuşlar sorun olmaz (`sesSade()`).
+  - `sesYaziGeldi()`: tetik sözden önce duyulanı atar. Tetik sözden sonra gelenleri forma yazdırır.
+  - `SES_FORMLARI`: tek soru ve test ekranlarının farkları (nereye yazılacak, nasıl silinecek).
+  - `sesBaslat()`: mikrofonu dinler. Tarayıcı dinlemeyi keserse yeniden başlatır; izin, mikrofon ya da internet yoksa sebebini yazar.
+- `ogretmen.html`: ses paneli ve menüde "Ses ayarları" (tetik söz / bas-konuş, tetik sözü değiştirme, mikrofon denemesi). Ayarlar `localStorage`'da (tarayıcının küçük deposu) durur.
+- `server.js`: mikrofon izni sadece öğretmen sayfası için açıldı (`Permissions-Policy`).
+- `ogrenci.html`: KVKK metnine, sınıf sesinin tarayıcının ses servisine gidebileceği eklendi.
+
+**Bilinmesi gereken:** Tetik söz seçiliyken mikrofon açık olduğu sürece sınıftaki sesler de tarayıcının servisine gider; biz sadece yazıya dökmeyiz. Bunu istemeyen bas-konuşu seçer. Mikrofon, soru hazırlama ekranı dışında kendiliğinden durur.
+
+**Test (geçici kopyada):**
+- Komut tanıma: 25 hazır cümle, 25'i doğru.
+- Ekran: sahte bir ses tanıyıcıyla 42 kontrol, 42'si geçti (tek soru, test, ayarlar, bas-konuş, izin ve internet hataları).
+- Eski özellikler: sunucu testi (91 kontrol) ve ekran taraması yeniden yapıldı, bozulan bir şey yok.
+- Denenmeyen: gerçek mikrofon ve gerçek konuşma.

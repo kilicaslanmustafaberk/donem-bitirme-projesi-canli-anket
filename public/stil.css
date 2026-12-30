@@ -279,9 +279,23 @@ input[type="radio"], input[type="checkbox"] { width: 24px; height: 24px; margin:
 .tur-satiri { display: flex; padding: 6px 0; font-weight: 600; }
 .tur-satiri small, .acik-cevap small { display: block; font-size: 15px; font-weight: 400; color: var(--yazi-soluk); }
 
+/* Sesle yazma paneli: uzun testte de görünsün diye üstte yapışık kalır */
+.ses-paneli { position: sticky; top: 0; z-index: 5; display: grid; gap: 8px; padding: 12px 0; background: var(--zemin); border-bottom: 1px solid var(--ince); }
+.ses-paneli .satir { justify-content: flex-start; }
+.ses-paneli p:empty { display: none; }
+.ses-paneli summary { display: inline-flex; align-items: center; min-height: 44px; color: var(--ana); font-weight: 600; text-decoration: underline; cursor: pointer; }
+.ses-komutlari { display: grid; gap: 6px; margin-bottom: 8px; }
+#sesDugmesi { touch-action: none; user-select: none; -webkit-user-select: none; }
+.ses-durum { font-weight: 600; color: var(--yazi-soluk); }
+.ses-durum::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; border: 2px solid currentColor; }
+[data-durum="bekliyor"] .ses-durum { color: var(--altin); }
+[data-durum="dinliyor"] .ses-durum { color: var(--dogru); }
+[data-durum="dinliyor"] .ses-durum::before { background: currentColor; }
+
 /* Süre kutusu ve "Süresiz" işareti yan yana */
 .sure-satiri { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
 .sure-satiri input[type="number"] { width: 130px; }
+.sure-satiri input[type="text"] { flex: 1; min-width: 180px; }
 
 /* Öğretmenin seçenek satırı: (A) [yazı kutusu] (o) Doğru */
 .secenek-satiri { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }

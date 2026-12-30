@@ -11,6 +11,7 @@ NBP253 dönem projesi. Öğretmen bir oda açar, öğrenciler telefonlarından 4
 - **Öğretmen girişi:** Oda açmak ve geçmişi görmek şifre ister.
 - **Hızlı soru:** Yarışma (puanlı), anket (puansız) ya da açık uçlu (öğrenci cevabını yazar). Öğretmen doğru şıkkı oylama bitince işaretler; "Cevapları göster"e basana kadar öğrenciler ve projeksiyon görmez.
 - **Geçmiş oturumlar:** Kim hangi soruya ne cevap verdi; soruya ve öğrenciye göre süzme, PDF olarak kaydetme, oturum silme.
+- **Sesle soru yazma:** Öğretmen "Yeni soru ... A şıkkı ... Soru tamam" diyerek soruyu yazdırır, kontrol edip kendisi gönderir. Tek soruda ve testte çalışır. Bas-konuş seçeneği vardır.
 - **Test modu:** Birden fazla soru tek seferde gönderilir, öğrenci hepsini cevaplayıp "Cevapları gönder"e basar.
 - **Canlı grafik:** Öğretmen cevapları anında görür; öğrenciler öğretmen "Cevapları göster"e basınca görür.
 - **Puan ve liderlik ekranı:** Doğru cevap sırasına göre 100, 95, 90 ... (en az 5) puan. Öğretmen isterse herkesin ekranında animasyonlu podyum açılır.
@@ -77,6 +78,7 @@ Telefondan (aynı Wi-Fi): http://192.168.1.25:3000
 
 - **Windows güvenlik duvarı:** İlk çalıştırmada Windows "Node.js'e ağ erişimi verilsin mi?" diye sorabilir. Telefonların bağlanabilmesi için **Özel ağlar** için izin verin.
 - **Öğretmen sayfasını sunucu bilgisayarında açın.** Bağlantı şifresiz (HTTP) olduğu için öğretmen sayfası başka bir cihazdan açılırsa şifre, sorular ve öğrenci cevapları Wi-Fi'da korumasız gider. Sayfa bu durumda uyarı gösterir.
+- **Sesle yazma** için Chrome ya da Edge, internet ve mikrofon izni gerekir; öğretmen sayfası `http://localhost:3000` adresinden açılmalıdır. Konuşma, yazıya çevrilmek için tarayıcının internetteki servisine gidebilir. Uygulama ses kaydetmez.
 - **Denemek için farklı cihazlar gerekir.** Hile olmasın diye aynı IP adresinden bir odaya yalnızca bir öğrenci katılabilir. Aynı bilgisayarda iki sekmeyle iki öğrenci olunamaz; her öğrenci için ayrı bir telefon kullanın.
 - **Okul/kampüs Wi-Fi'ı** cihazların birbirini görmesini engelliyorsa telefonlar bağlanamaz. Bu durumda telefondan açılan bir erişim noktası (hotspot) kullanılabilir.
 - **Kişisel veriler (KVKK):** IP adresi ve cihaz türü oda kapandıktan 14 gün sonra kendiliğinden silinir. Adlar ve cevaplar öğretmen silene kadar, en fazla 6 ay saklanır; süre dolunca oturum tamamen silinir. (Temizlik sunucu çalışırken yapılır.) Gerçek veri tabanı (`veri/`) GitHub'a gönderilmez.
@@ -103,6 +105,7 @@ public/              Tarayıcıya giden dosyalar
   projeksiyon.html     Sınıfa yansıtılan sayfa (öğretmen panelinden açılır)
   ogrenci-test.js      Öğrenci tarafında test modu
   ogretmen-test.js     Öğretmen tarafında test modu
+  sesle-yaz.js         Öğretmenin sesle soru yazması
   grafik.js            Sonuç grafiği (Chart.js)
   liderlik.js          Animasyonlu liderlik ekranı
   sayac.js             Geri sayım

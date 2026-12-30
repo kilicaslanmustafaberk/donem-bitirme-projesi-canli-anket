@@ -55,7 +55,9 @@ app.use((istek, yanit, devam) => {
   yanit.setHeader("X-Frame-Options", "DENY");              // Eski tarayıcılar için çerçeve engeli
   yanit.setHeader("X-Content-Type-Options", "nosniff");    // Tarayıcı dosya türünü tahmin etmesin
   yanit.setHeader("Referrer-Policy", "no-referrer");       // Başka sitelere adresimizi gönderme
-  yanit.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  // Mikrofon sadece öğretmen sayfasında açılabilir (sesle soru yazma); öteki sayfalarda kapalı.
+  const mikrofon = istek.path === "/ogretmen.html" ? "(self)" : "()";
+  yanit.setHeader("Permissions-Policy", "camera=(), microphone=" + mikrofon + ", geolocation=()");
   devam();
 });
 
