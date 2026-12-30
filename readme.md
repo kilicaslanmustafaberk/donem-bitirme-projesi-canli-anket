@@ -13,6 +13,7 @@ NBP253 dönem projesi. Öğretmen bir oda açar, öğrenciler telefonlarından 4
 - **Geçmiş oturumlar:** Kim hangi soruya ne cevap verdi; soruya ve öğrenciye göre süzme, PDF olarak kaydetme, oturum silme.
 - **Sesle soru yazma:** Öğretmen "Yeni soru ... A şıkkı ... Soru tamam" diyerek soruyu yazdırır, kontrol edip kendisi gönderir. Tek soruda ve testte çalışır. Bas-konuş seçeneği vardır.
 - **Dosyadan soru alma:** Excel (.xlsx) ve Word (.docx) dosyasındaki sorular önizlenir, hatalılar sebebiyle gösterilir, düzeltilip "Hazır sorular" listesine kaydedilir. Örnek şablonlar uygulamanın içindedir.
+- **Moodle ile soru alışverişi:** Moodle XML ve GIFT dosyalarından çoktan seçmeli ve açık uçlu sorular alınır; hazır sorular Moodle XML dosyası olarak indirilir.
 - **Test modu:** Birden fazla soru tek seferde gönderilir, öğrenci hepsini cevaplayıp "Cevapları gönder"e basar.
 - **Canlı grafik:** Öğretmen cevapları anında görür; öğrenciler öğretmen "Cevapları göster"e basınca görür.
 - **Puan ve liderlik ekranı:** Doğru cevap sırasına göre 100, 95, 90 ... (en az 5) puan. Öğretmen isterse herkesin ekranında animasyonlu podyum açılır.
@@ -83,6 +84,7 @@ Telefondan (aynı Wi-Fi): http://192.168.1.25:3000
 - **Öğretmen sayfasını sunucu bilgisayarında açın.** Bağlantı şifresiz (HTTP) olduğu için öğretmen sayfası başka bir cihazdan açılırsa şifre, sorular ve öğrenci cevapları Wi-Fi'da korumasız gider. Sayfa bu durumda uyarı gösterir.
 - **Sesle yazma** için Chrome ya da Edge, internet ve mikrofon izni gerekir; öğretmen sayfası `http://localhost:3000` adresinden açılmalıdır. Konuşma, yazıya çevrilmek için tarayıcının internetteki servisine gidebilir. Uygulama ses kaydetmez.
 - **Dosyadan soru alma:** Dosya sunucuya yüklenmez, öğretmenin tarayıcısında okunur. En fazla 2 MB ve 100 soru. Eski .xls ve .doc dosyaları önce .xlsx / .docx olarak kaydedilmelidir.
+- **Moodle dosyaları:** Moodle'a bağlanılmaz, sadece dosya okunur ve yazılır. Desteklenmeyen soru türleri atlanır ve listelenir, resimler alınmaz.
 - **Denemek için farklı cihazlar gerekir.** Hile olmasın diye aynı IP adresinden bir odaya yalnızca bir öğrenci katılabilir. Aynı bilgisayarda iki sekmeyle iki öğrenci olunamaz; her öğrenci için ayrı bir telefon kullanın.
 - **Okul/kampüs Wi-Fi'ı** cihazların birbirini görmesini engelliyorsa telefonlar bağlanamaz. Bu durumda telefondan açılan bir erişim noktası (hotspot) kullanılabilir.
 - **Kişisel veriler (KVKK):** IP adresi ve cihaz türü oda kapandıktan 14 gün sonra kendiliğinden silinir. Adlar ve cevaplar öğretmen silene kadar, en fazla 6 ay saklanır; süre dolunca oturum tamamen silinir. (Temizlik sunucu çalışırken yapılır.) Gerçek veri tabanı (`veri/`) GitHub'a gönderilmez.
@@ -112,6 +114,7 @@ public/              Tarayıcıya giden dosyalar
   ogrenci-test.js      Öğrenci tarafında test modu
   ogretmen-test.js     Öğretmen tarafında test modu
   soru-oku.js          Excel ve Word dosyasını soruya çevirir, hataları bulur
+  moodle.js            Moodle XML ve GIFT dosyasını okur, Moodle XML yazar
   hazir-sorular.js     Derste hazır sorulardan seçme
   sesle-yaz.js         Öğretmenin sesle soru yazması
   grafik.js            Sonuç grafiği (Chart.js)

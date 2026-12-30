@@ -23,7 +23,7 @@ document.querySelectorAll('[data-gorunum="gorunumHazir"]').forEach((dugme) => du
 
 function hazirListesiniCiz() {
   hazirNot.textContent = hazirlar.length === 0
-    ? "Henüz hazır soru yok. Excel ya da Word dosyasından soru alınca burada görünür."
+    ? "Henüz hazır soru yok. Excel, Word ya da Moodle dosyasından soru alınca burada görünür."
     : "Bir soruyu tek başına sor ya da birkaçını işaretleyip teste koy.";
   hazirListe.replaceChildren(...hazirlar.map((soru) => {
     const satir = document.createElement("li");

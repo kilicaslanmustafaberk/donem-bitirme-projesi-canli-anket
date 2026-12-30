@@ -1,5 +1,6 @@
 // soru-oku.js - Excel ve Word dosyasından gelen bilgiyi soru listesine çevirir (Parça 13).
 // Dosyanın içini iki hazır kütüphane açar: Excel'i read-excel-file, Word'ü mammoth.
+// Moodle dosyalarını moodle.js okur (Parça 14).
 // Bu dosya onların verdiği satırları okur ve hataları bulur. Sayfa kısmı sorular.html içindedir.
 //
 // Her soru şu şekle çevrilir:
@@ -18,14 +19,18 @@ function bosSoru(yer) {
 }
 
 // ---------- DOSYAYI AÇ ----------
-// Döndürdüğü: soru listesi. Dosya uygun değilse, öğretmene gösterilecek yazıyla hata fırlatır.
+// Döndürdüğü: { sorular, atlananlar }. atlananlar sadece Moodle dosyalarında dolu olabilir. Dosya uygun değilse, öğretmene gösterilecek yazıyla hata fırlatır.
 async function dosyadanSorular(dosya) {
   const uzanti = dosya.name.split(".").pop().toLowerCase();
   if (uzanti === "xls" || uzanti === "doc") throw new Error("Bu eski bir dosya türü. Dosyayı ." + uzanti + "x olarak kaydedip yeniden seç.");
-  if (uzanti !== "xlsx" && uzanti !== "docx") throw new Error("Sadece Excel (.xlsx) ve Word (.docx) dosyası seçilebilir.");
+  if (!["xlsx", "docx", "xml", "gift", "txt"].includes(uzanti)) throw new Error("Sadece Excel (.xlsx), Word (.docx) ve Moodle (.xml, .gift, .txt) dosyası seçilebilir.");
   if (dosya.size > DOSYA_SINIRI) throw new Error("Dosya çok büyük. En fazla 2 MB olabilir.");
 
   const icerik = await dosya.arrayBuffer();
+  if (uzanti === "xml" || uzanti === "gift" || uzanti === "txt") {
+    const yazi = dosyaYazisi(icerik);                            // moodle.js
+    return sinirKontrolu(uzanti === "xml" ? moodleXmlCoz(yazi) : giftCoz(yazi));
+  }
   // .xlsx ve .docx aslında zip paketidir; bütün zip dosyaları "PK" harfleriyle başlar.
   // Uzantısı değiştirilmiş başka bir dosyayı böyle yakalarız.
   const ilk = new Uint8Array(icerik.slice(0, 2));
@@ -40,8 +45,12 @@ async function dosyadanSorular(dosya) {
     }
   }
   if (!sorular) throw new Error("Dosya açılamadı. Bozuk, şifreli ya da başka türde bir dosya olabilir.");
-  if (sorular.length > SORU_SINIRI) throw new Error("Dosyada " + sorular.length + " soru var. En fazla " + SORU_SINIRI + " soru alınabilir; dosyayı böl.");
-  return sorular;
+  return sinirKontrolu({ sorular, atlananlar: [] });
+}
+function sinirKontrolu(sonuc) {
+  const sayi = sonuc.sorular.length;
+  if (sayi > SORU_SINIRI) throw new Error("Dosyada " + sayi + " soru var. En fazla " + SORU_SINIRI + " soru alınabilir; dosyayı böl.");
+  return sonuc;
 }
 function anlasilirHata(yazi) {
   return Object.assign(new Error(yazi), { anlasilir: true });

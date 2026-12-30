@@ -9,7 +9,7 @@
 </head>
 <body>
   <!-- HAZIR SORULAR: sadece şifreyle girmiş öğretmen kullanır.
-       Excel/Word dosyası sunucuya yüklenmez; bu sayfada, öğretmenin tarayıcısında okunur. -->
+       Excel/Word/Moodle dosyası sunucuya yüklenmez; bu sayfada, öğretmenin tarayıcısında okunur. -->
   <header class="ust-serit">
     <span class="logo">Canlı Anket</span>
     <div class="ust-dugmeler">
@@ -32,18 +32,23 @@
     <section class="grup">
       <div class="yakin">
         <h2>Dosyadan soru al</h2>
-        <p>Örnek şablonu indir, sorularını yaz ve dosyayı seç. Kaydetmeden önce soruları burada görürsün.</p>
+        <p>Örnek şablonu doldur ya da Moodle'dan indirdiğin soru dosyasını kullan. Kaydetmeden önce soruları burada görürsün.</p>
         <div class="satir">
           <a class="sablon-baglantisi" href="sablonlar/soru-sablonu.xlsx" download>Excel şablonunu indir</a>
           <a class="sablon-baglantisi" href="sablonlar/soru-sablonu.docx" download>Word şablonunu indir</a>
         </div>
       </div>
       <div class="alan">
-        <label for="dosya">Excel (.xlsx) ya da Word (.docx) dosyası, en fazla 2 MB</label>
-        <input id="dosya" type="file" accept=".xlsx,.docx">
+        <label for="dosya">Excel (.xlsx), Word (.docx) ya da Moodle (.xml, .gift, .txt) dosyası, en fazla 2 MB</label>
+        <input id="dosya" type="file" accept=".xlsx,.docx,.xml,.gift,.txt">
       </div>
       <p id="dosyaHata" class="hata" role="alert"></p>
       <p id="mesaj" role="status"></p>
+      <!-- Moodle dosyasından alınamayan sorular ve sebepleri -->
+      <div id="atlananBolumu" class="yakin gizli" role="status">
+        <h3 id="atlananBaslik"></h3>
+        <ul id="atlananlar" class="atlananlar"></ul>
+      </div>
     </section>
 
     <!-- Dosya seçilince görünür -->
@@ -63,6 +68,10 @@
     <section class="yakin">
       <h2>Kayıtlı sorular</h2>
       <p id="listeNotu"></p>
+      <div id="moodleBolumu" class="yakin gizli">
+        <div><button id="moodleDugmesi" class="ikincil" type="button">Moodle dosyası olarak indir</button></div>
+        <p id="moodleNotu" role="status"></p>
+      </div>
       <ul id="hazirListe" class="liste hazir-liste"></ul>
     </section>
   </main>
@@ -71,6 +80,7 @@
   <script src="/kutuphane/excel/read-excel-file.min.js"></script>
   <script src="/kutuphane/mammoth.browser.min.js"></script>
   <script src="soru-oku.js"></script>
+  <script src="moodle.js"></script>
   <script>
     const al = (id) => document.getElementById(id);
     let onizlenen = [];                                       // Dosyadan okunan, henüz KAYDEDİLMEMİŞ sorular
@@ -104,9 +114,13 @@
       al("dosyaHata").textContent = "";
       onizlenen = [];
       onizlemeyiCiz();
+      atlananlariYaz([]);
       al("mesaj").textContent = "Dosya okunuyor...";
       try {
-        onizlenen = await dosyadanSorular(dosya);             // soru-oku.js
+        const sonuc = await dosyadanSorular(dosya);           // soru-oku.js
+        onizlenen = sonuc.sorular;
+        atlananlariYaz(sonuc.atlananlar);
+        if (onizlenen.length === 0) al("dosyaHata").textContent = "Bu dosyada alınabilecek soru yok.";
       } catch (hata) {
         al("dosyaHata").textContent = hata.message;
       }
@@ -115,6 +129,12 @@
       onizlemeyiCiz();
       if (onizlenen.length > 0) al("onizlemeBaslik").focus();
     });
+
+    function atlananlariYaz(liste) {
+      al("atlananBolumu").classList.toggle("gizli", liste.length === 0);
+      al("atlananBaslik").textContent = liste.length + " soru atlandı";
+      al("atlananlar").replaceChildren(...liste.map((yazi) => eleman("li", yazi)));
+    }
 
     // ---------- ÖNİZLEME ----------
     function onizlemeyiCiz() {
@@ -229,9 +249,12 @@
     });
 
     // ---------- KAYITLI SORULAR ----------
+    let kayitli = [];                                         // Sunucudaki liste (en yeni üstte)
     async function listeyiCiz() {
       const sorular = await iste("hazir-sorular");
       if (sorular.hata) { al("dosyaHata").textContent = sorular.hata; return; }
+      kayitli = sorular;
+      al("moodleBolumu").classList.toggle("gizli", sorular.length === 0);
       al("sayfa").classList.remove("gizli");
       al("listeNotu").textContent = sorular.length === 0
         ? "Henüz kayıtlı soru yok."
@@ -254,6 +277,28 @@
         return satir;
       }));
     }
+
+    // ---------- MOODLE'A AKTAR ----------
+    // Dosya burada, tarayıcıda hazırlanır. İçinde sadece sorular vardır, öğrenci bilgisi yoktur.
+    // Geri alırken sınır 100 soru olduğu için 100'den fazlası birkaç dosyaya bölünür.
+    al("moodleDugmesi").addEventListener("click", () => {
+      const sirali = [...kayitli].reverse();                  // Eklendikleri sırayla
+      const dosyaSayisi = Math.ceil(sirali.length / SORU_SINIRI);
+      for (let i = 0; i < dosyaSayisi; i++) {
+        const yazi = moodleXmlYaz(sirali.slice(i * SORU_SINIRI, (i + 1) * SORU_SINIRI));   // moodle.js
+        // Blob = bellekteki dosya. Geçici bir bağlantıya basılmış gibi yapıp indiriyoruz.
+        const adres = URL.createObjectURL(new Blob([yazi], { type: "application/xml" }));
+        const baglanti = document.createElement("a");
+        baglanti.href = adres;
+        baglanti.download = "moodle-sorular" + (dosyaSayisi > 1 ? "-" + (i + 1) : "") + ".xml";
+        baglanti.click();
+        setTimeout(() => URL.revokeObjectURL(adres), 10000);  // Bellekten sil
+      }
+      const eksik = sirali.filter((s) => s.tur !== "acik" && s.dogruSira === null).length;
+      al("moodleNotu").textContent = sirali.length + " soru indirildi. Moodle'da soru bankasının içe aktarma sayfasında \"Moodle XML\" biçimini seç." +
+        (eksik > 0 ? " " + eksik + " sorunun doğru cevabı kayıtlı değil; Moodle bunları kabul etmeyebilir." : "");
+    });
+
     listeyiCiz();
   </script>
 </body>

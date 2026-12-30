@@ -673,6 +673,7 @@ body.liderlik-acik { overflow: hidden; }   /* Arkadaki sayfa kaymasın */
 .onizleme .hatali summary small { color: var(--yanlis); font-weight: 600; }
 .onizleme-govde { display: grid; gap: 14px; padding: 4px 0 24px; }
 .onizleme-govde .secenek-satiri { margin: 0; }
+.atlananlar { display: grid; gap: 8px; padding-left: 20px; overflow-wrap: anywhere; }
 input[type="file"] { font: inherit; max-width: 100%; min-height: 52px; padding: 10px; color: var(--yazi); border: 2px dashed var(--cizgi); border-radius: 10px; }
 
 /* Yazdırırken: düğmeler ve süzgeçler çıkmaz, tablo beyaz kâğıda siyah yazılır */

@@ -523,3 +523,27 @@ Yeni paket kurulmadı. Konuşmayı yazıya tarayıcının hazır özelliği (Web
 - Yeni özellik: 43 kontrol, 43'ü geçti. İki şablon, 10 satırlık hatalı dosya, sahte, bozuk, büyük ve yanlış türde dosyalar, girişsiz istek, tek soruda ve testte kullanma bunların içinde.
 - Eski özellikler: sunucu (91), sesle yazma (42) ve ekran taraması (450) yeniden yapıldı, bozulan bir şey yok.
 - Denenmeyen: gerçek Microsoft Excel ve Word ile kaydedilmiş dosyalar (deneme dosyaları LibreOffice ile üretildi).
+
+## Parça 14 - Moodle soru aktarımı (31 Aralık)
+
+Moodle, okulların kullandığı ders sitesidir. Moodle'a bağlanmıyoruz; sadece onun soru dosyalarını okuyup yazıyoruz. Yeni paket kurulmadı, sunucu ve veri tabanı değişmedi.
+
+**Kullanımı:** Hazır sorular sayfasında Moodle dosyası (.xml, .gift, .txt) seçilir, sorular Parça 13'teki önizlemeye gelir. "Moodle dosyası olarak indir" düğmesi kayıtlı soruların hepsini Moodle XML dosyası yapar.
+
+- `public/moodle.js` (yeni):
+  - `moodleXmlCoz()`: XML dosyasını okur. XML, bilgiyi etiketlerle yazan bir dosya biçimidir; HTML'e benzer.
+  - `giftCoz()`: GIFT dosyasını okur. GIFT'te `=` doğru şık, `~` yanlış şık, `{}` açık uçlu demektir.
+  - `duzYazi()`: Moodle'dan gelen HTML'li yazıyı düz yazıya çevirir. İçindeki kod çalışmaz.
+  - `soruyuKur()`: iki okuyucunun ortak kısmı; şıkları ve doğru cevabı yerleştirir.
+  - `moodleXmlYaz()`: hazır soruları Moodle XML yazısına çevirir.
+- `public/soru-oku.js`: yeni dosya türlerini tanır; sonuçla birlikte atlanan soruları da verir.
+- `public/sorular.html`: atlanan sorular listesi ve indirme düğmesi.
+
+**Neler alınmaz:** doğru/yanlış, kısa cevap, eşleştirme, sayısal ve boşluk doldurma soruları ile birden çok doğru cevabı olanlar. Hepsi sebebiyle listelenir. Resimli soru uyarıyla gelir.
+
+**Güvenlik:** İçinde DOCTYPE olan XML kabul edilmez; küçük bir dosya bununla bilgisayarı kilitleyecek kadar büyüyebilir (XML bombası). İndirilen dosyada öğrenci bilgisi yoktur.
+
+**Test (geçici kopyada):**
+- Moodle: 28 kontrol, 28'i geçti. Dışa aktarılan 9 soru (içinde `<`, `&`, tırnak, emoji, satır sonu, en uzun yazılar olanlar da var) geri alınınca birebir aynı geldi.
+- Parça 13 testi (43) yeniden yapıldı, bozulan bir şey yok.
+- Denenmeyen: gerçek bir Moodle sitesi. Doğru cevabı kayıtlı olmayan çoktan seçmeli soruları Moodle kabul etmeyebilir; sayfa bunu söyler.
