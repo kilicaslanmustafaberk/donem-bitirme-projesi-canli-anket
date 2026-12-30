@@ -421,7 +421,7 @@ Hoca sunum şablonu (nbp253-sunum-sablonu.pptx), yönergesi ve kullanım rehberi
 
 ## Parça 10 - Yeni tasarım ve projeksiyon sayfası (30 Aralık)
 
-Yeni paket kurulmadı. Üç taslaktan (`tasarim-taslaklari/`) ekip "A - Adım adım"ı seçti ve bütün sayfalara uygulandı.
+Yeni paket kurulmadı. Üç taslaktan (sadece bizim bilgisayarımızda duruyor) ekip "A - Adım adım"ı seçti ve bütün sayfalara uygulandı.
 
 **Neden değişti?** Eski öğretmen ekranında aynı anda 6 kart ve 10 düğme vardı; telefonda sayfa yaklaşık 3,5 ekran boyundaydı. Bazı yazı ve çerçevelerin rengi zeminden yeterince ayrılmıyordu.
 
