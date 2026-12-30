@@ -85,6 +85,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Parça 14'te Claude'un seçtiği ayrıntılar (istenirse değişir): yeni kütüphane yok; doğru/yanlış, kısa cevap, eşleştirme gibi türler ve birden çok doğrulu sorular atlanıp listelenir; resimli soru uyarı alır; dışa aktarma listedeki bütün soruları verir, 100'den fazlası birkaç dosyaya bölünür.
 - Parça 15: İkinci güvenlik denetiminde 6 yeni açık bulundu ve düzeltildi (GUVENLIK-RAPORU.md). Başka cihazdan IPv6 ile bağlanılamaz; QR koddaki adres zaten IPv4'tür.
 - Parça 15 eki: Hoca projeksiyonu "Yinele" ile kullandığı için öğretmen paneline "Tek ekran modu" eklendi (seçenek A). Kapalı gelir, menüden açılır, tarayıcıda hatırlanır.
+- Parça 15 eki: Veri tabanına `okunakli_cevaplar` görünümü eklendi (Katılımcı Adı, Soru, Cevap, Doğru/Yanlış). Tablolar ayrı kaldı, veri kopyalanmadı.
 - Parça 10 uygulaması: öğretmen adımları şimdilik 3 tane (Hazırla, Oylat, Göster). "Doğru şıkkı işaretle" adımı yeni cevap akışıyla birlikte Parça 11'de eklenecek. Süre bitince cevabın kendiliğinden açıklanması da o zamana kadar eskisi gibi.
 - GitHub geçmişi (30 Aralık): commit'lerden Claude satırı kaldırıldı, e-posta yerine GitHub'ın gizli adresi kullanıldı ve `main` yeniden gönderildi. Dosyalar değişmedi. Eski geçmişin yedeği `veri/yedek/` klasöründe (sadece yerelde).
 
@@ -93,7 +94,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 
 Kalan işler (ekipte):
 - Parça 10-15'in elle denemesi: gerçek telefon, projeksiyon (Yinele + tek ekran modu), mikrofon, Microsoft Excel ve Word ile kaydedilmiş dosya, gerçek Moodle.
-- Ana dalı (`main`) GitHub'a gönderme onayı. (`iyilestirmeler` dalı 31 Aralık'ta bu bilgisayardaki ana dala birleştirildi.)
+- `iyilestirmeler` dalı 31 Aralık'ta ana dala birleştirildi ve GitHub'a gönderildi. Bundan sonraki commit'ler ayrıca gönderilir.
 - 3 Ocak 23.00'e kadar teslim zip'ini gönderme.
 
 Hazırlıkta yapılanlar:

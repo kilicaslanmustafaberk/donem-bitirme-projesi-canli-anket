@@ -216,6 +216,7 @@ Bütün testler geçici kopyalarda, uydurma isimlerle yapıldı. Gerçek veri ta
 | Excel, Word ve hazır sorular | Tarayıcıda, iyi ve bozuk dosyalarla | 43 | 43 |
 | Moodle XML ve GIFT | Tarayıcıda, dışa aktarıp geri alma dahil | 28 | 28 |
 | Tek ekran modu | Tarayıcıda; mod açık ve kapalı, bütün soru türleri ve test | 51 | 51 |
+| Okunaklı cevap listesi (`okunakli_cevaplar`) | Boş, dolu ve eski düzendeki veri tabanı kopyalarıyla | 15 | 15 |
 
 Ekran taramasında projeksiyon için iki uyarı çıktı; pencere boyutu değişirken ölçüm erken alındığı için oldu, beklenince yazı sığıyor (hata değil).
 

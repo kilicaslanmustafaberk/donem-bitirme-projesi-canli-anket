@@ -109,6 +109,30 @@ function tablolariOlustur() {
       ip        TEXT,
       zaman     TEXT NOT NULL
     );
+
+    -- Görünüm (VIEW) = kayıtlı sorgu. Numaraları ada ve yazıya çevirip cevapları tek listede gösterir.
+    -- Veri kopyalamaz, her açılışta tablolardan okur. DB Browser'da elle bakmak içindir, uygulama kullanmaz.
+    CREATE VIEW IF NOT EXISTS okunakli_cevaplar AS
+    SELECT
+      o.kod AS "Oda",
+      datetime(c.zaman, 'localtime') AS "Tarih",
+      COALESCE(k.isim, '(silinmiş)') AS "Katılımcı Adı",
+      s.metin AS "Soru",
+      COALESCE(sec.metin, c.metin) AS "Cevap",
+      CASE
+        WHEN os.puanli = 0 THEN 'Puansız'
+        WHEN os.dogru_secenek_id IS NULL THEN 'Açıklanmadı'
+        WHEN c.secenek_id = os.dogru_secenek_id THEN 'Doğru'
+        ELSE 'Yanlış'
+      END AS "Doğru/Yanlış",
+      c.puan AS "Puan"
+    FROM cevaplar c
+    JOIN oturum_sorulari os ON os.id = c.oturum_soru_id
+    JOIN oturumlar o ON o.id = os.oturum_id
+    JOIN sorular s ON s.id = os.soru_id
+    LEFT JOIN secenekler sec ON sec.id = c.secenek_id
+    LEFT JOIN katilimcilar k ON k.id = c.katilimci_id
+    ORDER BY c.id DESC;
   `);
 }
 

@@ -5,13 +5,8 @@
 -- Kayıtlar uygulamanın kendi kodu (db.js) ile oluşturuldu; puanlar doğru cevap sırasına göre 100, 95, 90 ...
 -- Yükleme: sqlite3 ornek.db < veritabani-ornek.sql  (ya da DB Browser for SQLite: File > Import > Database from SQL file)
 --
--- Örnek sorgu (kim, hangi soruya ne cevap verdi):
---   SELECT s.metin AS soru, k.isim AS ogrenci, COALESCE(sec.metin, c.metin) AS cevap, c.puan
---   FROM cevaplar c
---   JOIN oturum_sorulari os ON os.id = c.oturum_soru_id
---   JOIN sorular s ON s.id = os.soru_id
---   JOIN katilimcilar k ON k.id = c.katilimci_id
---   LEFT JOIN secenekler sec ON sec.id = c.secenek_id;
+-- Kim, hangi soruya ne cevap verdi (okunaklı liste, dosyanın sonundaki görünüm):
+--   SELECT * FROM okunakli_cevaplar;
 
 PRAGMA foreign_keys = OFF;
 BEGIN TRANSACTION;
@@ -169,5 +164,29 @@ CREATE TABLE olaylar (
 );
 INSERT INTO olaylar (id, oda_kod, tur, ayrinti, ip, zaman) VALUES (1, NULL, 'cok-yanlis-kod', 'son denenen kod: 1234', '10.0.0.99', '2026-12-31 08:10:00');
 INSERT INTO olaylar (id, oda_kod, tur, ayrinti, ip, zaman) VALUES (2, '4821', 'ip-siniri', 'ad: Ayşe İki', '10.0.0.11', '2026-12-31 08:10:00');
+
+-- Görünüm (VIEW) = kayıtlı sorgu. Numaraları ada ve yazıya çevirip cevapları tek listede gösterir.
+-- Veri kopyalamaz, her açılışta tablolardan okur. DB Browser'da elle bakmak içindir, uygulama kullanmaz.
+CREATE VIEW okunakli_cevaplar AS
+SELECT
+  o.kod AS "Oda",
+  datetime(c.zaman, 'localtime') AS "Tarih",
+  COALESCE(k.isim, '(silinmiş)') AS "Katılımcı Adı",
+  s.metin AS "Soru",
+  COALESCE(sec.metin, c.metin) AS "Cevap",
+  CASE
+    WHEN os.puanli = 0 THEN 'Puansız'
+    WHEN os.dogru_secenek_id IS NULL THEN 'Açıklanmadı'
+    WHEN c.secenek_id = os.dogru_secenek_id THEN 'Doğru'
+    ELSE 'Yanlış'
+  END AS "Doğru/Yanlış",
+  c.puan AS "Puan"
+FROM cevaplar c
+JOIN oturum_sorulari os ON os.id = c.oturum_soru_id
+JOIN oturumlar o ON o.id = os.oturum_id
+JOIN sorular s ON s.id = os.soru_id
+LEFT JOIN secenekler sec ON sec.id = c.secenek_id
+LEFT JOIN katilimcilar k ON k.id = c.katilimci_id
+ORDER BY c.id DESC;
 
 COMMIT;

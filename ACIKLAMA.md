@@ -579,3 +579,18 @@ Moodle, okulların kullandığı ders sitesidir. Moodle'a bağlanmıyoruz; sadec
 - Sunucu ve veri tabanı değişmedi. Mod sadece öğretmenin ekranında neyin göründüğünü değiştirir.
 
 **Test (geçici kopyada):** Mod açık ve kapalıyken anket, yarışma, açık uçlu soru ve test denendi: 51 kontrol, 51'i geçti. Gerçek projeksiyonla denenmedi.
+
+### Parça 15 eki: Okunaklı cevap listesi
+
+**Neden?** `cevaplar` tablosunda ad ve soru yerine numaralar var. Veri tabanını elle açan biri kimin ne cevap verdiğini okuyamıyordu.
+
+**Nasıl çalışır?**
+- `db.js`: `okunakli_cevaplar` adında bir **görünüm** (VIEW) eklendi. Görünüm, kayıtlı bir sorgudur; tablo gibi açılır ama veri saklamaz. Her açılışta `JOIN` ile numaraları kullanıp adı, soruyu ve cevabı yan yana getirir.
+- Sütunlar: Oda, Tarih, Katılımcı Adı, Soru, Cevap, Doğru/Yanlış, Puan. En yeni cevap en üsttedir.
+- Sahibi silinmiş cevaplarda "(silinmiş)" yazar. Ankette ve açık uçluda "Puansız", doğru şık işaretlenmediyse "Açıklanmadı" yazar.
+- Tablolar ve kayıtlar değişmedi. Bir oturum silinince listeden de kendiliğinden çıkar. Uygulama bu görünümü kullanmaz, öğrencilere ve projeksiyona bir şey gitmez.
+- `veritabani-ornek.sql`: aynı görünüm eklendi.
+
+**Nasıl açılır?** Sunucu bir kez başlatılır. Sonra DB Browser'da Browse Data sekmesinde `okunakli_cevaplar` seçilir.
+
+**Test (geçici kopyada):** 15 kontrol, 15'i geçti. Liste, "Geçmiş oturumlar" sayfasıyla aynı sonucu verdi.

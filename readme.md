@@ -97,6 +97,8 @@ Telefondan (aynı Wi-Fi): http://192.168.1.25:3000
 - [DB Browser for SQLite](https://sqlitebrowser.org) ile: **File → Import → Database from SQL file** menüsünden dosyayı seçip yeni bir veri tabanı olarak kaydedin.
 - Ya da `sqlite3` komut satırı aracıyla: `sqlite3 ornek.db < veritabani-ornek.sql`
 
+Tablolar birbirine numaralarla bağlıdır. Cevapları ad ve yazıyla okumak için **Browse Data** sekmesinde `okunakli_cevaplar` görünümünü seçin: Oda, Tarih, Katılımcı Adı, Soru, Cevap, Doğru/Yanlış, Puan.
+
 ## Klasör yapısı
 
 ```
