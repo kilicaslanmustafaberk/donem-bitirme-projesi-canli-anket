@@ -41,7 +41,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - 2 Aralık: Tarihler sadece üst sınır. Parçalar mümkün olduğunca erken bitirilecek.
 - 2 Aralık: Öğrenci sayfayı yenileyince otomatik olarak odasına dönecek. Öğrenciye "Odadan Çık" düğmesi eklenecek.
 - 2 Aralık: CSS tasarımı en sona, Parça 7.5 olarak eklendi.
-- 2 Aralık: Commit'lere Efe'nin satırına ek olarak Claude'un Co-Authored-By satırı da eklenecek.
+- 2 Aralık: Commit'lere Efe'nin satırına ek olarak Claude'un Co-Authored-By satırı da eklenecek. (30 Aralık'ta değişti: commit'lere Claude satırı eklenmez, sadece Berk ve Efe görünür.)
 - Parça 4: Grafik için Chart.js seçildi (npm ile kuruldu, kendi sunucumuzdan veriliyor).
 - Parça 4: Öğrenciler grafiği oy verdikten sonra görecek. Öğretmen her zaman canlı görür.
 - Parça 5: Puan doğru cevap sırasına göre: 100, 95, 90 ... en az 5. Yanlış = 0.
@@ -71,6 +71,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Geçmiş oturum tablosu (soru, öğrenci adı, cevabı, doğru/yanlış) telefonda da açılabilen bir dosya olarak dışa aktarılacak (PDF düşünülüyor). Yöntem Parça 11'de sorulacak.
 - En sonda kolaydan zora kapsamlı güvenlik denetimi yapılacak (Parça 15'in ilk adımı).
 - Süre bitince sadece oylama kapanır, cevap kendiliğinden açıklanmaz. Sıra puanı "Cevapları göster"e basılınca hesaplanır. Ad soyad sınırı 50 karakter olur.
+- Tasarım seçimi: Taslak A (Adım adım) uygulanacak.
 - Hosting (uygulamayı internete taşıma) teslimden sonraya bırakıldı.
 
 ## Sıradaki parça
