@@ -27,7 +27,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 12 | Sesle soru yazma | 2 Ocak | bitti (gerçek sesle deneme ekipte) |
 | Parça 13 | Excel ve Word'den soru alma | 2 Ocak | bitti |
 | Parça 14 | Moodle soru aktarımı | 3 Ocak öğlen | bitti (gerçek Moodle'da denenmedi) |
-| Parça 15 | Son kontrol, belgeler, ana dala birleştirme | 3 Ocak 20.00 | bekliyor (her durumda yapılacak) |
+| Parça 15 | Son kontrol, belgeler, ana dala birleştirme | 3 Ocak 20.00 | bitti (elle deneme ve birleştirme onayı ekipte) |
 
 ## Alınan kararlar
 - Parça 1: Sunucu için Express + Socket.IO kullanılacak.
@@ -83,13 +83,17 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Parça 13'te Claude'un seçtiği ayrıntılar (istenirse değişir): dosya en fazla 2 MB ve 100 soru; Excel'in sadece ilk sayfası okunur; dosyadaki resimler alınmaz; aynı soru listeye ikinci kez eklenmez; açık uçlu soru teste konmaz.
 - 31 Aralık: Ekip, uygulamayı kendi gözüyle denemeyi en sona (Parça 15'e) bıraktı. Parça 10-14'ün kontrol listeleri o zaman yapılacak.
 - Parça 14'te Claude'un seçtiği ayrıntılar (istenirse değişir): yeni kütüphane yok; doğru/yanlış, kısa cevap, eşleştirme gibi türler ve birden çok doğrulu sorular atlanıp listelenir; resimli soru uyarı alır; dışa aktarma listedeki bütün soruları verir, 100'den fazlası birkaç dosyaya bölünür.
+- Parça 15: İkinci güvenlik denetiminde 6 yeni açık bulundu ve düzeltildi (GUVENLIK-RAPORU.md). Başka cihazdan IPv6 ile bağlanılamaz; QR koddaki adres zaten IPv4'tür.
 - Parça 10 uygulaması: öğretmen adımları şimdilik 3 tane (Hazırla, Oylat, Göster). "Doğru şıkkı işaretle" adımı yeni cevap akışıyla birlikte Parça 11'de eklenecek. Süre bitince cevabın kendiliğinden açıklanması da o zamana kadar eskisi gibi.
 - GitHub geçmişi (30 Aralık): commit'lerden Claude satırı kaldırıldı, e-posta yerine GitHub'ın gizli adresi kullanıldı ve `main` yeniden gönderildi. Dosyalar değişmedi. Eski geçmişin yedeği `veri/yedek/` klasöründe (sadece yerelde).
 
 ## Sıradaki parça
-**2. aşama (30 Aralık):** Proje hocaya sunuldu, hoca iyileştirme istedi. Final teslim 3 Ocak Pazar 23.00. Parça 10 (tasarım), Parça 11 (veri tabanı, cevap akışı, geçmiş oturumlar), Parça 12 (sesle soru yazma), Parça 13 (Excel ve Word'den soru alma) ve Parça 14 (Moodle soru aktarımı) bitti. Sıradaki: **Parça 15 - Son kontrol** (ilk adımı güvenlik denetimi).
+**2. aşama (30 Aralık):** Proje hocaya sunuldu, hoca iyileştirme istedi. Final teslim 3 Ocak Pazar 23.00. Parça 10 (tasarım), Parça 11 (veri tabanı, cevap akışı, geçmiş oturumlar), Parça 12 (sesle soru yazma), Parça 13 (Excel ve Word'den soru alma) ve Parça 14 (Moodle soru aktarımı) bitti. Parça 15'in kod, test ve belge işleri de bitti. Yol haritasında başka parça yok.
 
-Parça 15'te güncellenecekler: `veritabani-ornek.sql` eski tabloları gösteriyor; KOD-ACIKLAMASI, AI-KULLANIM, rapor, sunum ve zip de eski sürüme ait.
+Kalan işler (ekipte):
+- Parça 10-15'in elle denemesi: gerçek telefon, projeksiyon, mikrofon, Microsoft Excel ve Word ile kaydedilmiş dosya, gerçek Moodle.
+- `iyilestirmeler` dalını ana dala birleştirme onayı.
+- 3 Ocak 23.00'e kadar teslim zip'ini gönderme.
 
 Hazırlıkta yapılanlar:
 - Çalışan son hal `main` dalında (22 Aralık'taki son commit). Yeni işler `iyilestirmeler` dalında yapılıyor.

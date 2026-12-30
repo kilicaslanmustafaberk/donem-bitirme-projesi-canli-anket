@@ -19,7 +19,7 @@ NBP253 dönem projesi. Öğretmen bir oda açar, öğrenciler telefonlarından 4
 - **Puan ve liderlik ekranı:** Doğru cevap sırasına göre 100, 95, 90 ... (en az 5) puan. Öğretmen isterse herkesin ekranında animasyonlu podyum açılır.
 - **Geri sayım:** Soruya süre konabilir; öğrenci telefonunda son 5 saniyede bip sesi çalar (kapatılabilir).
 - **Odayı kapat**, öğrenciyi odadan çıkarma, aydınlık/karanlık tema, telefona uygun tasarım.
-- **Güvenlik:** Aynı IP'den bir odaya tek kişi, çift oy engeli, yanlış kod denemesine bekleme, hız sınırı, güvenlik başlıkları. Ayrıntılar: [GUVENLIK-RAPORU.md](GUVENLIK-RAPORU.md).
+- **Güvenlik:** Aynı IP'den bir odaya tek kişi, çift oy engeli, yanlış kod denemesine bekleme, hız ve bağlantı sınırı, güvenlik başlıkları. Ayrıntılar: [GUVENLIK-RAPORU.md](GUVENLIK-RAPORU.md).
 
 ## Kullanılan teknolojiler
 
@@ -85,7 +85,7 @@ Telefondan (aynı Wi-Fi): http://192.168.1.25:3000
 - **Sesle yazma** için Chrome ya da Edge, internet ve mikrofon izni gerekir; öğretmen sayfası `http://localhost:3000` adresinden açılmalıdır. Konuşma, yazıya çevrilmek için tarayıcının internetteki servisine gidebilir. Uygulama ses kaydetmez.
 - **Dosyadan soru alma:** Dosya sunucuya yüklenmez, öğretmenin tarayıcısında okunur. En fazla 2 MB ve 100 soru. Eski .xls ve .doc dosyaları önce .xlsx / .docx olarak kaydedilmelidir.
 - **Moodle dosyaları:** Moodle'a bağlanılmaz, sadece dosya okunur ve yazılır. Desteklenmeyen soru türleri atlanır ve listelenir, resimler alınmaz.
-- **Denemek için farklı cihazlar gerekir.** Hile olmasın diye aynı IP adresinden bir odaya yalnızca bir öğrenci katılabilir. Aynı bilgisayarda iki sekmeyle iki öğrenci olunamaz; her öğrenci için ayrı bir telefon kullanın.
+- **Denemek için farklı cihazlar gerekir.** Hile olmasın diye aynı IP adresinden bir odaya yalnızca bir öğrenci katılabilir. Aynı bilgisayarda iki sekmeyle iki öğrenci olunamaz; her öğrenci için ayrı bir telefon kullanın. Bağlantı için ekrandaki `192.168...` biçimindeki adres kullanılmalıdır; IPv6 adresleri kabul edilmez.
 - **Okul/kampüs Wi-Fi'ı** cihazların birbirini görmesini engelliyorsa telefonlar bağlanamaz. Bu durumda telefondan açılan bir erişim noktası (hotspot) kullanılabilir.
 - **Kişisel veriler (KVKK):** IP adresi ve cihaz türü oda kapandıktan 14 gün sonra kendiliğinden silinir. Adlar ve cevaplar öğretmen silene kadar, en fazla 6 ay saklanır; süre dolunca oturum tamamen silinir. (Temizlik sunucu çalışırken yapılır.) Gerçek veri tabanı (`veri/`) GitHub'a gönderilmez.
 

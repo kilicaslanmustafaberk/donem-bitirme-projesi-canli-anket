@@ -547,3 +547,23 @@ Moodle, okulların kullandığı ders sitesidir. Moodle'a bağlanmıyoruz; sadec
 - Moodle: 28 kontrol, 28'i geçti. Dışa aktarılan 9 soru (içinde `<`, `&`, tırnak, emoji, satır sonu, en uzun yazılar olanlar da var) geri alınınca birebir aynı geldi.
 - Parça 13 testi (43) yeniden yapıldı, bozulan bir şey yok.
 - Denenmeyen: gerçek bir Moodle sitesi. Doğru cevabı kayıtlı olmayan çoktan seçmeli soruları Moodle kabul etmeyebilir; sayfa bunu söyler.
+
+## Parça 15 - Son kontrol (31 Aralık)
+
+**1. Güvenlik denetimi:** Uygulamaya kolaydan zora doğru 34 saldırı denendi. 6 yeni açık bulundu, hepsi düzeltildi. Ayrıntılar `GUVENLIK-RAPORU.md` içinde.
+
+- `server.js`:
+  - `dinle()`: gelen her mesajı hata yakalayıcı içinde işler. Özel hazırlanmış bir mesaj artık bütün sunucuyu kapatamaz (en ciddi bulgu buydu).
+  - `allowRequest`: bir cihaz aynı anda en fazla 20 bağlantı açabilir. Başka cihazdan IPv6 ile gelen bağlantı kabul edilmez, çünkü bir cihazın onlarca IPv6 adresi olabilir ve "her IP'den bir kişi" kuralı atlatılırdı.
+  - `olayKaydet()`: aynı cihazın aynı olayını dakikada bir kez yazar; terminali bozan gizli karakterleri siler.
+- `db.js`:
+  - Silinen satırın üstüne sıfır yazılır (`secure_delete`). Eskiden silinen adlar dosyanın içinde okunabiliyordu.
+  - Bir oturum silinince güvenlik kayıtlarındaki öğrenci adı da silinir.
+
+**2. Test:** Eski ve yeni bütün testler yeniden yapıldı, hepsi geçti. Aynı anda 60 öğrenciyle de denendi. Tablo: `TEST-SONUCLARI.md`, 11. bölüm.
+
+**3. Örnek veri tabanı:** `veritabani-ornek.sql` yeni tablolarla ve uydurma 5 öğrenciyle yeniden hazırlandı.
+
+**4. Belgeler:** readme, ILERLEME ve bu dosya güncellendi. Yalnız bizim bilgisayarımızda duran KOD-ACIKLAMASI, AI-KULLANIM, teknik rapor ve sunum da yeni sürüme göre yenilendi.
+
+**Denenmeyenler:** gerçek telefon, projeksiyon, mikrofon, Microsoft Excel ve Word ile kaydedilmiş dosya, gerçek Moodle. Bunları ekip deneyecek.
