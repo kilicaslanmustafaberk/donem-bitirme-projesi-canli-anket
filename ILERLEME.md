@@ -84,6 +84,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - 31 Aralık: Ekip, uygulamayı kendi gözüyle denemeyi en sona (Parça 15'e) bıraktı. Parça 10-14'ün kontrol listeleri o zaman yapılacak.
 - Parça 14'te Claude'un seçtiği ayrıntılar (istenirse değişir): yeni kütüphane yok; doğru/yanlış, kısa cevap, eşleştirme gibi türler ve birden çok doğrulu sorular atlanıp listelenir; resimli soru uyarı alır; dışa aktarma listedeki bütün soruları verir, 100'den fazlası birkaç dosyaya bölünür.
 - Parça 15: İkinci güvenlik denetiminde 6 yeni açık bulundu ve düzeltildi (GUVENLIK-RAPORU.md). Başka cihazdan IPv6 ile bağlanılamaz; QR koddaki adres zaten IPv4'tür.
+- Parça 15 eki: Hoca projeksiyonu "Yinele" ile kullandığı için öğretmen paneline "Tek ekran modu" eklendi (seçenek A). Kapalı gelir, menüden açılır, tarayıcıda hatırlanır.
 - Parça 10 uygulaması: öğretmen adımları şimdilik 3 tane (Hazırla, Oylat, Göster). "Doğru şıkkı işaretle" adımı yeni cevap akışıyla birlikte Parça 11'de eklenecek. Süre bitince cevabın kendiliğinden açıklanması da o zamana kadar eskisi gibi.
 - GitHub geçmişi (30 Aralık): commit'lerden Claude satırı kaldırıldı, e-posta yerine GitHub'ın gizli adresi kullanıldı ve `main` yeniden gönderildi. Dosyalar değişmedi. Eski geçmişin yedeği `veri/yedek/` klasöründe (sadece yerelde).
 
@@ -91,7 +92,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 **2. aşama (30 Aralık):** Proje hocaya sunuldu, hoca iyileştirme istedi. Final teslim 3 Ocak Pazar 23.00. Parça 10 (tasarım), Parça 11 (veri tabanı, cevap akışı, geçmiş oturumlar), Parça 12 (sesle soru yazma), Parça 13 (Excel ve Word'den soru alma) ve Parça 14 (Moodle soru aktarımı) bitti. Parça 15'in kod, test ve belge işleri de bitti. Yol haritasında başka parça yok.
 
 Kalan işler (ekipte):
-- Parça 10-15'in elle denemesi: gerçek telefon, projeksiyon, mikrofon, Microsoft Excel ve Word ile kaydedilmiş dosya, gerçek Moodle.
+- Parça 10-15'in elle denemesi: gerçek telefon, projeksiyon (Yinele + tek ekran modu), mikrofon, Microsoft Excel ve Word ile kaydedilmiş dosya, gerçek Moodle.
 - `iyilestirmeler` dalını ana dala birleştirme onayı.
 - 3 Ocak 23.00'e kadar teslim zip'ini gönderme.
 

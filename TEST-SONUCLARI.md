@@ -215,6 +215,7 @@ Bütün testler geçici kopyalarda, uydurma isimlerle yapıldı. Gerçek veri ta
 | Sesle yazma ekranı | Sahte ses tanıyıcıyla | 42 | 42 |
 | Excel, Word ve hazır sorular | Tarayıcıda, iyi ve bozuk dosyalarla | 43 | 43 |
 | Moodle XML ve GIFT | Tarayıcıda, dışa aktarıp geri alma dahil | 28 | 28 |
+| Tek ekran modu | Tarayıcıda; mod açık ve kapalı, bütün soru türleri ve test | 51 | 51 |
 
 Ekran taramasında projeksiyon için iki uyarı çıktı; pencere boyutu değişirken ölçüm erken alındığı için oldu, beklenince yazı sığıyor (hata değil).
 
@@ -238,6 +239,7 @@ Ekran taramasında projeksiyon için iki uyarı çıktı; pencere boyutu değiş
 |---|---|
 | Gerçek telefonlarla QR'dan katılma ve cevap verme | bekliyor |
 | Gerçek projeksiyon (Genişlet modu) | bekliyor |
+| Gerçek projeksiyon (Yinele + tek ekran modu) | bekliyor |
 | Gerçek mikrofonla sesle soru yazma | bekliyor |
 | Microsoft Excel ve Word ile kaydedilmiş dosya | bekliyor |
 | Dışa aktarılan dosyayı gerçek Moodle'a yükleme | bekliyor |

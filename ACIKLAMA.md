@@ -567,3 +567,15 @@ Moodle, okulların kullandığı ders sitesidir. Moodle'a bağlanmıyoruz; sadec
 **4. Belgeler:** readme, ILERLEME ve bu dosya güncellendi. Yalnız bizim bilgisayarımızda duran KOD-ACIKLAMASI, AI-KULLANIM, teknik rapor ve sunum da yeni sürüme göre yenilendi.
 
 **Denenmeyenler:** gerçek telefon, projeksiyon, mikrofon, Microsoft Excel ve Word ile kaydedilmiş dosya, gerçek Moodle. Bunları ekip deneyecek.
+
+### Parça 15 eki: Tek ekran modu
+
+**Neden?** Projeksiyon sınıfta "Yinele" ile çalışıyor, yani sınıf öğretmenin ekranını aynen görüyor. Oylama sürerken grafik görünürse öğrenciler çoğunluğa bakıp cevap verebilir.
+
+**Nasıl çalışır?**
+- `public/ogretmen.html`: Menüye "Tek ekran modu" düğmesi eklendi. Basınca sayfanın `body` etiketine `tek-ekran` sınıfı eklenir, tekrar basınca kaldırılır. Seçim `localStorage`'da (tarayıcının küçük deposu) saklanır.
+- `adimSec()`: Bulunulan adımı bölüme `data-su-an="2"` gibi yazar.
+- `public/stil.css`: `tek-ekran` sınıfı varken ve adım 2 (oylama) iken grafik ile açık uçlu cevapları gizler. Açık uçlu cevapların altındaki adları her adımda gizler.
+- Sunucu ve veri tabanı değişmedi. Mod sadece öğretmenin ekranında neyin göründüğünü değiştirir.
+
+**Test (geçici kopyada):** Mod açık ve kapalıyken anket, yarışma, açık uçlu soru ve test denendi: 51 kontrol, 51'i geçti. Gerçek projeksiyonla denenmedi.

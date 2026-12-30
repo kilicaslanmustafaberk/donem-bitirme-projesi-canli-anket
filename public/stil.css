@@ -204,6 +204,13 @@ h1, h2, h3, p, li, button, label { overflow-wrap: anywhere; }
 .menu :focus-visible { outline-offset: -3px; }
 .menu ul :focus-visible { outline-color: var(--altin); }
 
+/* Tek ekran modu: sınıf öğretmen panelini görüyorsa 2. adımda (oylama) dağılım, her adımda adlar gizli */
+.tek-ekran-notu { display: none; }
+.tek-ekran [data-su-an="2"] .tek-ekran-notu { display: block; }
+.tek-ekran [data-su-an="2"] .grafik-kutusu,
+.tek-ekran [data-su-an="2"] #acikAlan,
+.tek-ekran #acikListe small { display: none; }
+
 
 /* =====================================================================
    5) SAYFA DÜZENİ: ortada tek sütun, altta ana düğme şeridi

@@ -67,6 +67,7 @@ Telefondan (aynı Wi-Fi): http://192.168.1.25:3000
 ```
 
 - **Öğretmen:** Sunucunun çalıştığı bilgisayarda `http://localhost:3000` adresini açıp "Öğretmen girişi"ni seçer ve "Oda aç"a basar. Sonra üstteki "Projeksiyonu aç" bağlantısına basar. Açılan yeni pencere projeksiyona taşınır; öğretmen paneli yansıtılmaz. (Windows'ta ekranı "Genişlet" moduna almak için Windows + P tuşlarına basılır.)
+- **Projeksiyon "Yinele" ile çalışıyorsa:** Sınıf öğretmen panelini görür. Menüden "Tek ekran modu" açılır. Oylama sürerken oy dağılımı, açık uçlu soruda da öğrenci adları gizlenir. Seçim o tarayıcıda hatırlanır. "Geçmiş oturumlar" sayfası derste açılmamalıdır, orada adlar görünür.
 - **Öğrenciler:** Telefonları **bilgisayarla aynı Wi-Fi'a** bağlıyken QR kodu okutur ya da üçüncü satırdaki adresi açıp "Öğrenci girişi"ni seçer ve oda kodunu yazar.
 - Sunucuyu durdurmak için terminalde `Ctrl + C`.
 

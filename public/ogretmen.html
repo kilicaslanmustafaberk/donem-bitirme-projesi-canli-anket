@@ -30,6 +30,8 @@
           <!-- Yeni sekmede açılır: bu sayfadan çıkılırsa oda kapanır -->
           <li><a href="gecmis.html" target="_blank" rel="noopener">Geçmiş oturumlar</a></li>
           <li><button type="button" data-gorunum="gorunumAyar">Ses ayarları</button></li>
+          <!-- Projeksiyon "Yinele" ile bu ekranı yansıtıyorsa açılır: oy dağılımı ve adlar gizlenir -->
+          <li><button type="button" id="tekEkranDugmesi" aria-pressed="false">Tek ekran modu: <span id="tekEkranDurumu">kapalı</span><small>Sınıf bu ekranı görüyorsa aç</small></button></li>
           <li><button type="button" id="odaKapatDugmesi">Odayı kapat</button></li>
         </ul>
       </details>
@@ -178,6 +180,7 @@
             <span class="sayac-cubuk"><span></span></span>
           </div>
           <p id="oySayisi"></p>
+          <p class="tek-ekran-notu">Tek ekran modu açık. Cevaplar oylama bitince görünür.</p>
           <!-- grafik.js bu kutuya sonuç listesini ve çubukları çizer -->
           <div id="grafikAlani" class="grafik-kutusu" data-adimda="2 4"></div>
           <!-- 3. adım: öğretmen doğru şıkkı tıklayarak işaretler. Öğrenciler henüz görmez. -->
@@ -463,6 +466,7 @@
     // data-adimda="2 3" yazan parçalar sadece 2. ve 3. adımda görünür.
     function adimSec(bolum, adim) {
       if (bolum.id === "gorunumSoru") soruAdimi = adim;
+      bolum.dataset.suAn = adim;             // Tek ekran modu 2. adımı buradan tanır (stil.css)
       bolum.querySelectorAll("[data-adimda]").forEach((e) => {
         e.classList.toggle("gizli", !e.dataset.adimda.includes(adim));
       });
@@ -475,6 +479,28 @@
       hepsiniYenile();
       ekranDegisti();
     }
+
+    // ---------- TEK EKRAN MODU ----------
+    // Projeksiyon "Yinele" ile çalışıyorsa sınıf bu paneli görür. Mod açıkken oylama sürerken oy dağılımı,
+    // açık uçlu soruda da öğrenci adları gizlenir. Gizleme işini stil.css yapar; burada sadece sınıf adı eklenir.
+    // Seçim bu tarayıcıda saklanır, sonraki derste yeniden açmak gerekmez.
+    const tekEkranDugmesi = document.getElementById("tekEkranDugmesi");
+    function tekEkraniAyarla(acik) {
+      document.body.classList.toggle("tek-ekran", acik);
+      tekEkranDugmesi.setAttribute("aria-pressed", acik);
+      document.getElementById("tekEkranDurumu").textContent = acik ? "açık" : "kapalı";
+      hepsiniYenile();                       // Gizliyken çizilemeyen grafik çizilsin (grafik.js)
+    }
+    let kayitliTekEkran = null;
+    try { kayitliTekEkran = localStorage.getItem("tekEkran"); } catch (e) { /* Depo kapalıysa mod kapalı başlar */ }
+    tekEkraniAyarla(kayitliTekEkran === "acik");
+    tekEkranDugmesi.addEventListener("click", () => {
+      const acik = !document.body.classList.contains("tek-ekran");
+      try { localStorage.setItem("tekEkran", acik ? "acik" : "kapali"); } catch (e) { /* Bu sayfada yine geçerli */ }
+      tekEkraniAyarla(acik);
+      menu.open = false;
+    });
+
     let soruAdimi = 1;
     const gorunumSoru = document.getElementById("gorunumSoru");
     const gorunumTest = document.getElementById("gorunumTest");

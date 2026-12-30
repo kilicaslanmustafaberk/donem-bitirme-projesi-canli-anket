@@ -47,6 +47,7 @@
 - **Bütün sınıf tek adres arkasındaysa** (bazı ağlarda) yalnızca bir kişi katılabilir. Aynı Wi-Fi'da bu durum olmaz.
 - **CSP'de `'unsafe-inline'`** duruyor, çünkü sayfalarda `<script>` içinde kod var.
 - **Projeksiyonun adres çubuğunda gizli anahtar görünür.** Bunu yazan biri projeksiyonu kendi cihazında izleyebilir; orada zaten sınıfa gösterilenden fazlası yoktur. Projeksiyonu tam ekran (F11) açmak bunu da önler.
+- **Ekran "Yinele" ile yansıtılırsa sınıf öğretmen panelini görür.** "Tek ekran modu" oylama sırasında oy dağılımını, açık uçlu soruda da adları gizler. Mod elle açılır; açılmazsa bunlar görünür. Açık uçlu cevapların hepsi seçim adımında adsız olarak görünür. "Geçmiş oturumlar" sayfasında adlar her zaman vardır, derste açılmamalıdır.
 - **Yedek dosyaları** (`veri/yedek/`) kendiliğinden silinmez. İçlerinde ad ve IP olabilir; teslimden sonra elle silinmelidir.
 
 Aşağısı ilk denetimin (2-3 Aralık) raporudur. Oradaki "öğretmen PIN'i yok" gibi kararların bir kısmı Parça 11'de değişti: öğretmen girişi artık şifreli, adlar en fazla 6 ay saklanıyor.
