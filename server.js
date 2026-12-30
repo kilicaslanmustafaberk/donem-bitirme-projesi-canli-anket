@@ -23,10 +23,20 @@ const io = new Server(server, {
   // Tarayıcı her WebSocket bağlantısında "Origin" (köken) başlığıyla isteğin hangi siteden geldiğini söyler.
   // Başka bir site, onu ziyaret eden öğrencinin tarayıcısı üzerinden sunucumuza bağlanmaya çalışırsa reddedilir.
   allowRequest: (istek, karar) => {
+    const ip = istekIpAdresi(istek);
+    if (yabanciIpv6Mi(ip)) return karar(null, false);
+    // GÜVENLİK (N2): Bir cihaz aynı anda en fazla 20 bağlantı açabilir. ("sid" varsa bağlantı zaten sayılmıştır.)
+    if (!/[?&]sid=/.test(istek.url)) {
+      const acik = Object.values(io.engine.clients).filter((b) => ipSade(b.remoteAddress) === ip).length;
+      if (acik >= IP_BASINA_EN_FAZLA_BAGLANTI) {
+        olayKaydet(null, "baglanti-siniri", acik + " açık bağlantı", ip);
+        return karar(null, false);
+      }
+    }
     const koken = istek.headers.origin;
     if (!koken) return karar(null, true);   // Köken yoksa: kendi sayfamızdan normal istek ya da tarayıcı dışı bir araç
     const izinli = koken === "http://" + istek.headers.host;
-    if (!izinli) olayKaydet(null, "koken-reddedildi", koken, istekIpAdresi(istek));
+    if (!izinli) olayKaydet(null, "koken-reddedildi", koken, ip);
     karar(null, izinli);
   }
 });
@@ -36,6 +46,12 @@ const PORT = 3000;
 
 // GÜVENLİK (G10): Yanıtlara güvenlik başlıkları ekle.
 app.disable("x-powered-by");                 // "Bu sunucu Express ile yazıldı" bilgisini saldırgana verme
+// GÜVENLİK (N3): Bir cihazın onlarca IPv6 adresi olabilir; "her IP adresinden bir kişi" kuralı böyle atlatılırdı.
+// QR koddaki adres zaten IPv4'tür. Bilgisayarın kendi adresi (::1) serbest.
+app.use((istek, yanit, devam) => {
+  if (yabanciIpv6Mi(istekIpAdresi(istek))) return yanit.status(403).type("text/plain").send("Lütfen projeksiyondaki QR kodu ya da adresi kullan.");
+  devam();
+});
 app.use((istek, yanit, devam) => {
   // CSP (İçerik Güvenlik Politikası): sayfa sadece kendi sunucumuzdaki dosyaları yükleyebilir,
   // sadece kendi sunucumuza bağlanabilir, başka bir sitenin çerçevesi (iframe) içinde açılamaz.
@@ -276,22 +292,39 @@ const IP_BASINA_EN_FAZLA_ODA = 3;            // G2: Bir cihaz aynı anda en fazl
 const ODA_BASINA_EN_FAZLA_KISI = 100;        // G4: Bir odaya en fazla 100 öğrenci
 const YANLIS_KOD_SINIRI = 5;                 // G3: 5 yanlış oda kodu denemesinden sonra...
 const YANLIS_KOD_BEKLEME_MS = 60 * 1000;     //     ...1 dakika bekleme
+const IP_BASINA_EN_FAZLA_BAGLANTI = 20;      // N2: Bir cihaz aynı anda en fazla 20 bağlantı açabilir
 const SANIYEDE_EN_FAZLA_OLAY = 20;           // G4: Bir bağlantı saniyede en fazla 20 mesaj gönderebilir
 
-// Bağlantının IP adresi. Node bazen IPv4 adresini IPv6 biçiminde verir ("::ffff:192.168.1.5"),
-// baştaki "::ffff:" kısmını siliyoruz.
+// Node bazen IPv4 adresini IPv6 biçiminde verir ("::ffff:192.168.1.5"), baştaki "::ffff:" kısmını siliyoruz.
+function ipSade(adres) {
+  return String(adres || "").replace(/^::ffff:/, "");
+}
+// Bağlantının IP adresi.
 function ipAdresi(socket) {
-  return socket.handshake.address.replace(/^::ffff:/, "");
+  return ipSade(socket.handshake.address);
 }
 // Henüz Socket.IO bağlantısı kurulmamış bir HTTP isteğinin IP adresi (köken kontrolü için).
 function istekIpAdresi(istek) {
-  return String(istek.socket.remoteAddress || "").replace(/^::ffff:/, "");
+  return ipSade(istek.socket.remoteAddress);
+}
+// Başka bir cihazdan gelen IPv6 adresi mi? (IPv6 adreslerinde ":" bulunur; ::1 bu bilgisayarın kendisidir.)
+function yabanciIpv6Mi(ip) {
+  return ip.includes(":") && ip !== "::1";
 }
 
 // GÜVENLİK (G13): Önemli güvenlik olaylarını veri tabanına ve terminale yazar.
 // tur örnekleri: "ogrenci-cikarildi", "cok-yanlis-kod", "ip-siniri", "hiz-siniri", "koken-reddedildi"
+// N2: Aynı cihazın aynı olayı dakikada bir kez yazılır; saldırgan veri tabanını olayla dolduramaz.
+// (Öğrenci çıkarma her zaman yazılır, onu öğretmen yapar.)
+const sonOlaylar = new Map();                // "tur ip" → son yazılma zamanı
 function olayKaydet(odaKodu, tur, ayrinti, ip) {
-  vt.olayKaydet(odaKodu, tur, String(ayrinti).slice(0, 200), ip);
+  const anahtar = tur + " " + ip, simdi = Date.now();
+  if (tur !== "ogrenci-cikarildi" && simdi - (sonOlaylar.get(anahtar) || 0) < 60 * 1000) return;
+  if (sonOlaylar.size > 1000) sonOlaylar.clear();             // Hafıza dolmasın
+  sonOlaylar.set(anahtar, simdi);
+  // Kontrol karakterlerini sil: terminali bozan ya da sahte satır yazdıran gizli komut olmasın.
+  ayrinti = String(ayrinti).slice(0, 200).replace(/\p{Cc}/gu, "");
+  vt.olayKaydet(odaKodu, tur, ayrinti, ip);
   console.log("[GÜVENLİK]", tur, odaKodu || "-", ayrinti, ip);
 }
 
@@ -782,10 +815,21 @@ io.on("connection", (socket) => {
     devam();
   });
 
+  // GÜVENLİK (N1): Bütün mesajlar "dinle" ile dinlenir. Biri özel hazırlanmış bir veriyle hataya yol açarsa
+  // (örneğin yazıya çevrilemeyen bir nesne) sadece o mesaj reddedilir; sunucu kapanmaz.
+  const dinle = (olay, is) => socket.on(olay, async (...veriler) => {
+    try {
+      await is(...veriler);
+    } catch (hata) {
+      console.error("Mesaj hatası:", olay, hata.message);
+      guvenliCevap(veriler.at(-1))({ hata: "İstek işlenemedi." });
+    }
+  });
+
   // ---------- ÖĞRETMEN: ODA AÇ ----------
   // "cevap" bir geri dönüş fonksiyonudur: sonucu, isteği gönderen tarayıcıya iletir.
   // "async": içinde "await" ile bir işin bitmesini bekleyebileceğimiz fonksiyon.
-  socket.on("oda-ac", async (cevap) => {
+  dinle("oda-ac", async (cevap) => {
     cevap = guvenliCevap(cevap);
     // GÜVENLİK: Sadece şifreyle giriş yapmış öğretmen oda açabilir. (Diğer öğretmen işlemleri
     // zaten odayı açmış olmayı gerektiriyor.) Çerez, bağlantı kurulurken bir kez gönderilir.
@@ -841,7 +885,7 @@ io.on("connection", (socket) => {
 
   // ---------- PROJEKSİYON: BAĞLAN ----------
   // projeksiyon.html, adresindeki gizli anahtarı gönderir. Bu bağlantı sadece izler; soru soramaz, oy veremez.
-  socket.on("perde-baglan", (anahtar, cevap) => {
+  dinle("perde-baglan", (anahtar, cevap) => {
     cevap = guvenliCevap(cevap);
     if (socket.data.odaKodu) return cevap({ hata: "Bu bağlantı zaten bir odada." });
     const kod = Object.keys(odalar).find((k) => typeof anahtar === "string" && odalar[k].perdeAnahtari === anahtar);
@@ -853,7 +897,7 @@ io.on("connection", (socket) => {
   });
 
   // ---------- ÖĞRENCİ: ODAYA KATIL ----------
-  socket.on("odaya-katil", (bilgi, cevap) => {
+  dinle("odaya-katil", (bilgi, cevap) => {
     bilgi = guvenliNesne(bilgi);
     cevap = guvenliCevap(cevap);
     // Öğretmen bağlantısı öğrenci olarak katılamaz (kendi odası sahipsiz kalırdı).
@@ -941,7 +985,7 @@ io.on("connection", (socket) => {
   });
 
   // ---------- ÖĞRETMEN: SORU GÖNDER ----------
-  socket.on("soru-gonder", (bilgi, cevap) => {
+  dinle("soru-gonder", (bilgi, cevap) => {
     bilgi = guvenliNesne(bilgi);
     cevap = guvenliCevap(cevap);
     const kod = socket.data.odaKodu;
@@ -995,7 +1039,7 @@ io.on("connection", (socket) => {
 
   // ---------- ÖĞRETMEN: OYLAMAYI BİTİR ----------
   // (Süreli sorularda süre bitince aynı işi zamanlayıcı yapar.) Cevap açıklanmaz.
-  socket.on("oylamayi-bitir", (cevap) => {
+  dinle("oylamayi-bitir", (cevap) => {
     cevap = guvenliCevap(cevap);
     const kod = socket.data.odaKodu;
     const oda = odalar[kod];
@@ -1009,7 +1053,7 @@ io.on("connection", (socket) => {
   // ---------- ÖĞRETMEN: CEVAPLARI GÖSTER ----------
   // bilgi = { dogruSecenekId } (yarışma), {} (anket) ya da { secilenler: [cevap numaraları] } (açık uçlu)
   // Doğru cevap ve puanlar öğrencilere ve projeksiyona İLK KEZ burada gider.
-  socket.on("cevaplari-goster", (bilgi, cevap) => {
+  dinle("cevaplari-goster", (bilgi, cevap) => {
     bilgi = guvenliNesne(bilgi);
     cevap = guvenliCevap(cevap);
     const kod = socket.data.odaKodu;
@@ -1044,7 +1088,7 @@ io.on("connection", (socket) => {
 
   // ---------- ÖĞRETMEN: TEST BAŞLAT (çoklu soru) ----------
   // bilgi = { sorular: [ { metin, secenekler }, ... ], sure }. Testin bütün soruları çoktan seçmeli ve puanlıdır.
-  socket.on("test-baslat", (bilgi, cevap) => {
+  dinle("test-baslat", (bilgi, cevap) => {
     bilgi = guvenliNesne(bilgi);
     cevap = guvenliCevap(cevap);
     const kod = socket.data.odaKodu;
@@ -1107,7 +1151,7 @@ io.on("connection", (socket) => {
   // ---------- ÖĞRENCİ: TEST TASLAĞI ----------
   // Öğrenci her cevap işaretlediğinde (henüz "Gönder"e basmadan) seçimleri sunucuya yazılır.
   // Böylece sayfa yenilenirse cevaplar kaybolmaz; süre biterse taslak otomatik gönderilir.
-  socket.on("test-taslak", (bilgi) => {
+  dinle("test-taslak", (bilgi) => {
     bilgi = guvenliNesne(bilgi);
     const oda = odalar[socket.data.odaKodu];
     if (!oda || !oda.katilimcilar[socket.id] || !oda.aktifTest) return;
@@ -1119,7 +1163,7 @@ io.on("connection", (socket) => {
   });
 
   // ---------- ÖĞRENCİ: TESTİ GÖNDER ----------
-  socket.on("testi-gonder", (bilgi, cevap) => {
+  dinle("testi-gonder", (bilgi, cevap) => {
     bilgi = guvenliNesne(bilgi);
     cevap = guvenliCevap(cevap);
     const kod = socket.data.odaKodu;
@@ -1144,7 +1188,7 @@ io.on("connection", (socket) => {
 
   // ---------- ÖĞRETMEN: TESTİ BİTİR ----------
   // (Süreli testte süre bitince aynı işi zamanlayıcı yapar.) Cevaplar açıklanmaz.
-  socket.on("testi-bitir", (cevap) => {
+  dinle("testi-bitir", (cevap) => {
     cevap = guvenliCevap(cevap);
     const kod = socket.data.odaKodu;
     const oda = odalar[kod];
@@ -1156,7 +1200,7 @@ io.on("connection", (socket) => {
 
   // ---------- ÖĞRETMEN: TESTİN CEVAPLARINI GÖSTER ----------
   // bilgi = { dogrular: { soruId: secenekId } }: öğretmenin test bitince işaretlediği doğru şıklar.
-  socket.on("test-cevaplarini-goster", (bilgi, cevap) => {
+  dinle("test-cevaplarini-goster", (bilgi, cevap) => {
     cevap = guvenliCevap(cevap);
     const kod = socket.data.odaKodu;
     const oda = odalar[kod];
@@ -1185,7 +1229,7 @@ io.on("connection", (socket) => {
 
   // ---------- ÖĞRETMEN: TESTTE SORULAR ARASINDA GEZ ----------
   // Cevaplar gösterilince öğretmen soruları tek tek açıklar; projeksiyon da aynı soruyu gösterir.
-  socket.on("test-sorusu-goster", (sira) => {
+  dinle("test-sorusu-goster", (sira) => {
     const kod = socket.data.odaKodu;
     const oda = odalar[kod];
     if (!oda || oda.ogretmenId !== socket.id || !oda.aktifTest || !oda.aktifTest.gosterildi) return;
@@ -1195,7 +1239,7 @@ io.on("connection", (socket) => {
   });
 
   // ---------- ÖĞRENCİ: OY VER ----------
-  socket.on("oy-ver", (bilgi, cevap) => {
+  dinle("oy-ver", (bilgi, cevap) => {
     bilgi = guvenliNesne(bilgi);
     cevap = guvenliCevap(cevap);
     const kod = socket.data.odaKodu;
@@ -1235,7 +1279,7 @@ io.on("connection", (socket) => {
   // ---------- ÖĞRETMEN: LİDERLİK TABLOSUNU GÖSTER ----------
   // Öğretmen cevapları gösterdikten (ve isterse soruları tek tek açıkladıktan) sonra kendisi basar.
   // Herkesin ekranı liderlik ekranına geçer.
-  socket.on("liderlik-goster", (cevap) => {
+  dinle("liderlik-goster", (cevap) => {
     cevap = guvenliCevap(cevap);
     const kod = socket.data.odaKodu;
     const oda = odalar[kod];
@@ -1251,7 +1295,7 @@ io.on("connection", (socket) => {
   });
 
   // ---------- ÖĞRETMEN: LİDERLİK TABLOSUNU KAPAT ----------
-  socket.on("liderlik-kapat", (cevap) => {
+  dinle("liderlik-kapat", (cevap) => {
     cevap = guvenliCevap(cevap);
     const oda = odalar[socket.data.odaKodu];
     if (!oda || oda.ogretmenId !== socket.id) return cevap({ hata: "Önce oda açmalısın." });
@@ -1260,7 +1304,7 @@ io.on("connection", (socket) => {
   });
 
   // ---------- ÖĞRENCİ: ODADAN ÇIK ----------
-  socket.on("odadan-cik", (cevap) => {
+  dinle("odadan-cik", (cevap) => {
     cevap = guvenliCevap(cevap);
     // Sadece öğrenciler çıkabilir (öğretmen çıkarsa oda sahipsiz kalırdı; öğretmen sayfayı kapatınca oda kapanır).
     if (socket.data.rol !== "ogrenci") return cevap({ hata: "Sadece öğrenciler odadan çıkabilir." });
@@ -1270,7 +1314,7 @@ io.on("connection", (socket) => {
 
   // ---------- ÖĞRETMEN: ODAYI KAPAT ----------
   // Öğretmen sayfadan çıkmadan odayı kapatabilsin (Parça 8.8).
-  socket.on("oda-kapat", (cevap) => {
+  dinle("oda-kapat", (cevap) => {
     cevap = guvenliCevap(cevap);
     const kod = socket.data.odaKodu;
     const oda = odalar[kod];
@@ -1284,7 +1328,7 @@ io.on("connection", (socket) => {
   });
 
   // ---------- ÖĞRETMEN: ÖĞRENCİYİ AT ----------
-  socket.on("ogrenci-at", (ogrenciId) => {
+  dinle("ogrenci-at", (ogrenciId) => {
     if (typeof ogrenciId !== "string") return;  // Bozuk veri: yok say
     const kod = socket.data.odaKodu;
     const oda = odalar[kod];
@@ -1309,7 +1353,7 @@ io.on("connection", (socket) => {
   });
 
   // ---------- BAĞLANTI KOPUNCA ----------
-  socket.on("disconnect", () => {
+  dinle("disconnect", () => {
     console.log("Ayrıldı:", socket.id);
     const kod = socket.data.odaKodu;
     const oda = odalar[kod];

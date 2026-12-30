@@ -7,6 +7,52 @@
 
 ---
 
+## 2. denetim: 31 Aralık 2026 (Parça 15, teslim öncesi)
+
+**Neden yapıldı?** Parça 10-14'te uygulama çok değişti: öğretmen şifresi, geçmiş oturumlar, projeksiyon sayfası, sesle yazma, Excel/Word/Moodle dosyaları. Bütün sunucu kodu yeniden okundu. Sonra geçici bir kopyaya kolaydan zora saldırılar yapıldı. Aynı saldırılar düzeltmeden önceki ve sonraki sürümde denendi.
+
+**Sonuç:** 34 saldırı kontrolünün 8'i eski sürümde açık verdi. Düzeltmeden sonra 34'ü de engellendi. `npm audit` (kütüphane açığı taraması): 0 açık.
+
+### Bulunan ve düzeltilen açıklar
+
+| No | Önem | Açık | Düzeltme | Öncesi | Sonrası |
+|---|---|---|---|---|---|
+| N1 | Kritik | Giriş yapmamış biri, ad yerine yazıya çevrilemeyen bir nesne (`{"toString":1}`) göndererek **sunucuyu tek mesajla kapatabiliyordu**. Bütün odalar kapanırdı. | Bütün Socket.IO mesajları `dinle()` içinden geçer; hata olursa sadece o mesaj reddedilir. | Sunucu kapandı | 544 bozuk mesajda ayakta |
+| N2 | Orta | Tek cihaz sınırsız bağlantı açabiliyor, reddedilen her istek `olaylar` tablosuna yeni satır yazıyordu (veri tabanını şişirme). | Cihaz başına en fazla 20 bağlantı. Aynı cihazın aynı olayı dakikada bir kez yazılır. | 60 bağlantı, 150 satır | En fazla 20 bağlantı, 1 satır |
+| N3 | Orta | Bir cihazın birçok IPv6 adresi olabilir. "Her IP adresinden bir kişi" kuralı (G1) böyle atlatılabilirdi. | Başka cihazlardan IPv6 bağlantısı kabul edilmez. QR koddaki adres zaten IPv4'tür. | Sayfa açıldı | 403 (reddedildi) |
+| N4 | Orta (KVKK) | Öğretmen oturumu silince, odadan çıkarılan öğrencinin adı `olaylar` tablosunda kalıyordu. | Oturum silinince o derse ait olaylar da silinir. | Ad kaldı | Ad yok |
+| N5 | Orta (KVKK) | SQLite silinen satırı dosyadan hemen temizlemez; ad, dosyanın içinde okunabiliyordu. Taşınan eski tabloların kalıntısı da duruyordu. | `secure_delete` (silinenin üstüne sıfır yazar) ve açılışta `VACUUM` (dosyayı baştan yazar). | Ad dosyada bulundu | Bulunmadı |
+| N6 | Düşük | Mesaj adına gizli terminal komutları yazılarak sunucu ekranına sahte satır bastırılabiliyordu. | Olay kaydında kontrol karakterleri silinir. | Komut geçti | Geçmedi |
+
+### Denenen ve sağlam çıkan yerler
+
+| Konu | Deneme | Sonuç |
+|---|---|---|
+| Yetki | Girişsiz geçmiş, hazır sorular, silme ve çıkış; adresin farklı yazılışları (`/OGRETMEN/`, `//`, `%6f`) | Hepsi 401 (yetkin yok) |
+| Şifre belirleme | Wi-Fi'dan, sahte `Host` başlığıyla | 403 |
+| Şifre deneme | Aynı anda 12 yanlış deneme | 5'i denendi, kalanı 5 dakika bekletildi |
+| Başka site | Girişli çerezle başka siteden istek; başka siteden Socket.IO bağlantısı | Reddedildi |
+| Dosya kaçırma | `../veri/anket.db` ve benzeri 14 adres | Hiçbiri açılmadı |
+| Doğru cevap | Cevaplar gösterilmeden öğrenciye ve projeksiyona giden bütün paketler | Doğru şık, IP ve kimlik yok |
+| Öğrencinin öğretmen işi yapması | 9 olay (soru gönder, bitir, göster, oda kapat...) | Reddedildi |
+| SQL enjeksiyonu | `x'); DROP TABLE cevaplar;--` açık uçlu cevap ve soru olarak | Düz yazı olarak kaydedildi |
+| Zararlı HTML (XSS) | Soruda, şıkta, açık uçlu cevapta `<img onerror>` ve `<script>`; öğretmen, öğrenci, projeksiyon ve geçmiş sayfaları | Hiçbirinde çalışmadı |
+| Soru dosyaları | Sahte, bozuk, büyük, yanlış türde; içinde kod olan; DOCTYPE'lı XML | Reddedildi ya da düz yazı oldu |
+| Saklama süreleri | 15 günlük, 13 günlük ve 200 günlük uydurma oturum | IP 14 günden sonra, oturum 6 aydan sonra silindi |
+| GitHub | Depoda ve geçmişinde veri tabanı, şifre dosyası | Yok |
+
+### Kalan riskler (bilerek kabul edilenler)
+- **Bağlantı şifresiz (HTTP).** Aynı Wi-Fi'ı dinleyebilen biri öğrenci adlarını ve cevaplarını okuyabilir. Öğretmen sayfası sunucu bilgisayarında açıldığı sürece şifre ağa çıkmaz. Tam çözüm HTTPS'tir (uygulama internete taşınırsa yapılmalı).
+- **İki cihazı olan iki kez katılabilir.** IP adresini elle değiştirmeyi bilen biri de bunu yapabilir.
+- **Bütün sınıf tek adres arkasındaysa** (bazı ağlarda) yalnızca bir kişi katılabilir. Aynı Wi-Fi'da bu durum olmaz.
+- **CSP'de `'unsafe-inline'`** duruyor, çünkü sayfalarda `<script>` içinde kod var.
+- **Projeksiyonun adres çubuğunda gizli anahtar görünür.** Bunu yazan biri projeksiyonu kendi cihazında izleyebilir; orada zaten sınıfa gösterilenden fazlası yoktur. Projeksiyonu tam ekran (F11) açmak bunu da önler.
+- **Yedek dosyaları** (`veri/yedek/`) kendiliğinden silinmez. İçlerinde ad ve IP olabilir; teslimden sonra elle silinmelidir.
+
+Aşağısı ilk denetimin (2-3 Aralık) raporudur. Oradaki "öğretmen PIN'i yok" gibi kararların bir kısmı Parça 11'de değişti: öğretmen girişi artık şifreli, adlar en fazla 6 ay saklanıyor.
+
+---
+
 ## 0. Düzeltme durumu (2 Aralık 2026, aynı gün)
 
 Aşağıdaki 13 bulgunun **hepsi düzeltildi** ve saldırılar **yeniden denendi**. Yeni paket kurulmadı. Kararlar ekip tarafından verildi: IP başına 1 kişi (istisnasız), öğretmen PIN'i yok, öğretmen puan tablosu varsayılan gizli, isimler 14 gün sonra anonim.

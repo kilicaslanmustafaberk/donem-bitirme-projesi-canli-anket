@@ -200,3 +200,44 @@ Projenin GitHub'daki son hali temiz bir klasöre indirildi, readme.md'deki adım
 | 40 | Hiçbir sayfada JavaScript hatası yok | Geçti |  |
 
 **Sonuç: 40/40 geçti.** İlk çalıştırmada 3 durum test betiğinin kendi hatası yüzünden kaldı (iki olaya fazladan veri gönderilmişti; bir kontrol sayfadaki sabit bir yazıyı yakalıyordu). Betik düzeltilip yeniden çalıştırıldı; uygulamada değişiklik gerekmedi.
+
+## 11. İkinci aşamanın son testi - Parça 15 (31 Aralık 2026)
+
+Bütün testler geçici kopyalarda, uydurma isimlerle yapıldı. Gerçek veri tabanında test yapılmadı. Yukarıdaki eski tablolarda kaldırılan davranışlar da var (örneğin süre bitince cevabın kendiliğinden açıklanması, 20 karakterlik ad sınırı); güncel davranış bu bölümdedir.
+
+| Grup | Nasıl denendi? | Kontrol | Geçen |
+|---|---|---|---|
+| Sunucu: giriş, oda, soru, test, puan, geçmiş, silme | Otomatik betik, gerçek Socket.IO bağlantıları | 91 | 91 |
+| Güvenlik saldırıları | Otomatik betik (GUVENLIK-RAPORU.md) | 34 | 34 |
+| Zararlı HTML (4 sayfa) | Tarayıcıda gerçek sayfalar | 9 | 9 |
+| Ekran düzeni: taşma, küçük düğme, renk kontrastı | 360-1920 piksel, açık ve koyu tema | 450 | 450 |
+| Sesli komut tanıma | 25 hazır cümle | 25 | 25 |
+| Sesle yazma ekranı | Sahte ses tanıyıcıyla | 42 | 42 |
+| Excel, Word ve hazır sorular | Tarayıcıda, iyi ve bozuk dosyalarla | 43 | 43 |
+| Moodle XML ve GIFT | Tarayıcıda, dışa aktarıp geri alma dahil | 28 | 28 |
+
+Ekran taramasında projeksiyon için iki uyarı çıktı; pencere boyutu değişirken ölçüm erken alındığı için oldu, beklenince yazı sığıyor (hata değil).
+
+**Kalabalık sınıf (60 öğrenci, aynı anda, tek bilgisayarda):**
+
+| Durum | Sonuç |
+|---|---|
+| 60 öğrencinin aynı anda katılması | 0,3 saniye, hepsi katıldı |
+| Sorunun en son öğrenciye ulaşması | 11 milisaniye |
+| 60 cevabın aynı anda gelmesi | 0,3 saniye, 60'ı kaydedildi |
+| İkinci cevap denemesi | 60'ı da reddedildi |
+| Sayılar ve puanlar | 20-20-20; doğru yapan 20 kişi 100, 95, 90 ... 5 |
+
+(Süreler aynı bilgisayar içinde ölçüldü; Wi-Fi'da biraz daha uzun olur.)
+
+**Bulunan hatalar:** 6 güvenlik açığı (en önemlisi: tek mesajla sunucunun kapanması). Hepsi düzeltildi ve yeniden denendi.
+
+**Otomatik denenemeyen, ekibin deneyeceği durumlar:**
+
+| Durum | Sonuç |
+|---|---|
+| Gerçek telefonlarla QR'dan katılma ve cevap verme | bekliyor |
+| Gerçek projeksiyon (Genişlet modu) | bekliyor |
+| Gerçek mikrofonla sesle soru yazma | bekliyor |
+| Microsoft Excel ve Word ile kaydedilmiş dosya | bekliyor |
+| Dışa aktarılan dosyayı gerçek Moodle'a yükleme | bekliyor |

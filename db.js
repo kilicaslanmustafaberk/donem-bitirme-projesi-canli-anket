@@ -144,6 +144,7 @@ function soruBulYaDaEkle(metin, tur, secenekMetinleri, zaman = null) {
 }
 
 eskiyiTasi(db, tablolariOlustur, soruBulYaDaEkle);   // Eski düzende bir veri tabanı varsa taşı
+db.exec("PRAGMA secure_delete = ON");                // Silinen satırın üstüne sıfır yaz; ad dosyanın içinde kalmasın
 db.exec("PRAGMA foreign_keys = ON");                 // Olmayan bir kayda bağlanmayı engelle
 tablolariOlustur();
 
@@ -186,6 +187,12 @@ function suresiDolanlariTemizle() {
 // Bir oturumu bütün kayıtlarıyla siler. (Önce bağlı satırlar, en son oturumun kendisi.)
 // Başka hiçbir derste sorulmamış (ve hazır listesinde olmayan) sorular da gider; veri tabanı gereksiz büyümez.
 function kayitlariSil(oturumId) {
+  // O derste yazılmış güvenlik olayları da gider (içinde çıkarılan öğrencinin adı ve IP adresi var).
+  db.prepare(`
+    DELETE FROM olaylar WHERE EXISTS (
+      SELECT 1 FROM oturumlar o WHERE o.id = ? AND o.kod = olaylar.oda_kod
+        AND olaylar.zaman BETWEEN o.acilis AND COALESCE(o.kapanis, datetime('now')))
+  `).run(oturumId);
   db.prepare("DELETE FROM cevaplar WHERE oturum_soru_id IN (SELECT id FROM oturum_sorulari WHERE oturum_id = ?)").run(oturumId);
   db.prepare("DELETE FROM oturum_sorulari WHERE oturum_id = ?").run(oturumId);
   db.prepare("DELETE FROM testler WHERE oturum_id = ?").run(oturumId);
@@ -204,6 +211,8 @@ function kullanilmayanSorulariSil() {
 }
 
 suresiDolanlariTemizle();                                    // Sunucu açılınca bir kez çalıştır
+// Silinen satırlardan boş sayfa kaldıysa dosyayı baştan yaz (VACUUM): eski adlar ve IP'ler dosyanın içinde kalmasın.
+if (db.prepare("PRAGMA freelist_count").get().freelist_count > 0) db.exec("VACUUM");
 setInterval(suresiDolanlariTemizle, 24 * 60 * 60 * 1000);    // Sonra her 24 saatte bir tekrar çalıştır
 
 // ---------- FONKSİYONLAR ----------
