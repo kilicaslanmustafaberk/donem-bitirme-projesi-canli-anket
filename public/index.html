@@ -29,7 +29,8 @@
 <body>
   <!-- Üst şerit: logo ve tema düğmesi -->
   <header class="ust-serit">
-    <div class="logo"><span class="logo-yuvarlak" aria-hidden="true"></span>Canlı Anket</div>
+    <span class="logo">Canlı Anket</span>
+    <div class="ust-dugmeler">
     <button id="temaDugmesi" class="tema-dugmesi" type="button" aria-label="Karanlık temaya geç">
       <svg class="ikon-ay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
@@ -39,30 +40,31 @@
         <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
       </svg>
     </button>
+    </div>
   </header>
 
   <main class="sayfa">
-    <h1 class="giris-baslik">Derse nasıl katılıyorsun?</h1>
+    <h1>Derse nasıl katılıyorsun?</h1>
 
     <!-- İki büyük seçim kartı. Normal bağlantı (<a>) oldukları için JavaScript gerekmez. -->
     <nav class="giris-secimleri" aria-label="Giriş türü">
       <a class="giris-karti" href="ogrenci.html">
         <!-- Optik form teması: iki seçenek A ve B yuvarlaklarıyla -->
-        <span class="balon giris-balon" aria-hidden="true"><span>A</span></span>
+        <span class="balon" aria-hidden="true"><span>A</span></span>
         <span>
           <b>Öğrenci girişi</b>
           <span class="bilgi">Öğretmenin verdiği 4 haneli kodla odaya katıl, soruları cevapla.</span>
         </span>
       </a>
       <a class="giris-karti" href="ogretmen.html">
-        <span class="balon giris-balon" aria-hidden="true"><span>B</span></span>
+        <span class="balon" aria-hidden="true"><span>B</span></span>
         <span>
           <b>Öğretmen girişi</b>
           <span class="bilgi">Oda aç, soru ya da test gönder, sonuçları ve liderlik tablosunu göster.</span>
         </span>
       </a>
     </nav>
-    <p class="bilgi kucuk orta">QR kodu okutan öğrenciler bu ekranı görmeden doğrudan odaya gider.</p>
+    <p class="bilgi">QR kodu okutan öğrenciler bu ekranı görmeden doğrudan odaya gider.</p>
   </main>
 </body>
 </html>

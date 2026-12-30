@@ -12,7 +12,9 @@
 <body>
   <!-- Üst şerit: logo ve tema düğmesi -->
   <header class="ust-serit">
-    <div class="logo"><span class="logo-yuvarlak" aria-hidden="true"></span>Canlı Anket</div>
+    <span id="logo" class="logo">Canlı Anket</span>
+    <!-- Odadayken logo yerine öğrencinin adı ve oda kodu görünür -->
+    <span id="ustBilgi" class="gizli"><b id="ustIsim"></b><br>Oda <span id="katildigiOda"></span></span>
     <div class="ust-dugmeler">
     <!-- Ses düğmesi: geri sayımın son 5 saniyesindeki bip sesini açar/kapatır (ses.js) -->
     <button id="sesDugmesi" class="tema-dugmesi" type="button" aria-label="Sesi kapat">
@@ -40,25 +42,31 @@
   </header>
 
   <main class="sayfa">
-  <div class="kart">
     <!-- 0. bölüm: Sayfa yenilenince odaya otomatik geri dönerken görünür (başta gizli) -->
-    <p id="baglaniyor" class="bilgi gizli">Odaya geri bağlanılıyor...</p>
+    <p id="baglaniyor" class="gizli" role="status">Odaya geri bağlanılıyor...</p>
 
     <!-- 1. bölüm: Katılma formu -->
-    <form id="katilFormu">
+    <form id="katilFormu" class="grup">
       <h1>Odaya katıl</h1>
 
+      <div class="alan">
       <label for="isim">Adın</label>
       <input id="isim" type="text" maxlength="20" autocomplete="off" placeholder="Örn: Ayşe">
+      </div>
 
+      <div class="alan">
       <label for="kod">Oda kodu</label>
       <!-- inputmode="numeric": telefonda rakam klavyesi açılır -->
       <input id="kod" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="4 haneli kod">
+      </div>
 
-      <!-- KVKK aydınlatma metni ve onay kutusu -->
+      <!-- KVKK: kısa özet hep görünür, tam metin tıklayınca açılır -->
       <div class="kvkk">
+        <p>Adın, cevapların, IP adresin ve cihaz türün saklanır. 14 gün sonra adın, IP adresin ve cihaz türün silinir; cevapların isimsiz kalır.</p>
+        <details>
+        <summary>Aydınlatma metninin tamamını oku (KVKK)</summary>
         <p>
-          <b>Aydınlatma Metni (KVKK):</b> Odaya katıldığında adın, cevapların, cihazının
+          Odaya katıldığında adın, cevapların, cihazının
           <b>IP adresi</b>, <b>cihaz türü</b> (işletim sistemi ve tarayıcı, örn. "Android / Chrome")
           ve tarayıcına kaydedilen rastgele bir <b>kimlik numarası</b> saklanır. IP adresi derse uygun olmayan kullanımı (argo, siyaset vb.) tespit etmeye
           ve her cihazdan tek kişinin katılmasını sağlamaya yardımcı olur; tek başına kesin kanıt
@@ -69,51 +77,55 @@
           ekranında</b> gösterilir. Bunun dışında bu bilgiler yalnızca proje ekibi tarafından görülebilir
           ve kimseyle paylaşılmaz.
         </p>
+        </details>
         <label class="onay">
           <input id="kvkkOnay" type="checkbox">
-          Okudum, kabul ediyorum.
+          Aydınlatma metnini okudum, kabul ediyorum.
         </label>
       </div>
 
-      <button type="submit">Katıl</button>
-      <p id="hata" class="hata"></p>
+      <button class="ana tam" type="submit">Katıl</button>
+      <p id="hata" class="hata" role="alert"></p>
     </form>
 
     <!-- 2. bölüm: Katıldıktan sonra soru bekleme (başta gizli) -->
-    <div id="bekleme" class="gizli">
-      <h1>Hoş geldin, <span id="karsilama"></span>!</h1>
-      <p class="bilgi">Oda <b id="katildigiOda"></b> içindesin. Öğretmenin soruyu göndermesini bekle.</p>
+    <div id="bekleme" class="yakin gizli" role="status">
+      <h1>Odadasın, <span id="karsilama"></span></h1>
+      <p>Soru gelince burada göreceksin.</p>
     </div>
 
     <!-- 3. bölüm: Soru ve oy düğmeleri (başta gizli) -->
-    <div id="soruBolumu" class="gizli">
-      <p id="soruTuru" class="soru-turu"></p>
-      <!-- Geri sayım: büyük sayı + kısalan çubuk (süresiz soruda gizli) -->
+    <div id="soruBolumu" class="grup gizli">
+      <!-- Geri sayım: sayı + kısalan çubuk (süresiz soruda gizli) -->
       <div id="sayac" class="sayac gizli" role="timer" aria-label="Kalan süre">
-        <span class="sayac-sayi"></span>
+        <span class="sayac-sayi"></span> saniye kaldı
         <span class="sayac-cubuk"><span></span></span>
       </div>
-      <h2 id="soruMetni" class="soru-metni"></h2>
+      <div class="yakin">
+        <h1 id="soruMetni" tabindex="-1"></h1>
+        <p id="soruTuru"></p>
+      </div>
       <div id="oyDugmeleri" class="oy-dugmeleri"></div>
       <!-- Cevap gösterilince kazanılan puan burada altın mühür olarak çıkar -->
       <div id="puanMuhru" class="muhur gizli"></div>
       <p id="oyMesaji" class="basari" aria-live="polite"></p>
-      <p id="oyHata" class="hata"></p>
+      <p id="oyHata" class="hata" role="alert"></p>
 
       <!-- Oylama bitince açılan sonuç grafiği (başta gizli) -->
       <div id="grafikBolumu" class="gizli">
-        <h3>Sonuçlar</h3>
-        <div class="grafik-kutusu"><canvas id="grafikAlani"></canvas></div>
+        <h2>Sınıfın cevapları</h2>
+        <div id="grafikAlani" class="grafik-kutusu"></div>
       </div>
 
     </div>
 
     <!-- 3b. bölüm: ÇOKLU SORU (TEST) - ogrenci-test.js yönetir (başta gizli) -->
-    <div id="testBolumu" class="gizli">
+    <div id="testBolumu" class="grup gizli">
+      <h1 id="testBasligi" tabindex="-1">Test</h1>
       <!-- Üstte sabit: sayaç + "3/10 cevaplandı" (sayfa kaydırılsa da görünür) -->
       <div class="test-ust">
         <div id="testSayac" class="sayac gizli" role="timer" aria-label="Testin kalan süresi">
-          <span class="sayac-sayi"></span>
+          <span class="sayac-sayi"></span> saniye kaldı
           <span class="sayac-cubuk"><span></span></span>
         </div>
         <p id="testIlerleme" class="test-ilerleme" aria-live="polite"></p>
@@ -123,19 +135,17 @@
       <div id="testMuhur" class="muhur gizli"></div>
       <!-- Sorular JavaScript ile buraya alt alta eklenir -->
       <div id="testSorulariAlani"></div>
-      <button id="testGonderDugmesi" type="button">Cevapları gönder</button>
+      <button id="testGonderDugmesi" class="ana tam" type="button">Cevapları gönder</button>
       <p id="testMesaj" class="basari" aria-live="polite"></p>
-      <p id="testHata" class="hata"></p>
+      <p id="testHata" class="hata" role="alert"></p>
     </div>
 
     <!-- Puan tablosu artık burada değil: öğretmen açınca tam ekran liderlik ekranı gelir (liderlik.js). -->
 
     <!-- 4. bölüm: Odadayken her zaman görünen "Odadan Çık" düğmesi (başta gizli) -->
     <div id="cikisBolumu" class="gizli">
-      <hr class="ayrac">
-      <button id="cikDugmesi" class="ikincil">Odadan çık</button>
+      <button id="cikDugmesi" class="ikincil tam" type="button">Odadan çık</button>
     </div>
-  </div>
   </main>
 
   <!-- Socket.IO'nun tarayıcı tarafı. Bu dosyayı sunucumuz kendisi veriyor. -->
@@ -226,10 +236,17 @@
     let aktifSoruPuanli = false;   // Aktif soru puanlı mı? (Puansız ankette cevap değiştirilebilir)
     const puanMuhru = document.getElementById("puanMuhru");
 
+    // Üst şeritte odadayken ad ve oda kodu, değilken uygulama adı görünür.
+    function ustSeridiAyarla(odadaMi) {
+      document.getElementById("logo").classList.toggle("gizli", odadaMi);
+      document.getElementById("ustBilgi").classList.toggle("gizli", !odadaMi);
+    }
+
     // Katıl formuna geri dönmek için kullandığımız yardımcı fonksiyon.
     // Odadan çıkıldığı için hatırlanan oda bilgisi de silinir.
     function formaDon(mesaj) {
       oturumuSil();
+      ustSeridiAyarla(false);
       sayaciDurdur(sayac);
       liderligiEkrandanKaldir(true);         // Liderlik ekranı açıksa kapat (liderlik.js)
       baglaniyor.classList.add("gizli");
@@ -256,6 +273,8 @@
         hata.textContent = "";
         karsilama.textContent = cevap.isim;
         katildigiOda.textContent = cevap.kod;
+        document.getElementById("ustIsim").textContent = cevap.isim;
+        ustSeridiAyarla(true);
         baglaniyor.classList.add("gizli");
         katilFormu.classList.add("gizli");
         cikisBolumu.classList.remove("gizli");
@@ -316,13 +335,14 @@
     // Sunucu bu olayı 3 durumda gönderir: yeni soru geldi, sayfa yenilendi, öğretmen "Cevabı Göster" dedi.
     // Hepsinde soruyu, gelen bilgiye göre baştan çiziyoruz.
     socket.on("yeni-soru", (soru) => {
+      const yeniMi = soru.id !== aktifSoruId;     // Aynı sorunun sonucu mu, yepyeni bir soru mu?
       aktifSoruId = soru.id;
       document.getElementById("testBolumu").classList.add("gizli");   // Test ekranı açıksa kapat
       grafikBolumu.classList.add("gizli");   // Grafik, soru kapanana (oylama bitene) kadar gizli
       bekleme.classList.add("gizli");
       soruBolumu.classList.remove("gizli");
       soruMetni.textContent = soru.metin;
-      soruTuru.textContent = soru.puanli ? "Yarışma sorusu: doğru cevap puan kazandırır" : "";
+      soruTuru.textContent = soru.puanli ? "Yarışma sorusu: doğru cevap puan kazandırır." : "Anket: puan verilmez.";
       oyMesaji.textContent = "";
       oyHata.textContent = "";
       oyDugmeleri.innerHTML = "";
@@ -345,6 +365,7 @@
         balon.firstChild.textContent = HARFLER[sira];
 
         const metin = document.createElement("span");
+        metin.className = "secenek-metni";
         metin.textContent = secenek.metin;                 // textContent: HTML kodu çalıştırılmaz, güvenli
 
         dugme.appendChild(balon);
@@ -353,12 +374,11 @@
         oyDugmeleri.appendChild(dugme);
 
         // Daha önce bu soruya oy verdiyse (örneğin sayfayı yeniledi) seçimini göster.
-        if (soru.verilenOy === secenek.id) dugme.classList.add("secildi");
+        secimiGoster(dugme, soru.verilenOy === secenek.id);
 
         // Soru kapandıysa: doğru seçenek yeşil, öğrencinin yanlış seçimi kırmızı + sağda küçük etiket.
         if (soru.kapandi && soru.dogruSecenekId !== null) {
-          if (secenek.id === soru.dogruSecenekId) satirEtiketiEkle(dugme, "dogru", "Doğru cevap");
-          else if (secenek.id === soru.verilenOy) satirEtiketiEkle(dugme, "yanlis", "Senin cevabın");
+          sonucuIsaretle(dugme, secenek.id === soru.dogruSecenekId, secenek.id === soru.verilenOy);
         }
       });
 
@@ -383,7 +403,21 @@
           dugmeleriKilitle(oyVerdim ? "Süre doldu. Cevabın kaydedildi." : "Süre doldu.");
         }, soru.sureMs);
       }
+      // Yeni soruda klavye ve ekran okuyucu soru metninden başlasın.
+      if (yeniMi) soruMetni.focus();
     });
+
+    // Seçili şıkkı gösterir: yuvarlak dolar, ekran okuyucu da "basılı" der (aria-pressed).
+    function secimiGoster(dugme, seciliMi) {
+      dugme.classList.toggle("secildi", seciliMi);
+      dugme.setAttribute("aria-pressed", String(seciliMi));
+    }
+
+    // Sonuç: doğru şık ve öğrencinin yanlışı. Sadece renk değil, ✓ / ✗ ve yazı da var.
+    function sonucuIsaretle(dugme, dogruMu, benimMi) {
+      if (dogruMu) satirEtiketiEkle(dugme, "dogru", benimMi ? "✓ Doğru, senin cevabın" : "✓ Doğru cevap");
+      else if (benimMi) satirEtiketiEkle(dugme, "yanlis", "✗ Senin cevabın");
+    }
 
     // Seçenek satırına renk sınıfı ve sağ tarafa küçük bir etiket ekler.
     function satirEtiketiEkle(dugme, sinif, yazi) {
@@ -433,8 +467,8 @@
           return;
         }
         // Önceki seçimin karalamasını sil (ankette cevap değiştiyse), yenisini karala.
-        oyDugmeleri.querySelectorAll(".secildi").forEach((d) => d.classList.remove("secildi"));
-        dugme.classList.add("secildi");      // Yuvarlak karalanır (animasyon stil.css'te)
+        oyDugmeleri.querySelectorAll(".secildi").forEach((d) => secimiGoster(d, false));
+        secimiGoster(dugme, true);           // Yuvarlak karalanır (animasyon stil.css'te)
         oyKaydedildiMesaji();
       });
     }

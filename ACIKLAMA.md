@@ -418,3 +418,27 @@ Hoca sunum şablonu (nbp253-sunum-sablonu.pptx), yönergesi ve kullanım rehberi
 - Yapay zekâ beyanı tablosu üç sütunlu: Araç, Nerede kullanıldı, Çıktı nasıl denetlendi. Kodu Claude Code yazdı. Özellik, teknoloji ve tasarım kararları, denemeler ve denetim ekibe ait.
 - Yedek ekran görüntüsü slaytı eklenmedi (ekip kararı: canlı gösterim yapılacak).
 - Teslim zip'i (`25350158-25350105-NBP253.zip`, masaüstünde) yeni sunumla yeniden yapıldı.
+
+## Parça 10 - Yeni tasarım ve projeksiyon sayfası (30 Aralık)
+
+Yeni paket kurulmadı. Üç taslaktan (`tasarim-taslaklari/`) ekip "A - Adım adım"ı seçti ve bütün sayfalara uygulandı.
+
+**Neden değişti?** Eski öğretmen ekranında aynı anda 6 kart ve 10 düğme vardı; telefonda sayfa yaklaşık 3,5 ekran boyundaydı. Bazı yazı ve çerçevelerin rengi zeminden yeterince ayrılmıyordu.
+
+- `public/projeksiyon.html` (yeni): sınıfa yansıtılan ayrı sayfa. Katılım kodu ve QR'ı, soruyu, kalan süreyi, kaç cevap geldiğini, sonuçları ve liderlik tablosunu büyük yazıyla gösterir. Düğmesi yoktur, öğretmen panelinden yönetilir.
+- `server.js`: projeksiyon için üç ekleme.
+  - `perdeDurumu()`: projeksiyonda görünecek bilgiyi hazırlar. Oylama sürerken doğru cevabı ve oy dağılımını **hiç koymaz**; sadece "kaç cevap geldi" sayısı gider.
+  - `perde-baglan`: oda açılınca sunucu 32 karakterlik rastgele bir **anahtar** (tahmin edilemeyen gizli yazı) üretir ve yalnız öğretmene verir. Projeksiyon sayfası bu anahtarla bağlanır. Oda kodunu bilen öğrenci bu sayfaya bağlanamaz.
+  - `test-sorusu-goster`: test bitince öğretmen "Önceki / Sonraki" ile hangi soruya bakıyorsa projeksiyon da onu gösterir.
+- `public/ogretmen.html` ve `ogretmen-test.js`: ekranda her an tek iş var. Üstte adımlar (Hazırla, Oylat, Göster), altta hep aynı yerde duran tek ana düğme. Diğer işler sağ üstteki "Menü"de. `gorunumSec()` hangi bölümün, `adimSec()` hangi adımın görüneceğini ayarlar. Testin sonuçları alt alta değil, tek tek gezilir.
+- `public/ogrenci.html`, `ogrenci-test.js`, `index.html`: aynı görünüm. Üstte öğrencinin adı ve oda kodu yazar. KVKK metninin kısa özeti hep görünür, tamamı tıklayınca açılır.
+- `public/grafik.js`: çubukları yine Chart.js çiziyor. Yazılar (harf, seçenek, "17 kişi (%65)", "✓ Doğru cevap") artık resmin içinde değil, sayfada gerçek yazı; ekran okuyucu da okuyabiliyor.
+- `public/liderlik.js`: tablo açıkken arkadaki sayfa kilitlenir (`inert`), kapanınca klavye odağı eski yerine döner.
+- `public/stil.css`: baştan yazıldı. Renkler yine okulun lacivert ve altını.
+
+**Erişilebilirlik (herkesin kullanabilmesi):** hedef WCAG 2.2 AA (uluslararası erişilebilirlik ölçütü). Yazı-zemin kontrastı en az 4,5; düğmeler en az 44 piksel; bütün kutuların etiketi var; menü ve pencereler klavyeyle kullanılıyor; doğru/yanlış yalnız renkle değil ✓ / ✗ ve yazıyla da belli; "hareketi azalt" ayarına uyuluyor.
+
+**Test (geçici bir kopyada; gerçek veri tabanına dokunulmadı):**
+- Sunucu: 3 farklı ağ adresinden 3 deneme öğrencisi ve bir projeksiyonla 39 kontrol, 39'u geçti. Oylama ve test sürerken projeksiyona doğru cevap gitmediği, yanlış anahtarın reddedildiği, öğrencinin öğretmen işlemi yapamadığı da bunların içinde.
+- Ekran: öğretmen, öğrenci ve projeksiyon sayfaları farklı hallerde, 360 ile 1920 piksel arası genişliklerde, açık ve koyu temada otomatik tarandı (404 kontrol). İlk taramada projeksiyonda ve dar ekranda taşmalar bulundu, düzeltildi; son taramada sorun yok.
+- Denenmeyenler: gerçek telefon, gerçek projeksiyon ve gerçek ekran okuyucu.

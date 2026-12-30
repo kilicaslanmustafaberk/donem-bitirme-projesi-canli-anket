@@ -9,6 +9,7 @@ const { Server } = require("socket.io");     // Anlık mesajlaşma kütüphanesi
 const vt = require("./db");                  // Bizim veri tabanı dosyamız (vt = veri tabanı)
 const os = require("os");                    // Node'un kendi modülü: bilgisayarın ağ adreslerini verir
 const QRCode = require("qrcode");            // Yazıyı (adresi) QR kod resmine çeviren kütüphane
+const crypto = require("crypto");            // Node'un kendi modülü: tahmin edilemeyen rastgele değer üretir
 
 // 2) Sunucuyu oluşturuyoruz.
 const app = express();                       // Express uygulaması
@@ -216,6 +217,7 @@ function listeyiGonder(kod) {
   // Object.entries: { "id1": {...} } yapısını [["id1", {...}]] listesine çevirir.
   const liste = Object.entries(oda.katilimcilar).map(([id, kisi]) => ({ id, isim: kisi.isim }));
   io.to(oda.ogretmenId).emit("katilimci-listesi", liste);
+  perdeyeGonder(kod);                        // Projeksiyondaki kişi sayısı da güncellensin
 }
 
 // Aktif sorunun oy sayılarını veri tabanından okur ve SADECE öğretmene gönderir.
@@ -230,6 +232,63 @@ function sonuclariGonder(kod) {
   io.to(oda.ogretmenId).emit("sonuclar", paket);
   // Öğrenciler grafiği oylama SÜRERKEN görmez (Parça 8.8): çoğunluğa bakıp cevap seçilmesin.
   // Soru kapanınca grafik herkese soruyuKapat → soruyuOgrenciyeGonder ile gider.
+  perdeyeGonder(kod);            // Projeksiyona sadece "kaç cevap geldi" sayısı gider
+}
+
+// ---------- PROJEKSİYON EKRANI (Parça 10) ----------
+// Projeksiyon (kodda "perde") ayrı bir sayfadır: projeksiyon.html. Öğretmen paneli sınıfa yansıtılmaz.
+// Odadaki projeksiyonlar kendi Socket.IO odasında durur: "perde-4821".
+// GÜVENLİK: Oylama sürerken projeksiyona doğru cevap da oy dağılımı da HİÇ gönderilmez.
+// Kim ne cevap verdi bilgisi hiçbir zaman gönderilmez.
+function perdeDurumu(kod) {
+  const oda = odalar[kod];
+  const durum = { kod, kisiSayisi: Object.keys(oda.katilimcilar).length, asama: "katilim" };
+
+  if (oda.aktifSoru) {
+    const soru = oda.aktifSoru;
+    const sonuclar = vt.sonuclar(soru.id);
+    durum.asama = "soru";
+    durum.soru = {
+      id: soru.id,
+      metin: soru.metin,
+      secenekler: soru.secenekler,
+      kapandi: soru.kapandi,
+      cevapSayisi: sonuclar.reduce((toplam, s) => toplam + s.sayi, 0),
+      sonuclar: soru.kapandi ? sonuclar : null,                    // Oylama bitmeden gizli!
+      dogruSecenekId: soru.kapandi ? soru.dogruSecenekId : null,   // Oylama bitmeden gizli!
+      kalanMs: kalanSure(soru),
+      sureMs: soru.sureMs
+    };
+  } else if (oda.aktifTest) {
+    const test = oda.aktifTest;
+    durum.asama = "test";
+    durum.test = {
+      id: test.id,
+      soruSayisi: test.sorular.length,
+      gonderenSayisi: test.gonderenler.size,
+      kapandi: test.kapandi,
+      kalanMs: kalanSure(test),
+      sureMs: test.sureMs
+    };
+    if (test.kapandi) {                       // Test bitti: öğretmenin açtığı soruyu göster
+      const soru = test.sorular[test.gosterilenSira];
+      durum.test.sira = test.gosterilenSira;
+      durum.test.metin = soru.metin;
+      durum.test.sonuclar = vt.sonuclar(soru.id);
+      durum.test.dogruSecenekId = soru.dogruSecenekId;
+    }
+  } else {
+    durum.katilimAdresi = oda.katilimAdresi;
+    durum.qrResmi = oda.qrResmi;
+  }
+  return durum;
+}
+
+// Projeksiyonun son halini gönderir. tekSoketId verilirse sadece o bağlantıya gönderir.
+function perdeyeGonder(kod, tekSoketId = null) {
+  if (!odalar[kod]) return;
+  if (!tekSoketId && !io.sockets.adapter.rooms.has("perde-" + kod)) return;   // Açık projeksiyon yok
+  io.to(tekSoketId || "perde-" + kod).emit("perde", perdeDurumu(kod));
 }
 
 // ---------- LİDERLİK EKRANI ----------
@@ -246,7 +305,8 @@ function liderligiGonder(kod, tekSoketId = null) {
   const temizle = (satir) => ({ sira: satir.sira, isim: satir.isim, puan: satir.puan });
   const ilk10 = tablo.slice(0, 10);
 
-  if (!tekSoketId) io.to(oda.ogretmenId).emit("liderlik", { liste: ilk10.map(temizle), ben: null });
+  // Öğretmene ve projeksiyona aynı paket gider ("ben" yok).
+  if (!tekSoketId) io.to(oda.ogretmenId).to("perde-" + kod).emit("liderlik", { liste: ilk10.map(temizle), ben: null });
 
   for (const [ogrenciSoketId, kisi] of Object.entries(oda.katilimcilar)) {
     if (tekSoketId && ogrenciSoketId !== tekSoketId) continue;
@@ -257,6 +317,8 @@ function liderligiGonder(kod, tekSoketId = null) {
       ben: benimSatirim ? temizle(benimSatirim) : null
     });
   }
+  // Liderlik açıkken bağlanan bir projeksiyonsa sadece ona gönder.
+  if (tekSoketId && !oda.katilimcilar[tekSoketId]) io.to(tekSoketId).emit("liderlik", { liste: ilk10.map(temizle), ben: null });
 }
 
 // Odada şu an cevaplanmakta olan (kapanmamış) bir soru ya da test var mı?
@@ -271,7 +333,7 @@ function liderligiKapat(kod) {
   const oda = odalar[kod];
   if (!oda || !oda.liderlikAcik) return;
   oda.liderlikAcik = false;
-  io.to(kod).emit("liderlik-kapandi");   // Odadaki herkese (öğretmen dahil)
+  io.to(kod).to("perde-" + kod).emit("liderlik-kapandi");   // Odadaki herkese (öğretmen ve projeksiyon dahil)
 }
 
 // Öğrenciye gönderilecek soru bilgisini hazırlar.
@@ -318,6 +380,7 @@ function soruyuKapat(kod) {
   // (Puan tablosu artık otomatik gösterilmiyor: öğretmen "Liderlik tablosunu göster" ile açar.)
   // Öğretmenin ekranına da "soru kapandı" haberi ver (süre bittiğinde düğmesi güncellensin).
   io.to(oda.ogretmenId).emit("soru-kapandi");
+  perdeyeGonder(kod);                       // Projeksiyon artık sonuçları gösterebilir
 }
 
 // Öğrenciyi bulunduğu odadan çıkarır: listeden siler, Socket.IO odasından ayırır,
@@ -351,12 +414,13 @@ function soruyuOgrenciyeGonder(oda, ogrenciSoketId, tarayiciId) {
 function odayiKapat(kod) {
   const oda = odalar[kod];
   if (!oda) return;
-  io.to(kod).emit("oda-kapandi");
+  io.to(kod).to("perde-" + kod).emit("oda-kapandi");
   if (oda.aktifSoru) clearTimeout(oda.aktifSoru.zamanlayici); // Bekleyen zamanlayıcı kalmasın
   if (oda.aktifTest) clearTimeout(oda.aktifTest.zamanlayici);
   vt.odaKapat(oda.id);          // Kapanış zamanını kaydet (IP silme süresi buradan başlar)
   // Öğrencileri Socket.IO odasından çıkar (artık bu odanın mesajlarını almasınlar).
   io.in(kod).socketsLeave(kod);
+  io.in("perde-" + kod).socketsLeave("perde-" + kod);
   delete odalar[kod];
   console.log("Oda kapandı:", kod);
 }
@@ -483,6 +547,7 @@ function testSonuclariniGonder(kod) {
     gonderenSayisi: oda.aktifTest.gonderenler.size,
     sorular: oda.aktifTest.sorular.map((soru) => ({ soruId: soru.id, sonuclar: vt.sonuclar(soru.id) }))
   });
+  perdeyeGonder(kod);            // Projeksiyonda "kaç kişi gönderdi" sayısı (bittiyse sonuçlar)
 }
 
 // Öğrencinin gönderdiği cevapları temizler: sadece bu testin sorularına ait
@@ -592,7 +657,10 @@ io.on("connection", (socket) => {
       liderlikAcik: false,           // Liderlik ekranı şu an herkese açık mı?
       // GÜVENLİK (G1): Bu odaya hangi IP adresinden kimin (tarayıcı kimliği) katıldığı.
       // Her IP adresinden sadece BİR kişi katılabilir → tek kişi kimlik uydurup çok oy veremez.
-      ipKimlikleri: new Map()        // ip → tarayiciId
+      ipKimlikleri: new Map(),       // ip → tarayiciId
+      // GÜVENLİK: Projeksiyon sayfası bu gizli anahtarla bağlanır (sadece öğretmene verilir).
+      // Oda kodunu bilen bir öğrenci bununla projeksiyonu açamaz.
+      perdeAnahtari: crypto.randomBytes(16).toString("hex")
     };
 
     socket.data.rol = "ogretmen";     // Bu bağlantının kim olduğunu not ediyoruz
@@ -607,8 +675,26 @@ io.on("connection", (socket) => {
     // bu yazı doğrudan <img src="..."> içine konabilir, ayrı bir resim dosyası gerekmez.
     const qrResmi = await QRCode.toDataURL(katilimAdresi, { width: 400, margin: 1 });
 
+    // QR hazırlanırken öğretmen sayfayı kapattıysa oda artık yoktur.
+    if (!odalar[kod]) return;
+    odalar[kod].katilimAdresi = katilimAdresi;   // Projeksiyon da göstersin
+    odalar[kod].qrResmi = qrResmi;
+
     console.log("Oda açıldı:", kod, "- katılım adresi:", katilimAdresi);
-    cevap({ kod, katilimAdresi, qrResmi }); // Kodu, adresi ve QR resmini öğretmenin ekranına gönder
+    cevap({ kod, katilimAdresi, qrResmi, perdeAnahtari: odalar[kod].perdeAnahtari }); // Kodu, adresi ve QR resmini öğretmenin ekranına gönder
+  });
+
+  // ---------- PROJEKSİYON: BAĞLAN ----------
+  // projeksiyon.html, adresindeki gizli anahtarı gönderir. Bu bağlantı sadece izler; soru soramaz, oy veremez.
+  socket.on("perde-baglan", (anahtar, cevap) => {
+    cevap = guvenliCevap(cevap);
+    if (socket.data.odaKodu) return cevap({ hata: "Bu bağlantı zaten bir odada." });
+    const kod = Object.keys(odalar).find((k) => typeof anahtar === "string" && odalar[k].perdeAnahtari === anahtar);
+    if (!kod) return cevap({ hata: "Oda bulunamadı ya da kapandı. Projeksiyonu öğretmen panelinden yeniden aç." });
+    socket.join("perde-" + kod);
+    cevap({ basarili: true });
+    perdeyeGonder(kod, socket.id);
+    if (odalar[kod].liderlikAcik) liderligiGonder(kod, socket.id);   // Liderlik açıkken bağlandıysa o da görünsün
   });
 
   // ---------- ÖĞRENCİ: ODAYA KATIL ----------
@@ -809,7 +895,8 @@ io.on("connection", (socket) => {
       sureMs: sure === null ? null : sure * 1000,
       bitis: sure === null ? null : Date.now() + sure * 1000,
       gonderenler: new Map(),   // Map = anahtar → değer listesi (burada tarayiciId → gönderme sırası)
-      taslaklar: new Map()      // tarayiciId → { cevaplar, zaman }
+      taslaklar: new Map(),     // tarayiciId → { cevaplar, zaman }
+      gosterilenSira: 0         // Test bitince projeksiyonda gösterilen soru (0 = 1. soru)
     };
     if (sure !== null) oda.aktifTest.zamanlayici = setTimeout(() => testiKapat(kod), sure * 1000);
     console.log("Test başladı:", kod, "-", sorular.length, "soru,", sure === null ? "süresiz" : sure + " sn");
@@ -878,6 +965,17 @@ io.on("connection", (socket) => {
     if (oda.aktifTest.kapandi) return cevap({ hata: "Bu test zaten bitti." });
     testiKapat(kod);
     cevap({ basarili: true });
+  });
+
+  // ---------- ÖĞRETMEN: TESTTE SORULAR ARASINDA GEZ ----------
+  // Test bitince öğretmen soruları tek tek açıklar; projeksiyon da aynı soruyu gösterir.
+  socket.on("test-sorusu-goster", (sira) => {
+    const kod = socket.data.odaKodu;
+    const oda = odalar[kod];
+    if (!oda || oda.ogretmenId !== socket.id || !oda.aktifTest) return;
+    if (!Number.isInteger(sira) || sira < 0 || sira >= oda.aktifTest.sorular.length) return;
+    oda.aktifTest.gosterilenSira = sira;
+    perdeyeGonder(kod);
   });
 
   // ---------- ÖĞRENCİ: OY VER ----------

@@ -24,6 +24,7 @@ let testKilitli = false;           // Gönderdiyse, süre dolduysa ya da test bi
 // Sunucu bu olayı 3 durumda gönderir: test başladı, sayfa yenilendi, cevaplar gösterildi.
 // Hepsinde testi, gelen bilgiye göre baştan çiziyoruz.
 socket.on("yeni-test", (test) => {
+  const yeniMi = !gosterilenTest || gosterilenTest.id !== test.id;
   gosterilenTest = test;
   secimlerim = { ...test.cevaplarim };        // { ... } = nesnenin kopyasını al
   testKilitli = test.gonderdi || test.kapandi;
@@ -57,6 +58,11 @@ socket.on("yeni-test", (test) => {
       }
     }, test.sureMs);
   }
+  // Yeni testte ve sonuç gelince klavye odağı başlığa, sayfa en üste gelsin (özet yukarıda).
+  if (yeniMi || test.kapandi) {
+    document.getElementById("testBasligi").focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
 });
 
 // Bütün soruları alt alta çizer. Her soru: başlık + optik form satırları.
@@ -66,7 +72,7 @@ function sorulariCiz(test) {
     const blok = document.createElement("div");
     blok.className = "test-ogrenci-sorusu";
 
-    const baslik = document.createElement("h3");
+    const baslik = document.createElement("h2");
     const baslikMetni = document.createElement("span");
     baslikMetni.textContent = (soruSirasi + 1) + ". " + soru.metin;   // textContent: güvenli
     baslik.appendChild(baslikMetni);
@@ -88,18 +94,18 @@ function sorulariCiz(test) {
       balon.innerHTML = "<span></span>";
       balon.firstChild.textContent = HARFLER[sira];
       const metin = document.createElement("span");
+      metin.className = "secenek-metni";
       metin.textContent = secenek.metin;
       dugme.appendChild(balon);
       dugme.appendChild(metin);
       dugme.dataset.secenekId = secenek.id;
       dugme.addEventListener("click", () => secenekSec(soru.id, secenek.id, secenekAlani));
-      if (secimlerim[soru.id] === secenek.id) dugme.classList.add("secildi");
+      secimiGoster(dugme, secimlerim[soru.id] === secenek.id);   // ogrenci.html içinde tanımlı
       if (testKilitli) dugme.disabled = true;
 
       // Cevaplar gösterildiyse: doğru seçenek yeşil, öğrencinin yanlışı kırmızı (+ küçük etiket).
       if (test.kapandi) {
-        if (secenek.id === soru.dogruSecenekId) satirEtiketiEkle(dugme, "dogru", "Doğru cevap");
-        else if (secenek.id === secimlerim[soru.id]) satirEtiketiEkle(dugme, "yanlis", "Senin cevabın");
+        sonucuIsaretle(dugme, secenek.id === soru.dogruSecenekId, secenek.id === secimlerim[soru.id]);
       }
       secenekAlani.appendChild(dugme);
     });
@@ -115,7 +121,7 @@ function secenekSec(soruId, secenekId, secenekAlani) {
   if (testKilitli) return;
   secimlerim[soruId] = secenekId;
   secenekAlani.querySelectorAll("button").forEach((d) => {
-    d.classList.toggle("secildi", Number(d.dataset.secenekId) === secenekId);
+    secimiGoster(d, Number(d.dataset.secenekId) === secenekId);
   });
   ilerlemeyiGuncelle();
   socket.emit("test-taslak", { testId: gosterilenTest.id, cevaplar: secimlerim });

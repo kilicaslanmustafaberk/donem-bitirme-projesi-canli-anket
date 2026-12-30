@@ -1,7 +1,7 @@
 # Güvenlik Denetim Raporu - Canlı Anket
 
 **Tarih:** 2 Aralık 2026
-**Denetlenen sürüm:** `40f3856` (Parça 8.5 sonu). Düzeltmeler bir sonraki commit'te.
+**Denetlenen sürüm:** Parça 8.5'in son commit'i (2 Aralık). Düzeltmeler bir sonraki commit'te.
 **Kapsam:** `server.js`, `db.js`, `public/` klasöründeki bütün sayfalar ve betikler, npm bağımlılıkları, GitHub deposu
 **Yöntem:** Kodu saldırgan gözüyle okuma (statik inceleme) ve kendi bilgisayarımızda çalışan sunucuya gerçek saldırı denemeleri (dinamik test). Testlerden önce veri tabanının yedeği alındı, testlerden sonra geri yüklendi. Kodda hiçbir değişiklik yapılmadı.
 

@@ -22,7 +22,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 8.8 | Odayı kapat düğmesi, ankette cevap değiştirme | Parça 9 öncesi | bitti |
 | Parça 9 | Teslim hazırlığı (MIT lisansı eklendi) | 1 Ocak | bitti |
 | Hazırlık | 2. aşama hazırlığı: yedek, yeni dal, plan | 30 Aralık | bitti |
-| Parça 10 | Tasarım (3 taslak, seçim, uygulama, erişilebilirlik) | 31 Aralık | sürüyor (taslak seçimi) |
+| Parça 10 | Tasarım (3 taslak, seçim, uygulama, erişilebilirlik) | 31 Aralık | bitti |
 | Parça 11 | Veri tabanı ve cevap akışı, geçmiş oturumlar | 1 Ocak | bekliyor |
 | Parça 12 | Sesle soru yazma | 2 Ocak | bekliyor |
 | Parça 13 | Excel ve Word'den soru alma | 2 Ocak | bekliyor (süre yetmezse ikinci çıkacak) |
@@ -73,12 +73,13 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Süre bitince sadece oylama kapanır, cevap kendiliğinden açıklanmaz. Sıra puanı "Cevapları göster"e basılınca hesaplanır. Ad soyad sınırı 50 karakter olur.
 - Tasarım seçimi: Taslak A (Adım adım) uygulanacak.
 - Hosting (uygulamayı internete taşıma) teslimden sonraya bırakıldı.
+- Parça 10 uygulaması: öğretmen adımları şimdilik 3 tane (Hazırla, Oylat, Göster). "Doğru şıkkı işaretle" adımı yeni cevap akışıyla birlikte Parça 11'de eklenecek. Süre bitince cevabın kendiliğinden açıklanması da o zamana kadar eskisi gibi.
 
 ## Sıradaki parça
-**2. aşama (30 Aralık):** Proje hocaya sunuldu, hoca iyileştirme istedi. Final teslim 3 Ocak Pazar 23.00. Sıradaki: **Parça 10 - Tasarım** (taslaklar hazırlanıyor, ekip birini seçecek).
+**2. aşama (30 Aralık):** Proje hocaya sunuldu, hoca iyileştirme istedi. Final teslim 3 Ocak Pazar 23.00. Parça 10 (tasarım) bitti. Sıradaki: **Parça 11 - Veri tabanı ve cevap akışı, geçmiş oturumlar** (önce veri tabanı planı gösterilecek, onay alınacak).
 
 Hazırlıkta yapılanlar:
-- Çalışan son hal `main` dalında, commit 4aa18e6. Yeni işler `iyilestirmeler` dalında yapılıyor.
+- Çalışan son hal `main` dalında (22 Aralık'taki son commit). Yeni işler `iyilestirmeler` dalında yapılıyor.
 - Veri tabanı yedeklendi: `veri/yedek/anket-2026-12-30-parca10-oncesi.db` (sadece yerelde, GitHub'a gitmez).
 - Mevcut sürüm ayrı bir kopyada denendi: 16/16 kontrol geçti.
 - Bulgu: 14 günlük KVKK temizliği eski oyların kişi bağını koparmış (165 oyun 158'i isimsiz). Bu oylar kimseye bağlanamaz; taşıma planı Parça 11'de gösterilecek.

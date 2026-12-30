@@ -59,7 +59,7 @@ Sunucu çalışıyor: http://localhost:3000
 Telefondan (aynı Wi-Fi): http://192.168.1.25:3000
 ```
 
-- **Öğretmen:** Sunucunun çalıştığı bilgisayarda `http://localhost:3000` adresini açıp "Öğretmen girişi"ni seçer ve "Oda aç"a basar. Projeksiyona bu ekran yansıtılır.
+- **Öğretmen:** Sunucunun çalıştığı bilgisayarda `http://localhost:3000` adresini açıp "Öğretmen girişi"ni seçer ve "Oda aç"a basar. Sonra üstteki "Projeksiyonu aç" bağlantısına basar. Açılan yeni pencere projeksiyona taşınır; öğretmen paneli yansıtılmaz. (Windows'ta ekranı "Genişlet" moduna almak için Windows + P tuşlarına basılır.)
 - **Öğrenciler:** Telefonları **bilgisayarla aynı Wi-Fi'a** bağlıyken QR kodu okutur ya da üçüncü satırdaki adresi açıp "Öğrenci girişi"ni seçer ve oda kodunu yazar.
 - Sunucuyu durdurmak için terminalde `Ctrl + C`.
 
@@ -89,6 +89,7 @@ public/              Tarayıcıya giden dosyalar
   index.html           Giriş ekranı (öğrenci / öğretmen seçimi)
   ogrenci.html         Öğrenci sayfası
   ogretmen.html        Öğretmen paneli
+  projeksiyon.html     Sınıfa yansıtılan sayfa (öğretmen panelinden açılır)
   ogrenci-test.js      Öğrenci tarafında test modu
   ogretmen-test.js     Öğretmen tarafında test modu
   grafik.js            Sonuç grafiği (Chart.js)

@@ -11,6 +11,14 @@ let liderlikEkrani = null;           // Açık olan liderlik ekranı (yoksa null
 let liderlikZamanlayicilari = [];    // Puan sayma zamanlayıcıları (ekran kapanınca iptal edilir)
 let liderlikKlavyeDinleyicisi = null;
 
+let liderliktenOnceOdak = null;      // Ekran kapanınca klavye odağı buraya döner
+
+// Üstte tam ekran bir katman varken arkadaki sayfayı kilitler: "inert" olan yere tıklanamaz,
+// klavyeyle (Tab) geçilemez, ekran okuyucu okumaz.
+function arkayiKilitle(kilitli) {
+  document.querySelectorAll("body > header, body > main, body > .perde").forEach((e) => (e.inert = kilitli));
+}
+
 // "Hareketi azalt" ayarı açık mı?
 function hareketAzaltilmisMi() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -62,8 +70,6 @@ function podyumSutunu(kisi, yer, belirmeMs) {
     kisiKutusu.appendChild(puan);
     kisiKutusu.appendChild(liderlikElemani("span", "podyum-puan-etiket", "puan"));
     puaniSaydir(puan, kisi.puan, belirmeMs);
-  } else {
-    kisiKutusu.appendChild(liderlikElemani("span", "podyum-isim bos", "—"));
   }
 
   const basamak = liderlikElemani("div", "podyum-basamak");
@@ -86,7 +92,6 @@ function liderligiGoster(paket, kapat) {
   ekran.setAttribute("aria-label", "Liderlik tablosu");
   const icerik = liderlikElemani("div", "liderlik-icerik");
 
-  icerik.appendChild(liderlikElemani("p", "liderlik-ust-yazi", "Canlı Anket"));
   icerik.appendChild(liderlikElemani("h2", "liderlik-baslik", "Liderlik tablosu"));
 
   // PODYUM: ekranda soldan sağa 2. - 1. - 3. sırası (gerçek podyum düzeni).
@@ -106,7 +111,7 @@ function liderligiGoster(paket, kapat) {
       const satir = liderlikElemani("li");
       if (kisi.ben) satir.classList.add("ben");
       satir.style.setProperty("--belirme", (2500 + i * 120) + "ms");
-      satir.appendChild(liderlikElemani("span", "liderlik-sira", kisi.sira));
+      satir.appendChild(liderlikElemani("span", "liderlik-sira", kisi.sira + "."));
       satir.appendChild(liderlikElemani("span", "liderlik-isim", kisi.isim));
       const puan = liderlikElemani("b", "liderlik-puan", "0");
       satir.appendChild(puan);
@@ -143,7 +148,9 @@ function liderligiGoster(paket, kapat) {
   }
 
   ekran.appendChild(icerik);
+  liderliktenOnceOdak = document.activeElement;
   document.body.appendChild(ekran);
+  arkayiKilitle(true);
   document.body.classList.add("liderlik-acik");   // Arkadaki sayfa kaymasın
   liderlikEkrani = ekran;
   // "acik" sınıfını ekle → CSS geçişi (alttan kayarak gelme) başlar.
@@ -167,6 +174,8 @@ function liderligiEkrandanKaldir(hemen) {
     liderlikKlavyeDinleyicisi = null;
   }
   document.body.classList.remove("liderlik-acik");
+  arkayiKilitle(false);
+  if (liderliktenOnceOdak && document.contains(liderliktenOnceOdak)) liderliktenOnceOdak.focus();
   if (hemen || hareketAzaltilmisMi()) {
     ekran.remove();
     return;

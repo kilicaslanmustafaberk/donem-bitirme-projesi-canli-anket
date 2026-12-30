@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Canlı Anket - Projeksiyon</title>
+  <link rel="stylesheet" href="stil.css">
+  <script src="tema.js"></script>
+</head>
+<body>
+  <!-- PROJEKSİYON: sınıfa yansıtılan ekran. Sadece gösterir, düğmesi yoktur; öğretmen panelinden yönetilir.
+       Sunucu buraya oylama bitmeden doğru cevabı ve oy dağılımını göndermez. -->
+  <div class="perde">
+    <div class="perde-ust">
+      <span id="perdeOda" class="gizli">Oda <b id="perdeKod"></b></span>
+      <span id="perdeKisi" class="gizli"></span>
+    </div>
+    <main class="perde-orta">
+      <!-- 1) Katılım: QR ve kod -->
+      <section id="perdeKatilim" class="perde-katil gizli">
+        <img id="perdeQr" alt="Odaya katılım QR kodu">
+        <div>
+          <h1>Telefonunla katıl</h1>
+          <p id="perdeBuyukKod" class="oda-kodu"></p>
+          <p class="perde-not">QR kodu okut ya da şu adrese girip kodu yaz:<br><b id="perdeAdres"></b></p>
+        </div>
+      </section>
+
+      <!-- 2) Soru: oylama açıkken şıklar, bitince sonuçlar -->
+      <h1 id="perdeSoru" class="gizli"></h1>
+      <ol id="perdeSiklar" class="perde-siklar gizli"></ol>
+      <div id="perdeGrafik" class="grafik-kutusu gizli"></div>
+      <div id="perdeSayac" class="sayac gizli" role="timer" aria-label="Kalan süre">
+        <span class="sayac-sayi"></span> saniye kaldı
+        <span class="sayac-cubuk"><span></span></span>
+      </div>
+      <p id="perdeNot" class="perde-not" role="status">Bağlanılıyor...</p>
+    </main>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/kutuphane/chart.umd.min.js"></script>
+  <script src="grafik.js"></script>
+  <script src="sayac.js"></script>
+  <script>
+    const socket = io();
+    const al = (id) => document.getElementById(id);           // Kısa yazım: elemanı id'siyle bul
+    const goster = (id, gorunsun) => al(id).classList.toggle("gizli", !gorunsun);
+    const grafik = grafikOlustur(al("perdeGrafik"));
+
+    // Öğretmen paneli bu sayfayı "projeksiyon.html#gizli-anahtar" adresiyle açar.
+    // "#" sonrası sunucuya giden sayfa isteğinde yer almaz; biz kendimiz mesajla gönderiyoruz.
+    socket.on("connect", () => {
+      socket.emit("perde-baglan", location.hash.slice(1), (cevap) => {
+        if (cevap.hata) bosEkran(cevap.hata);
+      });
+    });
+
+    // Sadece tek bir yazı gösterir (hata, oda kapandı, bağlantı koptu).
+    function bosEkran(yazi) {
+      sayaciDurdur(al("perdeSayac"));
+      ["perdeOda", "perdeKisi", "perdeKatilim", "perdeSiklar", "perdeGrafik"].forEach((id) => goster(id, false));
+      al("perdeSoru").textContent = yazi;                     // Büyük başlık olarak göster
+      goster("perdeSoru", true);
+      al("perdeNot").textContent = "";
+    }
+
+    // Sunucu her değişiklikte ekranın TAM son halini gönderir; biz baştan çizeriz.
+    socket.on("perde", (durum) => {
+      al("perdeKod").textContent = durum.kod;
+      al("perdeKisi").textContent = durum.kisiSayisi + " kişi odada";
+      goster("perdeKisi", true);
+      goster("perdeOda", durum.asama !== "katilim");          // Katılım ekranında kod zaten büyük yazıyor
+      goster("perdeKatilim", durum.asama === "katilim");
+
+      if (durum.asama === "katilim") {
+        sayaciDurdur(al("perdeSayac"));
+        ["perdeSoru", "perdeSiklar", "perdeGrafik"].forEach((id) => goster(id, false));
+        al("perdeQr").src = durum.qrResmi;
+        al("perdeBuyukKod").textContent = durum.kod;
+        al("perdeAdres").textContent = new URL(durum.katilimAdresi).origin;
+        al("perdeNot").textContent = "";
+        return;
+      }
+
+      const soru = durum.soru, test = durum.test;
+      const is = soru || test;                                // Şu an gösterilen soru ya da test
+      const baslik = soru ? soru.metin
+        : test.kapandi ? (test.sira + 1) + ". " + test.metin
+        : "Test: " + test.soruSayisi + " soru";
+      al("perdeSoru").textContent = baslik;
+      al("perdeSoru").classList.toggle("uzun", baslik.length > 90);
+      goster("perdeSoru", true);
+
+      // Oylama sürerken şıklar (sonuçsuz)
+      goster("perdeSiklar", Boolean(soru) && !soru.kapandi);
+      if (soru && !soru.kapandi) siklariYaz(soru.secenekler);
+
+      // Oylama bitince sonuçlar. (Önce görünür yap: grafik, satır boyunu ekrandan ölçüyor.)
+      goster("perdeGrafik", is.kapandi);
+      if (is.kapandi) grafigiGuncelle(grafik, is.sonuclar, is.dogruSecenekId);
+
+      if (is.kapandi) sayaciDurdur(al("perdeSayac"));
+      else sayaciBaslat(al("perdeSayac"), is.kalanMs, null, is.sureMs);
+
+      al("perdeNot").textContent = is.kapandi
+        ? (test ? "Soru " + (test.sira + 1) + " / " + test.soruSayisi : "")
+        : soru ? soru.cevapSayisi + " cevap geldi"
+        : "Soruları telefonundan cevapla. " + test.gonderenSayisi + " kişi gönderdi.";
+    });
+
+    function siklariYaz(secenekler) {
+      al("perdeSiklar").classList.toggle("cok", secenekler.length > 4);
+      al("perdeSiklar").replaceChildren(...secenekler.map((secenek, sira) => {
+        const satir = document.createElement("li");
+        const balon = document.createElement("span");
+        balon.className = "balon";
+        balon.textContent = HARFLER[sira];
+        const metin = document.createElement("span");
+        metin.textContent = secenek.metin;                    // textContent: güvenli
+        satir.append(balon, metin);
+        return satir;
+      }));
+    }
+
+    socket.on("liderlik", (paket) => liderligiGoster(paket, null));
+    socket.on("oda-kapandi", () => { liderligiEkrandanKaldir(true); bosEkran("Oda kapandı."); });
+    socket.on("disconnect", () => { liderligiEkrandanKaldir(true); bosEkran("Bağlantı koptu, yeniden bağlanılıyor..."); });
+  </script>
+  <script src="liderlik.js"></script>
+</body>
+</html>
