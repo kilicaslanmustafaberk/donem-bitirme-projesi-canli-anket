@@ -26,6 +26,8 @@
           <li><button type="button" data-gorunum="gorunumKatilim">Öğrenciler ve katılım kodu</button></li>
           <!-- GÜVENLİK: Soru ya da test açıkken kapalıdır; sunucu da ayrıca kontrol eder. -->
           <li><button type="button" class="liderlik-ac">Liderlik tablosu<small id="liderlikNotu">Herkesin ekranında açılır</small></button></li>
+          <!-- Yeni sekmede açılır: bu sayfadan çıkılırsa oda kapanır -->
+          <li><a href="gecmis.html" target="_blank" rel="noopener">Geçmiş oturumlar</a></li>
           <li><button type="button" id="odaKapatDugmesi">Odayı kapat</button></li>
         </ul>
       </details>
@@ -44,17 +46,39 @@
   </header>
 
   <main>
-    <!-- 1. bölüm: Oda açılmadan önce -->
-    <section id="baslangic" class="sayfa">
-      <h1>Yeni oda</h1>
+    <!-- 0. bölüm: Öğretmen girişi. Şifre hiç belirlenmemişse aynı form "şifre belirle" olur. -->
+    <section id="girisBolumu" class="sayfa gizli">
+      <h1 id="girisBaslik" tabindex="-1">Öğretmen girişi</h1>
+      <p id="girisAciklama"></p>
+      <form id="girisFormu" class="grup">
+        <div class="alan">
+          <label for="sifre">Şifre</label>
+          <input id="sifre" type="password" maxlength="100" autocomplete="current-password" required>
+        </div>
+        <div id="sifreTekrarAlani" class="alan gizli">
+          <label for="sifreTekrar">Şifre (tekrar)</label>
+          <input id="sifreTekrar" type="password" maxlength="100" autocomplete="new-password">
+        </div>
+        <button id="girisDugmesi" class="ana tam" type="submit">Giriş yap</button>
+        <p id="girisHata" class="hata" role="alert"></p>
+      </form>
+    </section>
+
+    <!-- 1. bölüm: Giriş yapıldı, oda açılmadan önce -->
+    <section id="baslangic" class="sayfa gizli">
+      <h1 tabindex="-1">Yeni oda</h1>
       <p>Oda açınca 4 haneli bir kod ve QR kod çıkar. Öğrenciler telefonlarıyla bu kodla katılır.</p>
       <!-- GÜVENLİK (G6): Bağlantı şifresiz (HTTP). Öğretmen sayfası başka bir cihazda açılırsa
-           sorular ve doğru cevaplar Wi-Fi'da açık metin olarak gider. Bu durumda uyarı gösterilir. -->
+           şifre, sorular ve cevaplar Wi-Fi'da açık metin olarak gider. Bu durumda uyarı gösterilir. -->
       <p id="agUyarisi" class="hata gizli">Bu sayfayı sunucunun çalıştığı bilgisayarda açman önerilir.
-        Başka bir cihazdan açınca sorular ve doğru cevaplar Wi-Fi üzerinden şifresiz gider;
+        Başka bir cihazdan açınca şifren, sorular ve öğrenci cevapları Wi-Fi üzerinden korumasız gider;
         aynı ağdaki biri bunları görebilir.</p>
       <button id="odaAcDugmesi" class="ana tam" type="button">Oda aç</button>
       <p id="odaAcHata" class="hata" role="alert"></p>
+      <div class="satir">
+        <a href="gecmis.html">Geçmiş oturumlar</a>
+        <button id="cikisDugmesi" class="ikincil" type="button">Çıkış yap</button>
+      </div>
     </section>
 
     <!-- 3. bölüm: Oda kapatıldıktan sonra (başta gizli). Öğretmen nereye gideceğini seçer. -->
@@ -90,7 +114,7 @@
 
       <!-- GÖRÜNÜM 2: hızlı soru. data-adimda: bu parça hangi adımlarda görünür -->
       <section id="gorunumSoru" class="is gizli">
-        <ol class="adimlar" aria-label="Adımlar"><li data-adim="1">Hazırla</li><li data-adim="2">Oylat</li><li data-adim="3">Göster</li></ol>
+        <ol class="adimlar" aria-label="Adımlar"><li data-adim="1">Hazırla</li><li data-adim="2">Oylat</li><li id="isaretAdimi" data-adim="3">İşaretle</li><li data-adim="4">Göster</li></ol>
 
         <form id="soruFormu" class="grup" data-adimda="1">
           <h1 tabindex="-1">Sorunu yaz</h1>
@@ -98,16 +122,18 @@
             <label for="soruMetni">Soru</label>
             <textarea id="soruMetni" maxlength="200" placeholder="Örn: Türkiye'nin başkenti neresidir?"></textarea>
           </div>
+          <!-- Son seçilen tür sonraki soruda da aynı kalır -->
           <fieldset>
+            <legend>Soru türü</legend>
+            <label class="onay tur-satiri"><input type="radio" name="tur" value="yarisma" checked><span>Yarışma<small>Doğru cevap puan kazandırır. Doğru şıkkı oylama bitince işaretlersin.</small></span></label>
+            <label class="onay tur-satiri"><input type="radio" name="tur" value="anket"><span>Anket<small>Doğru cevap ve puan yoktur.</small></span></label>
+            <label class="onay tur-satiri"><input type="radio" name="tur" value="acik"><span>Açık uçlu<small>Öğrenci cevabını yazar, puan verilmez.</small></span></label>
+          </fieldset>
+          <fieldset id="secenekAlani">
             <legend>Seçenekler</legend>
-            <p class="bilgi">Yarışma sorusu için doğru seçeneği işaretle. İşaretlemezsen soru puansız anket olur.</p>
             <!-- Seçenek kutuları JavaScript ile buraya eklenir -->
             <div id="secenekKutulari"></div>
-            <!-- Doğru cevap seçilmezse bu işaret seçili kalır: soru anket olur -->
-            <div class="satir">
-              <label class="onay"><input type="radio" name="dogru" value="" checked> Doğru cevap yok (anket)</label>
-              <button type="button" id="secenekEkleDugmesi" class="ikincil">+ Seçenek ekle</button>
-            </div>
+            <button type="button" id="secenekEkleDugmesi" class="ikincil">+ Seçenek ekle</button>
           </fieldset>
           <!-- Soru süresi: 30 sn gelir. Değiştirilirse sonraki sorularda da aynı kalır. -->
           <div class="alan">
@@ -120,41 +146,47 @@
         </form>
 
         <!-- Aktif sorunun canlı sonucu -->
-        <div id="sonucBolumu" class="grup gizli" data-adimda="2 3">
+        <div id="sonucBolumu" class="grup gizli" data-adimda="2 3 4">
           <h1 id="aktifSoru" tabindex="-1"></h1>
           <!-- Geri sayım: sayı + kısalan çubuk (süresiz soruda gizli) -->
           <div id="sayac" class="sayac gizli" role="timer" aria-label="Kalan süre">
             <span class="sayac-sayi"></span> saniye kaldı
             <span class="sayac-cubuk"><span></span></span>
           </div>
-          <!-- Yarışma sorusunun doğru cevabı. Panel yine de yansıtılırsa görünmesin diye başta gizli. -->
-          <div class="gizli-cevap" data-adimda="2">
-            <button id="dogruyuGorDugmesi" class="ikincil" type="button">Doğru cevabı gör</button>
-            <span id="dogruCevapYazisi" class="gizli"></span>
-          </div>
           <p id="oySayisi"></p>
           <!-- grafik.js bu kutuya sonuç listesini ve çubukları çizer -->
-          <div id="grafikAlani" class="grafik-kutusu"></div>
+          <div id="grafikAlani" class="grafik-kutusu" data-adimda="2 4"></div>
+          <!-- 3. adım: öğretmen doğru şıkkı tıklayarak işaretler. Öğrenciler henüz görmez. -->
+          <div id="isaretAlani" class="yakin gizli" data-adimda="3">
+            <p>Doğru şıkka dokun. "Cevapları göster"e basana kadar öğrenciler ve projeksiyon görmez.</p>
+            <div id="isaretListesi" class="oy-dugmeleri"></div>
+          </div>
+          <!-- Açık uçlu soruda gelen cevaplar (adlarla; sadece bu ekranda) -->
+          <div id="acikAlan" class="yakin gizli">
+            <p id="acikNot"></p>
+            <ul id="acikListe" class="liste"></ul>
+          </div>
         </div>
 
         <div class="ana-serit">
           <p id="soruHata" class="hata" role="alert"></p>
           <button id="soruGonderDugmesi" class="ana" type="submit" form="soruFormu" data-adimda="1">Soruyu gönder</button>
-          <!-- Oylamayı kapatır; yarışma sorusunda doğru cevabı ve puanları gösterir -->
-          <button id="cevapGosterDugmesi" class="ana gizli" type="button" data-adimda="2">Cevabı göster</button>
-          <button class="ikincil liderlik-ac gizli" type="button" data-adimda="3">Liderlik tablosu</button>
-          <button id="yeniSoruDugmesi" class="ana gizli" type="button" data-adimda="3">Yeni soru</button>
+          <!-- Ankette oylamayı bitirir VE sonucu gösterir; diğerlerinde sadece oylamayı bitirir -->
+          <button id="bitirDugmesi" class="ana gizli" type="button" data-adimda="2">Oylamayı bitir</button>
+          <button id="cevapGosterDugmesi" class="ana gizli" type="button" data-adimda="3">Cevapları göster</button>
+          <button class="ikincil liderlik-ac gizli" type="button" data-adimda="4">Liderlik tablosu</button>
+          <button id="yeniSoruDugmesi" class="ana gizli" type="button" data-adimda="4">Yeni soru</button>
         </div>
       </section>
 
       <!-- GÖRÜNÜM 3: çoklu soru (test). ogretmen-test.js yönetir. -->
       <section id="gorunumTest" class="is gizli">
-        <ol class="adimlar" aria-label="Adımlar"><li data-adim="1">Hazırla</li><li data-adim="2">Çözdür</li><li data-adim="3">Göster</li></ol>
+        <ol class="adimlar" aria-label="Adımlar"><li data-adim="1">Hazırla</li><li data-adim="2">Çözdür</li><li data-adim="3">İşaretle</li><li data-adim="4">Göster</li></ol>
 
         <form id="testFormu" class="grup" data-adimda="1">
           <div class="yakin">
             <h1 tabindex="-1">Testi hazırla</h1>
-            <p>Her sorunun doğru seçeneğini işaretle. Boş bıraktığın seçenekler testte görünmez.</p>
+            <p>Doğru şıkları test bitince işaretlersin. Boş bıraktığın seçenekler testte görünmez.</p>
           </div>
           <!-- Soru blokları JavaScript ile buraya eklenir -->
           <div id="testSorulari"></div>
@@ -170,7 +202,7 @@
         </form>
 
         <!-- Aktif testin canlı durumu: her an tek sorunun sonucu görünür, düğmelerle gezilir -->
-        <div id="testSonucBolumu" class="grup gizli" data-adimda="2 3">
+        <div id="testSonucBolumu" class="grup gizli" data-adimda="2 3 4">
           <h1 id="testBaslik" tabindex="-1"></h1>
           <div id="testSayac" class="sayac gizli" role="timer" aria-label="Testin kalan süresi">
             <span class="sayac-sayi"></span> saniye kaldı
@@ -183,16 +215,21 @@
             <button id="sonrakiSoru" class="ikincil" type="button">Sonraki</button>
           </div>
           <h2 id="testSoruMetni" aria-live="polite"></h2>
-          <div id="testGrafigi" class="grafik-kutusu"></div>
+          <div id="testGrafigi" class="grafik-kutusu" data-adimda="2 4"></div>
+          <div class="yakin gizli" data-adimda="3">
+            <p id="testIsaretNotu" role="status"></p>
+            <div id="testIsaretListesi" class="oy-dugmeleri"></div>
+          </div>
         </div>
 
         <div class="ana-serit">
           <p id="testHata" class="hata" role="alert"></p>
           <button class="ana" type="submit" form="testFormu" data-adimda="1">Testi başlat</button>
-          <!-- Testi bitirir: göndermeyenlerin işaretledikleri otomatik gönderilir, cevaplar gösterilir -->
-          <button id="testBitirDugmesi" class="ana gizli" type="button" data-adimda="2">Cevapları göster</button>
-          <button class="ikincil liderlik-ac gizli" type="button" data-adimda="3">Liderlik tablosu</button>
-          <button id="yeniTestDugmesi" class="ana gizli" type="button" data-adimda="3">Yeni test</button>
+          <!-- Testi bitirir: göndermeyenlerin işaretledikleri otomatik gönderilir -->
+          <button id="testBitirDugmesi" class="ana gizli" type="button" data-adimda="2">Testi bitir</button>
+          <button id="testGosterDugmesi" class="ana gizli" type="button" data-adimda="3">Cevapları göster</button>
+          <button class="ikincil liderlik-ac gizli" type="button" data-adimda="4">Liderlik tablosu</button>
+          <button id="yeniTestDugmesi" class="ana gizli" type="button" data-adimda="4">Yeni test</button>
         </div>
       </section>
     </div>
@@ -214,8 +251,8 @@
   <script src="sayac.js"></script>
   <!-- Bu sayfanın kendi kodu -->
   <script>
-    // Sunucuya bağlan.
-    const socket = io();
+    // Bağlantıyı hazırla ama hemen bağlanma: önce öğretmen girişi yapılmalı (aşağıda).
+    const socket = io({ autoConnect: false });
 
     // Not: HARFLER listesi grafik.js dosyasında tanımlı, burada da kullanıyoruz.
 
@@ -235,11 +272,91 @@
     const sonucBolumu = document.getElementById("sonucBolumu");
     const aktifSoru = document.getElementById("aktifSoru");
     const oySayisi = document.getElementById("oySayisi");
-    const dogruCevapYazisi = document.getElementById("dogruCevapYazisi");
-    const dogruyuGorDugmesi = document.getElementById("dogruyuGorDugmesi");
+    const secenekAlani = document.getElementById("secenekAlani");
+    const isaretListesi = document.getElementById("isaretListesi");
+    const acikAlan = document.getElementById("acikAlan");
+    const acikNot = document.getElementById("acikNot");
+    const acikListe = document.getElementById("acikListe");
+    const bitirDugmesi = document.getElementById("bitirDugmesi");
     const cevapGosterDugmesi = document.getElementById("cevapGosterDugmesi");
     const liderlikDugmeleri = document.querySelectorAll(".liderlik-ac");   // Menüde ve sonuç adımlarında
     const liderlikNotu = document.getElementById("liderlikNotu");
+
+    // ---------- ÖĞRETMEN GİRİŞİ (Parça 11) ----------
+    // fetch: sayfayı yenilemeden sunucuya web isteği gönderir. Giriş başarılıysa sunucu tarayıcıya
+    // bir çerez verir; Socket.IO bağlanırken bu çerez de gider ve sunucu öğretmeni tanır.
+    const girisBolumu = document.getElementById("girisBolumu");
+    const girisHata = document.getElementById("girisHata");
+    const sifreKutusu = document.getElementById("sifre");
+    const sifreTekrar = document.getElementById("sifreTekrar");
+    let sifreBelirleniyor = false;
+
+    async function ogretmenIstegi(yol, veri) {
+      try {
+        const yanit = await fetch("/ogretmen/" + yol, veri === undefined ? {} : {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(veri)
+        });
+        return await yanit.json();
+      } catch (e) {
+        return { hata: "Sunucuya ulaşılamadı. Sunucunun açık olduğunu kontrol et." };
+      }
+    }
+
+    async function girisDurumunuKontrolEt() {
+      const durum = await ogretmenIstegi("durum");
+      if (durum.girisYapildi) return girisTamam();
+      girisBolumu.classList.remove("gizli");
+      if (durum.hata) { girisHata.textContent = durum.hata; return; }
+
+      sifreBelirleniyor = !durum.sifreVar;
+      if (sifreBelirleniyor && !durum.belirlenebilir) {
+        document.getElementById("girisFormu").classList.add("gizli");
+        document.getElementById("girisAciklama").textContent = "Öğretmen şifresi henüz belirlenmemiş. " +
+          "Sunucunun çalıştığı bilgisayarda http://localhost:3000/ogretmen.html adresini açıp şifreyi belirle.";
+        return;
+      }
+      if (sifreBelirleniyor) {
+        document.getElementById("girisBaslik").textContent = "Öğretmen şifresi belirle";
+        document.getElementById("girisAciklama").textContent = "Bu şifre bir kez belirlenir. " +
+          "Oda açmak ve geçmiş oturumları görmek için gerekir. En az 8 karakter olmalı.";
+        document.getElementById("girisDugmesi").textContent = "Şifreyi kaydet";
+        document.getElementById("sifreTekrarAlani").classList.remove("gizli");
+        sifreKutusu.autocomplete = "new-password";
+      }
+      sifreKutusu.focus();
+    }
+
+    document.getElementById("girisFormu").addEventListener("submit", async (olay) => {
+      olay.preventDefault();
+      girisHata.textContent = "";
+      if (sifreBelirleniyor && sifreKutusu.value !== sifreTekrar.value) {
+        girisHata.textContent = "İki şifre aynı değil.";
+        return;
+      }
+      const dugme = document.getElementById("girisDugmesi");
+      dugme.disabled = true;
+      const cevap = await ogretmenIstegi(sifreBelirleniyor ? "sifre-belirle" : "giris", { sifre: sifreKutusu.value });
+      dugme.disabled = false;
+      if (cevap.hata) { girisHata.textContent = cevap.hata; return; }
+      sifreKutusu.value = sifreTekrar.value = "";     // Şifre sayfada durmasın
+      girisTamam();
+    });
+
+    function girisTamam() {
+      girisBolumu.classList.add("gizli");
+      baslangic.classList.remove("gizli");
+      basligaOdaklan(baslangic);
+      socket.connect();
+    }
+
+    let cikiliyor = false;                            // Çıkışta "bağlantı koptu" uyarısı çıkmasın
+    document.getElementById("cikisDugmesi").addEventListener("click", async () => {
+      cikiliyor = true;
+      await ogretmenIstegi("cikis", {});
+      location.reload();
+    });
 
     // ---------- GÖRÜNÜMLER VE ADIMLAR (Parça 10) ----------
     // Her an tek görünüm: katılım, hızlı soru ya da test. Menüdeki ve sayfadaki
@@ -272,9 +389,10 @@
       if (olay.key === "Escape") { menu.open = false; menu.querySelector("summary").focus(); }
     });
 
-    // Bir görünümün adımını değiştirir (1 = Hazırla, 2 = Oylat, 3 = Göster).
+    // Bir görünümün adımını değiştirir (1 = Hazırla, 2 = Oylat, 3 = İşaretle, 4 = Göster).
     // data-adimda="2 3" yazan parçalar sadece 2. ve 3. adımda görünür.
     function adimSec(bolum, adim) {
+      if (bolum.id === "gorunumSoru") soruAdimi = adim;
       bolum.querySelectorAll("[data-adimda]").forEach((e) => {
         e.classList.toggle("gizli", !e.dataset.adimda.includes(adim));
       });
@@ -286,6 +404,7 @@
       if (!bolum.classList.contains("gizli")) basligaOdaklan(bolum);
       hepsiniYenile();
     }
+    let soruAdimi = 1;
     const gorunumSoru = document.getElementById("gorunumSoru");
     const gorunumTest = document.getElementById("gorunumTest");
     adimSec(gorunumSoru, 1);
@@ -360,9 +479,11 @@
     // Odada kaç kişi olduğunu burada tutuyoruz ("Odada 5 kişi" yazısı için).
     let katilimciSayisi = 0;
     let sonSonuclar = [];
-    // Aktif sorunun doğru seçeneği ve kapanıp kapanmadığı (grafikte doğru çubuğu boyamak için).
-    let aktifDogruSecenekId = null;
-    let soruKapandi = false;
+    let aktifTur = "yarisma";          // Şu anki sorunun türü: "yarisma", "anket" ya da "acik"
+    let isaretliSecenekId = null;      // Öğretmenin doğru diye işaretlediği şık (gösterilene kadar SADECE bu sayfada)
+    let cevaplarGosterildi = false;
+    let acikCevaplar = [];             // Açık uçlu cevaplar: [{ id, metin, isim }]
+    const secilenCevaplar = new Set(); // Projeksiyonda gösterilecek açık uçlu cevapların numaraları
 
     // ---------- ODA AÇ ----------
     odaAcDugmesi.addEventListener("click", () => {
@@ -419,21 +540,8 @@
       kutu.placeholder = HARFLER[adet] + " seçeneği";
       kutu.setAttribute("aria-label", HARFLER[adet] + " seçeneği");   // Ekran okuyucu için etiket
 
-      // "Doğru" işareti (radio = gruptan sadece biri seçilebilen yuvarlak düğme).
-      // value = seçeneğin sırası (0 = A, 1 = B ...).
-      const dogruEtiketi = document.createElement("label");
-      dogruEtiketi.className = "onay";
-      const dogruIsareti = document.createElement("input");
-      dogruIsareti.type = "radio";
-      dogruIsareti.name = "dogru";
-      dogruIsareti.value = adet;
-      dogruIsareti.setAttribute("aria-label", "Doğru cevap: " + HARFLER[adet]);
-      dogruEtiketi.appendChild(dogruIsareti);
-      dogruEtiketi.appendChild(document.createTextNode("Doğru"));
-
       satir.appendChild(harf);
       satir.appendChild(kutu);
-      satir.appendChild(dogruEtiketi);
       secenekKutulari.appendChild(satir);
 
       // 6 seçeneğe ulaşınca "ekle" düğmesini gizle.
@@ -446,12 +554,19 @@
       secenekKutulari.innerHTML = "";
       secenekKutusuEkle();
       secenekKutusuEkle();
-      // "Doğru cevap yok (anket)" işaretini tekrar seç.
-      soruFormu.querySelector('input[name="dogru"][value=""]').checked = true;
     }
     formuSifirla();                          // Sayfa açılınca 2 kutu hazır olsun
 
-    secenekEkleDugmesi.addEventListener("click", secenekKutusuEkle);
+    secenekEkleDugmesi.addEventListener("click", () => {
+      secenekKutusuEkle();
+      secenekKutulari.lastChild.querySelector("input").focus();   // Hemen yazmaya başlanabilsin
+    });
+
+    // Açık uçlu soruda seçenek kutuları görünmesin.
+    const seciliTur = () => soruFormu.querySelector('input[name="tur"]:checked').value;
+    const turuUygula = () => secenekAlani.classList.toggle("gizli", seciliTur() === "acik");
+    soruFormu.querySelectorAll('input[name="tur"]').forEach((isaret) => isaret.addEventListener("change", turuUygula));
+    turuUygula();                           // Tarayıcı sayfa yenilenince eski seçimi hatırlayabilir
 
     // ---------- SORU GÖNDER ----------
     soruFormu.addEventListener("submit", (olay) => {
@@ -461,101 +576,201 @@
       // Bütün seçenek kutularındaki yazıları bir listeye topla.
       const secenekler = [...secenekKutulari.querySelectorAll('input[type="text"]')].map((k) => k.value);
 
-      // Hangi "Doğru" işareti seçili? Anket işaretiyse (value boş) doğru cevap yok demektir.
-      const secili = soruFormu.querySelector('input[name="dogru"]:checked');
-      const dogruSira = secili.value === "" ? null : Number(secili.value);
-
       // Süre: "Süresiz" işaretliyse null, değilse kutudaki sayı.
       // (Süre kutusu formuSifirla'da silinmez, böylece sonraki soruda da aynı süre kalır.)
       const sure = suresizIsareti.checked ? null : Number(sureKutusu.value);
 
-      const bilgi = { metin: soruMetni.value, secenekler, dogruSira, sure };
-
-      socket.emit("soru-gonder", bilgi, (cevap) => {
+      const bilgi = { metin: soruMetni.value, tur: seciliTur(), secenekler, sure };
+      onayliGonder("soru-gonder", bilgi, (cevap) => {
         if (cevap.hata) {
           soruHata.textContent = cevap.hata;
           return;
         }
         // Başarılı: soruyu sonuç bölümünde göster, formu temizle.
         aktifSoru.textContent = bilgi.metin.trim();
-
-        const yarisma = cevap.dogruSecenekId !== null;
-        aktifDogruSecenekId = cevap.dogruSecenekId;
-        soruKapandi = false;
+        aktifTur = bilgi.tur;
+        isaretliSecenekId = null;
+        cevaplarGosterildi = false;
         sonSonuclar = [];
-        liderlikDugmesiniAyarla(false);           // G7: Soru açıkken liderlik tablosu açılamaz
+        acikCevaplar = [];
+        secilenCevaplar.clear();
+        liderlikDugmesiniAyarla(false);           // G7: Cevaplar gösterilene kadar liderlik tablosu açılamaz
 
-        // Doğru cevap yazısı başta GİZLİ: öğretmen ekranı projeksiyona yansıtılırsa öğrenciler görmesin.
-        dogruCevapYazisi.classList.add("gizli");
-        dogruyuGorDugmesi.textContent = "Doğru cevabı gör";
-        if (yarisma) {
-          // Doğru seçeneğin harfini ve metnini bul.
-          const sira = cevap.secenekler.findIndex((s) => s.id === cevap.dogruSecenekId);
-          dogruCevapYazisi.textContent = "Doğru cevap: " + HARFLER[sira] + "  " + cevap.secenekler[sira].metin;
-          dogruyuGorDugmesi.classList.remove("gizli");
-        } else {
-          // Anket sorusunda gizlenecek bir şey yok, düğmeye gerek yok.
-          dogruCevapYazisi.textContent = "Anket sorusu, puan verilmez.";
-          dogruCevapYazisi.classList.remove("gizli");
-          dogruyuGorDugmesi.classList.add("gizli");
-        }
-
-        // Soruyu kapatma düğmesini hazırla. Süreli soruda da erken bitirmek için kullanılabilir.
-        cevapGosterDugmesi.textContent = yarisma ? "Cevabı göster" : "Oylamayı bitir";
-        cevapGosterDugmesi.disabled = false;
+        // Ankette işaretlenecek bir şey yok: 3. adım gizli, tek düğme oylamayı bitirip sonucu gösterir.
+        const isaretAdimi = document.getElementById("isaretAdimi");
+        isaretAdimi.classList.toggle("gizli", aktifTur === "anket");
+        isaretAdimi.textContent = aktifTur === "acik" ? "Seç" : "İşaretle";
+        bitirDugmesi.textContent = aktifTur === "anket" ? "Sonuçları göster" : "Oylamayı bitir";
+        bitirDugmesi.disabled = cevapGosterDugmesi.disabled = false;
 
         // Geri sayımı başlat (süresiz soruda kalanMs = null, sayaç gizli kalır).
         sayaciBaslat(sayac, cevap.kalanMs, null, cevap.sureMs);
         formuSifirla();
-        adimSec(gorunumSoru, 2);                  // "Oylat" adımına geç
+        soruAdiminaGec(2);                        // "Oylat" adımına geç
         adimSec(gorunumTest, 1);                  // Önceki test varsa onun ekranı sıfırlansın
       });
     });
 
-    // "Doğru cevabı gör / gizle": doğru cevap yazısını sadece öğretmen isteyince göster.
-    dogruyuGorDugmesi.addEventListener("click", () => {
-      const gizliMi = dogruCevapYazisi.classList.toggle("gizli");
-      dogruyuGorDugmesi.textContent = gizliMi ? "Doğru cevabı gör" : "Gizle";
-    });
+    // Yeni soruyu ya da testi gönderir. Önceki sorunun cevapları gösterilmediyse sunucu önce onay ister;
+    // öğretmen onaylarsa aynı istek "yineDe: true" ile tekrar gider. (ogretmen-test.js de kullanır.)
+    function onayliGonder(olayAdi, bilgi, sonra) {
+      socket.emit(olayAdi, bilgi, (cevap) => {
+        if (!cevap.onayGerekli) return sonra(cevap);
+        if (confirm(cevap.onayGerekli)) socket.emit(olayAdi, { ...bilgi, yineDe: true }, sonra);
+      });
+    }
 
-    // ---------- CEVABI GÖSTER / OYLAMAYI BİTİR ----------
-    cevapGosterDugmesi.addEventListener("click", () => {
-      cevapGosterDugmesi.disabled = true;     // İki kez basılmasın
-      socket.emit("cevabi-goster", (cevap) => {
-        if (cevap.hata) {
-          soruHata.textContent = cevap.hata;
-          cevapGosterDugmesi.disabled = false;
-        }
+    // Soru ekranının adımını değiştirir. Açık uçluda grafik ve şık işaretleme yerine cevap listesi görünür.
+    function soruAdiminaGec(adim) {
+      adimSec(gorunumSoru, adim);
+      const acikMi = aktifTur === "acik";
+      acikAlan.classList.toggle("gizli", !acikMi || adim === 1);
+      if (acikMi) {
+        document.getElementById("grafikAlani").classList.add("gizli");
+        document.getElementById("isaretAlani").classList.add("gizli");
+      }
+      ekraniCiz();
+    }
+
+    // ---------- OYLAMAYI BİTİR ----------
+    // Ankette aynı düğme "Sonuçları göster"dir: oylamayı bitirir ve sonucu hemen gösterir.
+    bitirDugmesi.addEventListener("click", () => {
+      if (aktifTur === "anket") return cevaplariGoster(bitirDugmesi, {});
+      bitirDugmesi.disabled = true;           // İki kez basılmasın
+      socket.emit("oylamayi-bitir", (cevap) => {
+        if (cevap.hata) { soruHata.textContent = cevap.hata; bitirDugmesi.disabled = false; }
         // Başarılıysa ekranı "soru-kapandi" olayı günceller (aşağıda).
       });
     });
 
-    // Soru kapandı: öğretmen düğmeye bastı ya da süre bitti.
+    // Oylama bitti: öğretmen düğmeye bastı ya da süre bitti. Sıradaki iş: doğru şıkkı işaretlemek.
     socket.on("soru-kapandi", () => {
-      liderlikDugmesiniAyarla(true);          // Cevaplar açıklandı: öğretmen isterse tabloyu açabilir
       sayaciDurdur(sayac);
-      adimSec(gorunumSoru, 3);                // "Göster" adımı: sonuçlar + "Yeni soru"
-      // Artık herkes doğru cevabı görüyor: öğretmen ekranında da doğru çubuğu yeşil yap.
-      soruKapandi = true;
-      if (sonSonuclar.length > 0) sonuclariCiz();
+      if (aktifTur !== "anket") soruAdiminaGec(3);
     });
 
-    // ---------- SONUÇ GRAFİĞİ ----------
-    // Grafiği ve altındaki "Toplam X oy" yazısını günceller.
-    function sonuclariCiz() {
-      // grafik.js içindeki ortak fonksiyon. Doğru çubuk sadece soru kapanınca yeşil olur.
-      grafigiGuncelle(grafik, sonSonuclar, soruKapandi ? aktifDogruSecenekId : null);
+    // ---------- CEVAPLARI GÖSTER ----------
+    function cevaplariGoster(dugme, bilgi) {
+      soruHata.textContent = "";
+      dugme.disabled = true;
+      socket.emit("cevaplari-goster", bilgi, (cevap) => {
+        dugme.disabled = false;
+        if (cevap.hata) soruHata.textContent = cevap.hata;
+        // Başarılıysa ekranı "cevaplar-gosterildi" olayı günceller.
+      });
+    }
+    cevapGosterDugmesi.addEventListener("click", () => {
+      if (aktifTur === "acik") return cevaplariGoster(cevapGosterDugmesi, { secilenler: [...secilenCevaplar] });
+      if (isaretliSecenekId === null) {
+        soruHata.textContent = "Önce doğru şıkkı işaretle.";
+        return;
+      }
+      cevaplariGoster(cevapGosterDugmesi, { dogruSecenekId: isaretliSecenekId });
+    });
 
-      // Toplam oy = bütün seçeneklerin oy sayılarının toplamı.
-      const toplam = sonSonuclar.reduce((t, s) => t + s.sayi, 0);
-      // Odadan çıkanların oyları da sayılır, bu yüzden "x / y" yerine iki sayıyı ayrı yazıyoruz.
-      oySayisi.textContent = toplam + " oy geldi, odada " + katilimciSayisi + " kişi var.";
+    socket.on("cevaplar-gosterildi", (paket) => {
+      cevaplarGosterildi = true;
+      isaretliSecenekId = paket.dogruSecenekId;
+      liderlikDugmesiniAyarla(true);          // Cevaplar açıklandı: öğretmen isterse tabloyu açabilir
+      soruAdiminaGec(4);                      // "Göster" adımı: sonuçlar + "Yeni soru"
+    });
+
+    // Şıkları düğme olarak listeler; öğretmen doğru olana dokunur. (ogretmen-test.js de kullanır.)
+    // secilince: işaretlenen şıkkın numarasıyla çağrılan fonksiyon
+    function isaretListesiCiz(kutu, sonuclar, seciliId, secilince) {
+      kutu.replaceChildren(...sonuclar.map((secenek, sira) => {
+        const dugme = document.createElement("button");
+        dugme.type = "button";
+        dugme.classList.toggle("dogru", secenek.id === seciliId);
+        dugme.setAttribute("aria-pressed", String(secenek.id === seciliId));
+        const balon = document.createElement("span");
+        balon.className = "balon";
+        const harf = document.createElement("span");
+        harf.textContent = HARFLER[sira];
+        balon.appendChild(harf);
+        const metin = document.createElement("span");
+        metin.className = "secenek-metni";
+        metin.textContent = secenek.metin;
+        const etiket = document.createElement("span");
+        etiket.className = "satir-etiketi";
+        etiket.textContent = (secenek.id === seciliId ? "✓ Doğru cevap, " : "") + secenek.sayi + " kişi";
+        dugme.append(balon, metin, etiket);
+        dugme.addEventListener("click", () => {
+          secilince(secenek.id);
+          kutu.children[sira].focus();        // Liste yeniden çizildi: klavye odağı aynı şıkta kalsın
+        });
+        return dugme;
+      }));
     }
 
-    // Sunucu yeni sayıları gönderince grafiği güncelle (sayfa yenilenmeden).
+    // ---------- SONUÇ GRAFİĞİ ----------
+    // Bulunulan adıma göre grafiği, işaretleme listesini ya da açık uçlu cevapları çizer.
+    function ekraniCiz() {
+      let toplam;
+      if (aktifTur === "acik") {
+        toplam = acikCevaplar.length;
+        acikCevaplariCiz();
+      } else {
+        // grafik.js içindeki ortak fonksiyon. Doğru çubuk sadece cevaplar gösterilince yeşil olur.
+        grafigiGuncelle(grafik, sonSonuclar, cevaplarGosterildi ? isaretliSecenekId : null);
+        isaretListesiCiz(isaretListesi, sonSonuclar, isaretliSecenekId, (id) => {
+          isaretliSecenekId = id;
+          soruHata.textContent = "";
+          ekraniCiz();
+        });
+        // Toplam oy = bütün seçeneklerin oy sayılarının toplamı.
+        toplam = sonSonuclar.reduce((t, s) => t + s.sayi, 0);
+      }
+      // Odadan çıkanların cevapları da sayılır, bu yüzden "x / y" yerine iki sayıyı ayrı yazıyoruz.
+      oySayisi.textContent = toplam + " cevap geldi, odada " + katilimciSayisi + " kişi var.";
+    }
+
+    // Açık uçlu cevapların listesi. 3. adımda her cevabın başında işaret kutusu olur.
+    const EN_FAZLA_SECIM = 5;
+    function acikCevaplariCiz() {
+      acikNot.textContent = soruAdimi === 3
+        ? "Projeksiyonda göstermek istediklerini işaretle (en fazla " + EN_FAZLA_SECIM + "). Orada ad görünmez."
+        : soruAdimi === 4 ? "İşaretli cevaplar projeksiyonda isimsiz görünüyor."
+        : "Cevaplar geldikçe burada görünür. Adları sadece sen görürsün.";
+      acikListe.replaceChildren(...acikCevaplar.map((cevap) => {
+        const satir = document.createElement("li");
+        const etiket = document.createElement("label");
+        etiket.className = "onay acik-cevap";
+        if (soruAdimi >= 3) {
+          const kutu = document.createElement("input");
+          kutu.type = "checkbox";
+          kutu.checked = secilenCevaplar.has(cevap.id);
+          kutu.disabled = soruAdimi === 4;
+          kutu.addEventListener("change", () => {
+            soruHata.textContent = "";
+            if (!kutu.checked) secilenCevaplar.delete(cevap.id);
+            else if (secilenCevaplar.size < EN_FAZLA_SECIM) secilenCevaplar.add(cevap.id);
+            else {
+              kutu.checked = false;
+              soruHata.textContent = "Projeksiyonda en fazla " + EN_FAZLA_SECIM + " cevap gösterilebilir.";
+            }
+          });
+          etiket.appendChild(kutu);
+        }
+        const yazi = document.createElement("span");
+        yazi.textContent = cevap.metin;          // textContent: öğrencinin yazdığı HTML çalışmaz
+        const isim = document.createElement("small");
+        isim.textContent = cevap.isim;
+        yazi.appendChild(isim);
+        etiket.appendChild(yazi);
+        satir.appendChild(etiket);
+        return satir;
+      }));
+    }
+
+    // Sunucu yeni sayıları ya da cevapları gönderince ekranı güncelle (sayfa yenilenmeden).
     socket.on("sonuclar", (paket) => {
       sonSonuclar = paket.sonuclar;
-      sonuclariCiz();
+      ekraniCiz();
+    });
+    socket.on("acik-cevaplar", (paket) => {
+      acikCevaplar = paket.cevaplar;
+      ekraniCiz();
     });
 
     // ---------- KATILIMCI LİSTESİ ----------
@@ -565,7 +780,7 @@
       katilimciSayisi = katilimcilar.length;
       sayi.textContent = katilimciSayisi;
       bosMesaj.classList.toggle("gizli", katilimciSayisi > 0);
-      if (sonSonuclar.length > 0) sonuclariCiz(); // "x / y kişi" yazısı güncellensin
+      if (soruAdimi > 1) ekraniCiz();        // "odada y kişi var" yazısı güncellensin
 
       katilimcilar.forEach((kisi) => {
         const satir = document.createElement("li");
@@ -622,8 +837,12 @@
 
     // Bağlantı koparsa uyar (sunucu kapanınca oda da silinir).
     socket.on("disconnect", () => {
+      if (cikiliyor) return;
       alert("Sunucu bağlantısı koptu. Oda kapandı, sayfayı yenileyip yeni oda açın.");
     });
+
+    // Giriş kontrolü, sayfadaki bütün dosyalar (liderlik.js dahil) yüklendikten sonra başlasın.
+    window.addEventListener("load", girisDurumunuKontrolEt);
   </script>
   <!-- Çoklu soru (test) modunun kodu. Yukarıdaki "socket" değişkenini kullandığı için en sonda yüklenir. -->
   <script src="ogretmen-test.js"></script>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Geçmiş oturumlar</title>
+  <link rel="stylesheet" href="stil.css">
+  <script src="tema.js"></script>
+</head>
+<body>
+  <!-- GEÇMİŞ OTURUMLAR: sadece şifreyle girmiş öğretmen görür.
+       Bu sayfanın kendisinde öğrenci bilgisi yoktur; bilgiler sunucudan istenir, sunucu girişi kontrol eder. -->
+  <header class="ust-serit">
+    <span class="logo">Canlı Anket</span>
+    <div class="ust-dugmeler">
+      <a class="serit-baglantisi" href="ogretmen.html">Öğretmen sayfası</a>
+      <button id="temaDugmesi" class="tema-dugmesi" type="button" aria-label="Karanlık temaya geç">
+        <svg class="ikon-ay" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+        </svg>
+        <svg class="ikon-gunes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="sayfa genis">
+    <p id="hata" class="hata" role="alert"></p>
+
+    <!-- 1. bölüm: oturum listesi -->
+    <section id="listeBolumu" class="grup gizli">
+      <div class="yakin">
+        <h1 tabindex="-1">Geçmiş oturumlar</h1>
+        <p id="listeNotu"></p>
+      </div>
+      <ul id="oturumListesi" class="oturum-listesi"></ul>
+    </section>
+
+    <!-- 2. bölüm: seçilen oturumun cevapları -->
+    <section id="oturumBolumu" class="grup gizli">
+      <div class="yakin">
+        <h1 id="oturumBaslik" tabindex="-1"></h1>
+        <p id="oturumNotu" role="status"></p>
+      </div>
+      <div class="suzgecler yazdirma">
+        <div class="alan"><label for="soruSuzgeci">Soru</label><select id="soruSuzgeci"></select></div>
+        <div class="alan"><label for="ogrenciSuzgeci">Öğrenci</label><select id="ogrenciSuzgeci"></select></div>
+      </div>
+      <table id="tablo" class="cevap-tablosu">
+        <thead><tr><th scope="col">Soru</th><th scope="col">Öğrenci adı</th><th scope="col">Cevabı</th><th scope="col">Doğru/Yanlış</th></tr></thead>
+        <tbody id="satirlar"></tbody>
+      </table>
+      <div class="yakin yazdirma">
+        <button id="pdfDugmesi" class="ana tam" type="button">PDF olarak kaydet</button>
+        <p class="bilgi">Açılan pencerede hedef olarak "PDF olarak kaydet"i seç. Tabloda o an ne görünüyorsa o kaydedilir.</p>
+      </div>
+      <div class="satir yazdirma">
+        <button id="listeyeDon" class="ikincil" type="button">Bütün oturumlar</button>
+        <button id="silDugmesi" class="kucuk-dugme" type="button">Bu oturumu sil</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const al = (id) => document.getElementById(id);           // Kısa yazım: elemanı id'siyle bul
+    const HARFLER = ["A", "B", "C", "D", "E", "F"];
+    const DURUMLAR = {                                        // Sunucudan gelen durum → ekrandaki yazı
+      dogru: "✓ Doğru", yanlis: "✗ Yanlış", puansiz: "Puansız", isaretsiz: "Cevap gösterilmedi"
+    };
+    let acikOturum = null;                                    // Şu an bakılan oturum
+
+    // Sunucudan bilgi ister. Giriş yapılmamışsa öğretmen giriş sayfasına gönderir.
+    async function iste(yol, ayar) {
+      try {
+        const yanit = await fetch("/ogretmen/" + yol, ayar);
+        if (yanit.status === 401) { location.href = "ogretmen.html"; return null; }
+        const veri = await yanit.json();
+        al("hata").textContent = veri.hata || "";
+        return veri.hata ? null : veri;
+      } catch (e) {
+        al("hata").textContent = "Sunucuya ulaşılamadı. Sunucunun açık olduğunu kontrol et.";
+        return null;
+      }
+    }
+
+    // Veri tabanında saat dünya saatiyle (UTC) durur; "Z" ekleyince tarayıcı Türkiye saatine çevirir.
+    function tarihYaz(zaman) {
+      return new Date(zaman.replace(" ", "T") + "Z").toLocaleString("tr-TR", { dateStyle: "long", timeStyle: "short" });
+    }
+
+    function eleman(tur, yazi, sinif) {
+      const e = document.createElement(tur);
+      e.textContent = yazi;                                   // textContent: HTML kodu çalışmaz, güvenli
+      if (sinif) e.className = sinif;
+      return e;
+    }
+
+    // ---------- OTURUM LİSTESİ ----------
+    async function listeyiAc() {
+      const oturumlar = await iste("oturumlar");
+      if (!oturumlar) return;
+      document.title = "Geçmiş oturumlar";
+      al("oturumBolumu").classList.add("gizli");
+      al("listeBolumu").classList.remove("gizli");
+      al("listeNotu").textContent = oturumlar.length === 0
+        ? "Henüz kayıtlı oturum yok. Oda açıp soru sorunca burada görünür."
+        : "Cevaplarını görmek istediğin oturumu seç. Oturumlar en fazla 6 ay saklanır.";
+      al("oturumListesi").replaceChildren(...oturumlar.map((oturum) => {
+        const satir = document.createElement("li");
+        const dugme = document.createElement("button");
+        dugme.type = "button";
+        dugme.append(
+          eleman("b", tarihYaz(oturum.acilis)),
+          eleman("span", "Oda " + oturum.kod + (oturum.acik ? " (açık)" : "") + ", " +
+            oturum.soruSayisi + " soru, " + oturum.ogrenciSayisi + " öğrenci")
+        );
+        dugme.addEventListener("click", () => oturumuAc(oturum.id));
+        satir.appendChild(dugme);
+        return satir;
+      }));
+      al("listeBolumu").querySelector("h1").focus();
+      window.scrollTo(0, 0);
+    }
+
+    // ---------- BİR OTURUMUN CEVAPLARI ----------
+    async function oturumuAc(id) {
+      const oturum = await iste("oturumlar/" + id);
+      if (!oturum) return;
+      acikOturum = oturum;
+      al("oturumBaslik").textContent = "Oda " + oturum.kod + ", " + tarihYaz(oturum.acilis);
+      // Sayfa başlığı, kaydedilen PDF dosyasının önerilen adı olur.
+      document.title = "Oda " + oturum.kod + " cevaplar " + oturum.acilis.slice(0, 10);
+      al("silDugmesi").classList.toggle("gizli", Boolean(oturum.acik));
+
+      // Süzgeçler: soru numarasına ve öğrenci adına göre. Map: aynı soru listede bir kez çıksın.
+      const sorular = new Map(oturum.cevaplar.map((c) => [String(c.soruNo), c.soru]));
+      secenekleriYaz(al("soruSuzgeci"), "Bütün sorular", [...sorular].map(([no, metin], i) => [no, (i + 1) + ". " + metin]));
+      const adlar = [...new Set(oturum.cevaplar.map(adYaz))].sort((a, b) => a.localeCompare(b, "tr"));
+      secenekleriYaz(al("ogrenciSuzgeci"), "Bütün öğrenciler", adlar.map((ad) => [ad, ad]));
+
+      al("listeBolumu").classList.add("gizli");
+      al("oturumBolumu").classList.remove("gizli");
+      tabloyuCiz();
+      al("oturumBaslik").focus();
+      window.scrollTo(0, 0);
+    }
+
+    function secenekleriYaz(kutu, hepsi, liste) {
+      kutu.replaceChildren(new Option(hepsi, ""), ...liste.map(([deger, yazi]) => new Option(yazi, deger)));
+    }
+    const adYaz = (cevap) => cevap.ogrenci || "Silinmiş kullanıcı";
+
+    // SORU | ÖĞRENCİ ADI | CEVABI | DOĞRU/YANLIŞ. Numaralar (id) ekranda gösterilmez.
+    function tabloyuCiz() {
+      const soruNo = al("soruSuzgeci").value, ad = al("ogrenciSuzgeci").value;
+      const gorunen = acikOturum.cevaplar.filter((c) =>
+        (soruNo === "" || String(c.soruNo) === soruNo) && (ad === "" || adYaz(c) === ad));
+
+      al("satirlar").replaceChildren(...gorunen.map((c) => {
+        const cevap = c.secenekSirasi === null ? c.cevap : HARFLER[c.secenekSirasi] + ") " + c.cevap;
+        const satir = document.createElement("tr");
+        [["Soru", c.soru], ["Öğrenci adı", adYaz(c)], ["Cevabı", cevap, "metin"], ["Doğru/Yanlış", DURUMLAR[c.durum], c.durum]]
+          .forEach(([baslik, yazi, sinif]) => {
+            const hucre = eleman("td", yazi, sinif);
+            hucre.dataset.baslik = baslik;                    // Telefonda "Cevabı: ..." diye yazmak için
+            satir.appendChild(hucre);
+          });
+        return satir;
+      }));
+      al("tablo").classList.toggle("gizli", gorunen.length === 0);
+      al("pdfDugmesi").disabled = gorunen.length === 0;
+      al("oturumNotu").textContent = gorunen.length === 0 ? "Gösterilecek cevap yok." : gorunen.length + " cevap";
+    }
+    al("soruSuzgeci").addEventListener("change", tabloyuCiz);
+    al("ogrenciSuzgeci").addEventListener("change", tabloyuCiz);
+
+    // PDF: tarayıcının kendi yazdırma penceresi açılır. Kâğıt düzeni stil.css'teki "@media print" bölümünde.
+    al("pdfDugmesi").addEventListener("click", () => window.print());
+    al("listeyeDon").addEventListener("click", listeyiAc);
+
+    al("silDugmesi").addEventListener("click", async () => {
+      if (!confirm("Bu oturum, öğrenci adları ve bütün cevaplarla birlikte silinecek. Geri alınamaz. Silinsin mi?")) return;
+      if (await iste("oturumlar/" + acikOturum.id + "/sil", { method: "POST" })) listeyiAc();
+    });
+
+    listeyiAc();
+  </script>
+</body>
+</html>

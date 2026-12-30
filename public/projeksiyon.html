@@ -9,7 +9,7 @@
 </head>
 <body>
   <!-- PROJEKSİYON: sınıfa yansıtılan ekran. Sadece gösterir, düğmesi yoktur; öğretmen panelinden yönetilir.
-       Sunucu buraya oylama bitmeden doğru cevabı ve oy dağılımını göndermez. -->
+       Sunucu buraya oylama bitip öğretmen "Cevapları göster"e basmadan doğru cevabı ve oy dağılımını göndermez. -->
   <div class="perde">
     <div class="perde-ust">
       <span id="perdeOda" class="gizli">Oda <b id="perdeKod"></b></span>
@@ -30,6 +30,7 @@
       <h1 id="perdeSoru" class="gizli"></h1>
       <ol id="perdeSiklar" class="perde-siklar gizli"></ol>
       <div id="perdeGrafik" class="grafik-kutusu gizli"></div>
+      <ul id="perdeAcik" class="perde-acik gizli"></ul>
       <div id="perdeSayac" class="sayac gizli" role="timer" aria-label="Kalan süre">
         <span class="sayac-sayi"></span> saniye kaldı
         <span class="sayac-cubuk"><span></span></span>
@@ -59,7 +60,7 @@
     // Sadece tek bir yazı gösterir (hata, oda kapandı, bağlantı koptu).
     function bosEkran(yazi) {
       sayaciDurdur(al("perdeSayac"));
-      ["perdeOda", "perdeKisi", "perdeKatilim", "perdeSiklar", "perdeGrafik"].forEach((id) => goster(id, false));
+      ["perdeOda", "perdeKisi", "perdeKatilim", "perdeSiklar", "perdeGrafik", "perdeAcik"].forEach((id) => goster(id, false));
       al("perdeSoru").textContent = yazi;                     // Büyük başlık olarak göster
       goster("perdeSoru", true);
       al("perdeNot").textContent = "";
@@ -75,7 +76,7 @@
 
       if (durum.asama === "katilim") {
         sayaciDurdur(al("perdeSayac"));
-        ["perdeSoru", "perdeSiklar", "perdeGrafik"].forEach((id) => goster(id, false));
+        ["perdeSoru", "perdeSiklar", "perdeGrafik", "perdeAcik"].forEach((id) => goster(id, false));
         al("perdeQr").src = durum.qrResmi;
         al("perdeBuyukKod").textContent = durum.kod;
         al("perdeAdres").textContent = new URL(durum.katilimAdresi).origin;
@@ -86,28 +87,55 @@
       const soru = durum.soru, test = durum.test;
       const is = soru || test;                                // Şu an gösterilen soru ya da test
       const baslik = soru ? soru.metin
-        : test.kapandi ? (test.sira + 1) + ". " + test.metin
+        : test.gosterildi ? (test.sira + 1) + ". " + test.metin
         : "Test: " + test.soruSayisi + " soru";
       al("perdeSoru").textContent = baslik;
       al("perdeSoru").classList.toggle("uzun", baslik.length > 90);
       goster("perdeSoru", true);
 
-      // Oylama sürerken şıklar (sonuçsuz)
-      goster("perdeSiklar", Boolean(soru) && !soru.kapandi);
-      if (soru && !soru.kapandi) siklariYaz(soru.secenekler);
+      // Cevaplar gösterilene kadar sadece şıklar (sonuçsuz)
+      const siklarVar = Boolean(soru) && !soru.gosterildi && soru.tur === "coktan";
+      goster("perdeSiklar", siklarVar);
+      if (siklarVar) siklariYaz(soru.secenekler);
 
-      // Oylama bitince sonuçlar. (Önce görünür yap: grafik, satır boyunu ekrandan ölçüyor.)
-      goster("perdeGrafik", is.kapandi);
-      if (is.kapandi) grafigiGuncelle(grafik, is.sonuclar, is.dogruSecenekId);
+      // Öğretmen "Cevapları göster"e basınca sonuçlar. (Önce görünür yap: grafik, satır boyunu ekrandan ölçüyor.)
+      const grafikVar = is.gosterildi && Boolean(is.sonuclar);
+      goster("perdeGrafik", grafikVar);
+      if (grafikVar) grafigiGuncelle(grafik, is.sonuclar, is.dogruSecenekId);
+
+      // Açık uçluda öğretmenin seçtiği cevaplar (isimsiz)
+      const acikVar = Boolean(soru && soru.acikCevaplar && soru.acikCevaplar.length);
+      goster("perdeAcik", acikVar);
+      if (acikVar) acikCevaplariYaz(soru.acikCevaplar);
 
       if (is.kapandi) sayaciDurdur(al("perdeSayac"));
       else sayaciBaslat(al("perdeSayac"), is.kalanMs, null, is.sureMs);
 
-      al("perdeNot").textContent = is.kapandi
-        ? (test ? "Soru " + (test.sira + 1) + " / " + test.soruSayisi : "")
-        : soru ? soru.cevapSayisi + " cevap geldi"
-        : "Soruları telefonundan cevapla. " + test.gonderenSayisi + " kişi gönderdi.";
+      const gelen = soru ? soru.cevapSayisi + " cevap geldi." : test.gonderenSayisi + " kişi gönderdi.";
+      al("perdeNot").textContent = is.gosterildi
+        ? (test ? "Soru " + (test.sira + 1) + " / " + test.soruSayisi : soru.tur === "acik" ? gelen : "")
+        : is.kapandi ? "Süre bitti. " + gelen
+        : (soru && soru.tur !== "acik" ? "" : "Telefonundan cevapla. ") + gelen;
     });
+
+    // Uzun cevaplar da ekrana sığsın: yazıyı büyük başlat, taşma bitene kadar küçült.
+    function acikCevaplariYaz(cevaplar) {
+      const liste = al("perdeAcik");
+      liste.replaceChildren(...cevaplar.map((cevap) => {
+        const satir = document.createElement("li");
+        satir.textContent = cevap;                            // textContent: HTML kodu çalışmaz, güvenli
+        return satir;
+      }));
+      acikYaziyiSigdir();
+    }
+    function acikYaziyiSigdir() {
+      if (al("perdeAcik").classList.contains("gizli")) return;
+      for (let boy = 44; boy >= 14; boy -= 2) {
+        al("perdeAcik").style.fontSize = boy + "px";
+        if (document.documentElement.scrollHeight <= window.innerHeight) break;
+      }
+    }
+    window.addEventListener("resize", acikYaziyiSigdir);      // Tam ekrana geçince yeniden ayarla
 
     function siklariYaz(secenekler) {
       al("perdeSiklar").classList.toggle("cok", secenekler.length > 4);

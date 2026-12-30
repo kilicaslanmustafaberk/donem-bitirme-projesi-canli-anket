@@ -4,6 +4,7 @@
 
 const { DatabaseSync } = require("node:sqlite"); // Node'un hazır SQLite modülü
 const fs = require("fs");                         // Dosya/klasör işlemleri için (Node'un kendi modülü)
+const { eskiyiTasi } = require("./tasima");       // Eski tabloları yeni düzene bir kez taşır
 
 // "veri" klasörü yoksa oluştur.
 fs.mkdirSync("veri", { recursive: true });
@@ -11,160 +12,220 @@ fs.mkdirSync("veri", { recursive: true });
 // Veri tabanı dosyasını aç (yoksa otomatik oluşturulur).
 const db = new DatabaseSync("veri/anket.db");
 
-// IP adreslerinin oda kapandıktan sonra kaç gün saklanacağı (KVKK metninde de yazıyor).
-const IP_SAKLAMA_GUN = 14;
+// KVKK saklama süreleri (öğrencinin onayladığı metinde de yazıyor).
+const IP_SAKLAMA_GUN = 14;                        // IP, cihaz türü ve tarayıcı kimliği
+const OTURUM_SAKLAMA_GUN = 180;                   // Adlar ve cevaplar: en fazla 6 ay
 
 // ---------- TABLOLAR ----------
 // "IF NOT EXISTS": tablo zaten varsa tekrar oluşturma.
 // "REFERENCES": bu sütun başka bir tablonun satırına bağlı (yabancı anahtar).
-db.exec(`
-  PRAGMA foreign_keys = ON;
+function tablolariOlustur() {
+  db.exec(`
+    -- Oturum = açılan bir oda (bir ders)
+    CREATE TABLE IF NOT EXISTS oturumlar (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      kod         TEXT NOT NULL,              -- 4 haneli kod (zamanla tekrar kullanılabilir)
+      acilis      TEXT NOT NULL,
+      kapanis     TEXT,                       -- kapanış zamanı (açıksa boş)
+      saklama_gun INTEGER NOT NULL            -- adlar kaç gün saklanır (eski oturumlar 14, yeniler 180)
+    );
 
-  CREATE TABLE IF NOT EXISTS odalar (
-    id       INTEGER PRIMARY KEY AUTOINCREMENT,
-    kod      TEXT NOT NULL,                 -- 4 haneli kod (zamanla tekrar kullanılabilir)
-    acilis   TEXT NOT NULL,                 -- açılış zamanı
-    kapanis  TEXT                           -- kapanış zamanı (açıksa boş)
-  );
+    CREATE TABLE IF NOT EXISTS katilimcilar (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      oturum_id   INTEGER NOT NULL REFERENCES oturumlar(id),
+      isim        TEXT NOT NULL,
+      tarayici_id TEXT,                       -- kopan öğrenci aynı kişi olarak dönsün diye (14 gün sonra silinir)
+      ip          TEXT,                       -- 14 gün sonra silinir, ekranda gösterilmez
+      cihaz       TEXT,                       -- "Android / Chrome" gibi (14 gün sonra silinir)
+      katilma     TEXT NOT NULL,
+      UNIQUE (oturum_id, tarayici_id)
+    );
 
-  CREATE TABLE IF NOT EXISTS katilimcilar (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    oda_id      INTEGER NOT NULL REFERENCES odalar(id),
-    isim        TEXT NOT NULL,
-    tarayici_id TEXT NOT NULL,              -- tarayıcıya kaydettiğimiz rastgele kimlik
-    ip          TEXT,                       -- IP adresi (14 gün sonra silinir, ekranda gösterilmez)
-    katilma     TEXT NOT NULL,
-    cihaz       TEXT                        -- "Android / Chrome" gibi (14 gün sonra silinir, ekranda gösterilmez)
-  );
+    -- Soru havuzu: her soru metni bir kez yazılır, kaç derste sorulursa sorulsun
+    CREATE TABLE IF NOT EXISTS sorular (
+      id      INTEGER PRIMARY KEY AUTOINCREMENT,
+      metin   TEXT NOT NULL,
+      tur     TEXT NOT NULL CHECK (tur IN ('coktan', 'acik')),   -- çoktan seçmeli ya da açık uçlu
+      zaman   TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS secenekler (
+      id       INTEGER PRIMARY KEY AUTOINCREMENT,
+      soru_id  INTEGER NOT NULL REFERENCES sorular(id),
+      sira     INTEGER NOT NULL,              -- 0 = A, 1 = B, ...
+      metin    TEXT NOT NULL
+    );
 
-  -- Çoklu soru (test) kayıtları. Tek sorularda (Hızlı soru) test yoktur.
-  CREATE TABLE IF NOT EXISTS testler (
-    id       INTEGER PRIMARY KEY AUTOINCREMENT,
-    oda_id   INTEGER NOT NULL REFERENCES odalar(id),
-    zaman    TEXT NOT NULL,
-    sure_sn  INTEGER                        -- testin toplam süresi, saniye (süresizse boş)
-  );
+    -- Çoklu soru (test) kayıtları. Tek sorularda test yoktur.
+    CREATE TABLE IF NOT EXISTS testler (
+      id        INTEGER PRIMARY KEY AUTOINCREMENT,
+      oturum_id INTEGER NOT NULL REFERENCES oturumlar(id),
+      zaman     TEXT NOT NULL,
+      sure_sn   INTEGER                       -- toplam süre, saniye (süresizse boş)
+    );
 
-  CREATE TABLE IF NOT EXISTS sorular (
-    id      INTEGER PRIMARY KEY AUTOINCREMENT,
-    oda_id  INTEGER NOT NULL REFERENCES odalar(id),
-    metin   TEXT NOT NULL,
-    zaman   TEXT NOT NULL,
-    dogru_secenek_id INTEGER,               -- doğru seçenek (anket sorusunda boş)
-    sure_sn INTEGER,                        -- soru süresi, saniye (süresizse boş)
-    test_id INTEGER REFERENCES testler(id)  -- testin sorusuysa testin numarası (hızlı soruda boş)
-  );
+    -- Hangi soru hangi derste soruldu
+    CREATE TABLE IF NOT EXISTS oturum_sorulari (
+      id               INTEGER PRIMARY KEY AUTOINCREMENT,
+      oturum_id        INTEGER NOT NULL REFERENCES oturumlar(id),
+      soru_id          INTEGER NOT NULL REFERENCES sorular(id),
+      test_id          INTEGER REFERENCES testler(id),
+      puanli           INTEGER NOT NULL,      -- 1 = yarışma, 0 = anket ya da açık uçlu
+      dogru_secenek_id INTEGER REFERENCES secenekler(id),  -- oylama bitince öğretmen işaretler
+      sure_sn          INTEGER,
+      gosterildi       INTEGER NOT NULL DEFAULT 0,         -- 1 = cevaplar açıklandı
+      zaman            TEXT NOT NULL
+    );
 
-  CREATE TABLE IF NOT EXISTS secenekler (
-    id       INTEGER PRIMARY KEY AUTOINCREMENT,
-    soru_id  INTEGER NOT NULL REFERENCES sorular(id),
-    sira     INTEGER NOT NULL,              -- 0 = A, 1 = B, ...
-    metin    TEXT NOT NULL
-  );
+    -- Kim neyi işaretledi. Metin tekrar yazılmaz, numaralar saklanır.
+    CREATE TABLE IF NOT EXISTS cevaplar (
+      id             INTEGER PRIMARY KEY AUTOINCREMENT,
+      oturum_soru_id INTEGER NOT NULL REFERENCES oturum_sorulari(id),
+      katilimci_id   INTEGER REFERENCES katilimcilar(id),  -- kimliği silinmiş eski cevaplarda boş
+      secenek_id     INTEGER REFERENCES secenekler(id),    -- çoktan seçmelide dolu
+      metin          TEXT CHECK (length(metin) <= 500),    -- açık uçluda dolu
+      sure_ms        INTEGER,                 -- soru geldikten kaç milisaniye sonra cevapladı
+      puan           INTEGER NOT NULL DEFAULT 0,           -- cevaplar gösterilince yazılır
+      zaman          TEXT NOT NULL,
+      UNIQUE (oturum_soru_id, katilimci_id),               -- Bir öğrencinin bir soruya TEK cevabı olur
+      CHECK ((secenek_id IS NULL) <> (metin IS NULL))      -- Ya şık ya metin, ikisi birden değil
+    );
 
-  CREATE TABLE IF NOT EXISTS oylar (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    soru_id     INTEGER NOT NULL REFERENCES sorular(id),
-    secenek_id  INTEGER NOT NULL REFERENCES secenekler(id),
-    tarayici_id TEXT NOT NULL,
-    zaman       TEXT NOT NULL,
-    puan        INTEGER NOT NULL DEFAULT 0, -- bu oydan kazanılan puan (yanlış/anket = 0)
-    UNIQUE (soru_id, tarayici_id)           -- Bir tarayıcı bir soruya sadece 1 oy verebilir
-  );
+    -- Güvenlik olayları (G13): öğrenci çıkarma, çok fazla yanlış kod ya da şifre, IP sınırı vb.
+    -- 14 gün sonra silinir (içinde IP adresi var).
+    CREATE TABLE IF NOT EXISTS olaylar (
+      id        INTEGER PRIMARY KEY AUTOINCREMENT,
+      oda_kod   TEXT,                         -- olay bir odayla ilgiliyse oda kodu
+      tur       TEXT NOT NULL,                -- olayın türü (örn. "ogrenci-cikarildi")
+      ayrinti   TEXT,
+      ip        TEXT,
+      zaman     TEXT NOT NULL
+    );
+  `);
+}
 
-  -- Güvenlik olayları (G13): öğrenci çıkarma, çok fazla yanlış kod, IP sınırı, hız sınırı vb.
-  -- 14 gün sonra silinir (içinde IP adresi var).
-  CREATE TABLE IF NOT EXISTS olaylar (
-    id        INTEGER PRIMARY KEY AUTOINCREMENT,
-    oda_kod   TEXT,                         -- olay bir odayla ilgiliyse oda kodu
-    tur       TEXT NOT NULL,                -- olayın türü (örn. "ogrenci-cikarildi")
-    ayrinti   TEXT,
-    ip        TEXT,
-    zaman     TEXT NOT NULL
-  );
-`);
-
-// ---------- ESKİ VERİ TABANINI GÜNCELLEME ----------
-// Parça 5'ten önce oluşturulmuş veri tabanında yeni sütunlar yok.
-// "CREATE TABLE IF NOT EXISTS" var olan tabloyu değiştirmediği için eksik sütunları burada ekliyoruz.
-function sutunEkle(tablo, sutun, tanim) {
-  // PRAGMA table_info: tablonun sütunlarını listeler.
-  const sutunlar = db.prepare("PRAGMA table_info(" + tablo + ")").all().map((s) => s.name);
-  if (!sutunlar.includes(sutun)) {
-    db.exec("ALTER TABLE " + tablo + " ADD COLUMN " + sutun + " " + tanim);
-    console.log("Veri tabanı güncellendi:", tablo + "." + sutun, "eklendi.");
+// Verilen işi "ya hepsi ya hiçbiri" kuralıyla yapar: hata olursa yapılanlar geri alınır.
+function hepsiYaDaHicbiri(is) {
+  db.exec("BEGIN");
+  try {
+    const sonuc = is();
+    db.exec("COMMIT");
+    return sonuc;
+  } catch (hata) {
+    db.exec("ROLLBACK");
+    throw hata;
   }
 }
-sutunEkle("sorular", "dogru_secenek_id", "INTEGER");
-sutunEkle("oylar", "puan", "INTEGER NOT NULL DEFAULT 0");
-sutunEkle("sorular", "sure_sn", "INTEGER");
-sutunEkle("sorular", "test_id", "INTEGER REFERENCES testler(id)");
-sutunEkle("katilimcilar", "cihaz", "TEXT");
+
+// Aynı metin ve aynı şıklarla kayıtlı bir soru varsa onu kullanır, yoksa yeni soru ekler.
+// Böylece aynı soru tekrar tekrar yazılmaz. Sorunun bir harfi bile değiştiyse yeni kayıt oluşur;
+// eski derslerin kaydı bozulmaz. Döndürdüğü: { id, secenekler: [{ id, metin }] }
+function soruBulYaDaEkle(metin, tur, secenekMetinleri, zaman = null) {
+  const secenekleriAl = db.prepare("SELECT id, metin FROM secenekler WHERE soru_id = ? ORDER BY sira");
+  for (const aday of db.prepare("SELECT id FROM sorular WHERE metin = ? AND tur = ?").all(metin, tur)) {
+    const secenekler = secenekleriAl.all(aday.id);
+    if (secenekler.length === secenekMetinleri.length && secenekler.every((s, i) => s.metin === secenekMetinleri[i])) {
+      return { id: aday.id, secenekler };
+    }
+  }
+  const id = db.prepare("INSERT INTO sorular (metin, tur, zaman) VALUES (?, ?, COALESCE(?, datetime('now')))")
+    .run(metin, tur, zaman).lastInsertRowid;
+  const ekle = db.prepare("INSERT INTO secenekler (soru_id, sira, metin) VALUES (?, ?, ?)");
+  secenekMetinleri.forEach((secenek, sira) => ekle.run(id, sira, secenek));
+  return { id, secenekler: secenekleriAl.all(id) };
+}
+
+eskiyiTasi(db, tablolariOlustur, soruBulYaDaEkle);   // Eski düzende bir veri tabanı varsa taşı
+db.exec("PRAGMA foreign_keys = ON");                 // Olmayan bir kayda bağlanmayı engelle
+tablolariOlustur();
 
 // ---------- SUNUCU AÇILIRKEN TEMİZLİK ----------
-// Sunucu kapanınca hafızadaki odalar silinir. Veri tabanında "açık" görünen odaları kapalı yap.
-db.prepare("UPDATE odalar SET kapanis = datetime('now') WHERE kapanis IS NULL").run();
+// Sunucu kapanınca hafızadaki odalar silinir. Veri tabanında "açık" görünen oturumları kapalı yap.
+db.prepare("UPDATE oturumlar SET kapanis = datetime('now') WHERE kapanis IS NULL").run();
 
-// KVKK (G12): Kapanalı 14 günü geçen odaların kişisel verilerini anonimleştir.
-// IP silinir, isim "Silinmiş kullanıcı" olur, tarayıcı kimliği (hem katılımda hem oylarda)
-// rastgele olmayan bir yer tutucuyla değişir. Cevaplar ve puanlar isimsiz istatistik olarak kalır.
-// 14 günü geçen güvenlik olayları da (içlerinde IP var) silinir.
-function eskiVerileriAnonimlestir() {
-  const sure = "-" + IP_SAKLAMA_GUN + " days";
-  const eskiOdalar = `SELECT id FROM odalar WHERE kapanis IS NOT NULL AND kapanis < datetime('now', ?)`;
+// KVKK (G12): süresi dolan kişisel verileri siler.
+function suresiDolanlariTemizle() {
+  hepsiYaDaHicbiri(() => {
+    const gecen = "-" + IP_SAKLAMA_GUN + " days";
+    // 1) 14 gün: IP, cihaz türü ve tarayıcı kimliği.
+    const ipler = db.prepare(`
+      UPDATE katilimcilar SET ip = NULL, cihaz = NULL, tarayici_id = NULL
+      WHERE (ip IS NOT NULL OR cihaz IS NOT NULL OR tarayici_id IS NOT NULL)
+        AND oturum_id IN (SELECT id FROM oturumlar WHERE kapanis < datetime('now', ?))
+    `).run(gecen).changes;
+    const olaylar = db.prepare("DELETE FROM olaylar WHERE zaman < datetime('now', ?)").run(gecen).changes;
 
-  const kisiler = db.prepare(`
-    UPDATE katilimcilar
-    SET ip = NULL, cihaz = NULL, isim = 'Silinmiş kullanıcı', tarayici_id = 'silindi-' || id
-    WHERE tarayici_id NOT LIKE 'silindi-%' AND oda_id IN (${eskiOdalar})
-  `).run(sure);
+    // 2) Eski oturumlar (14 gün sözü verilenler): ad silinir, cevabın kişiyle bağı kopar, isimsiz istatistik kalır.
+    const eskiler = "SELECT id FROM oturumlar WHERE saklama_gun = 14 AND kapanis < datetime('now', '-14 days')";
+    db.exec(`
+      UPDATE cevaplar SET katilimci_id = NULL WHERE katilimci_id IS NOT NULL
+        AND oturum_soru_id IN (SELECT id FROM oturum_sorulari WHERE oturum_id IN (${eskiler}));
+      UPDATE katilimcilar SET isim = 'Silinmiş kullanıcı' WHERE oturum_id IN (${eskiler});
+    `);
 
-  const oylar = db.prepare(`
-    UPDATE oylar SET tarayici_id = 'silindi-' || id
-    WHERE tarayici_id NOT LIKE 'silindi-%'
-      AND soru_id IN (SELECT id FROM sorular WHERE oda_id IN (${eskiOdalar}))
-  `).run(sure);
+    // 3) Yeni oturumlar: 6 ay dolunca oturum, adlar ve cevaplarla birlikte tamamen silinir.
+    const dolanlar = db.prepare(`
+      SELECT id FROM oturumlar WHERE saklama_gun <> 14 AND kapanis < datetime('now', '-' || saklama_gun || ' days')
+    `).all();
+    dolanlar.forEach((oturum) => kayitlariSil(oturum.id));
 
-  const olaylar = db.prepare("DELETE FROM olaylar WHERE zaman < datetime('now', ?)").run(sure);
-
-  if (kisiler.changes + oylar.changes + olaylar.changes > 0) {
-    console.log("KVKK temizliği:", kisiler.changes, "katılımcı ve", oylar.changes, "oy anonimleştirildi,",
-      olaylar.changes, "eski olay silindi.");
-  }
+    if (ipler + olaylar + dolanlar.length > 0) {
+      console.log("KVKK temizliği:", ipler, "katılımcının IP bilgisi,", olaylar, "eski olay,", dolanlar.length, "oturum silindi.");
+    }
+  });
 }
-eskiVerileriAnonimlestir();                                      // Sunucu açılınca bir kez çalıştır
-setInterval(eskiVerileriAnonimlestir, 24 * 60 * 60 * 1000);      // Sonra her 24 saatte bir tekrar çalıştır
+
+// Bir oturumu bütün kayıtlarıyla siler. (Önce bağlı satırlar, en son oturumun kendisi.)
+// Başka hiçbir derste sorulmamış sorular da gider; veri tabanı gereksiz büyümez.
+function kayitlariSil(oturumId) {
+  db.prepare("DELETE FROM cevaplar WHERE oturum_soru_id IN (SELECT id FROM oturum_sorulari WHERE oturum_id = ?)").run(oturumId);
+  db.prepare("DELETE FROM oturum_sorulari WHERE oturum_id = ?").run(oturumId);
+  db.prepare("DELETE FROM testler WHERE oturum_id = ?").run(oturumId);
+  db.prepare("DELETE FROM katilimcilar WHERE oturum_id = ?").run(oturumId);
+  db.prepare("DELETE FROM oturumlar WHERE id = ?").run(oturumId);
+  db.exec(`
+    DELETE FROM secenekler WHERE soru_id NOT IN (SELECT soru_id FROM oturum_sorulari);
+    DELETE FROM sorular WHERE id NOT IN (SELECT soru_id FROM oturum_sorulari);
+  `);
+}
+
+suresiDolanlariTemizle();                                    // Sunucu açılınca bir kez çalıştır
+setInterval(suresiDolanlariTemizle, 24 * 60 * 60 * 1000);    // Sonra her 24 saatte bir tekrar çalıştır
 
 // ---------- FONKSİYONLAR ----------
 // "?" işaretleri yerine gelen değerler güvenli şekilde konur (SQL enjeksiyonunu önler).
 
-// Yeni oda kaydı oluşturur, veri tabanındaki numarasını (id) döndürür.
-function odaOlustur(kod) {
-  const sonuc = db.prepare("INSERT INTO odalar (kod, acilis) VALUES (?, datetime('now'))").run(kod);
-  return sonuc.lastInsertRowid;
+// Yeni oturum kaydı oluşturur, numarasını (id) döndürür.
+function oturumAc(kod) {
+  return db.prepare("INSERT INTO oturumlar (kod, acilis, saklama_gun) VALUES (?, datetime('now'), ?)")
+    .run(kod, OTURUM_SAKLAMA_GUN).lastInsertRowid;
 }
 
-// Odayı kapalı olarak işaretler.
-function odaKapat(odaId) {
-  db.prepare("UPDATE odalar SET kapanis = datetime('now') WHERE id = ?").run(odaId);
+function oturumKapat(oturumId) {
+  db.prepare("UPDATE oturumlar SET kapanis = datetime('now') WHERE id = ?").run(oturumId);
 }
 
-// Katılan öğrenciyi kaydeder.
-// GÜVENLİK (G4): Aynı kişi (aynı tarayıcı kimliği) bu odaya daha önce katıldıysa yeni satır
-// eklemek yerine mevcut satırını günceller. Böylece katıl-çık döngüsüyle veri tabanı şişirilemez.
-// cihaz: "Android / Chrome" gibi kısa özet (server.js'teki cihazBilgisi fonksiyonu üretir).
-function katilimciEkle(odaId, isim, tarayiciId, ip, cihaz) {
-  const mevcut = db.prepare("SELECT id FROM katilimcilar WHERE oda_id = ? AND tarayici_id = ?")
-    .get(odaId, tarayiciId);
+// Katılan öğrenciyi kaydeder, numarasını döndürür.
+// GÜVENLİK (G4): Aynı kişi (aynı tarayıcı kimliği) daha önce katıldıysa yeni satır eklemez, mevcut
+// satırını günceller. Böylece bağlantısı kopan öğrenci AYNI kişi olarak döner.
+function katilimciEkle(oturumId, isim, tarayiciId, ip, cihaz) {
+  const mevcut = db.prepare("SELECT id FROM katilimcilar WHERE oturum_id = ? AND tarayici_id = ?")
+    .get(oturumId, tarayiciId);
   if (mevcut) {
-    db.prepare("UPDATE katilimcilar SET isim = ?, ip = ?, cihaz = ?, katilma = datetime('now') WHERE id = ?")
-      .run(isim, ip, cihaz, mevcut.id);
-  } else {
-    db.prepare(`
-      INSERT INTO katilimcilar (oda_id, isim, tarayici_id, ip, cihaz, katilma)
-      VALUES (?, ?, ?, ?, ?, datetime('now'))
-    `).run(odaId, isim, tarayiciId, ip, cihaz);
+    db.prepare("UPDATE katilimcilar SET isim = ?, ip = ?, cihaz = ? WHERE id = ?").run(isim, ip, cihaz, mevcut.id);
+    return mevcut.id;
   }
+  return db.prepare(`
+    INSERT INTO katilimcilar (oturum_id, isim, tarayici_id, ip, cihaz, katilma)
+    VALUES (?, ?, ?, ?, ?, datetime('now'))
+  `).run(oturumId, isim, tarayiciId, ip, cihaz).lastInsertRowid;
+}
+
+// Bu odada adı BAŞKA biri kullanmış mı? (Şu an bağlı olmayanlar da sayılır: geçmişte iki kişi karışmasın.)
+// toLocaleLowerCase("tr"): "İSMAİL" ile "ismail" aynı sayılsın.
+function isimKullaniliyorMu(oturumId, isim, tarayiciId) {
+  return db.prepare("SELECT isim FROM katilimcilar WHERE oturum_id = ? AND tarayici_id IS NOT ?")
+    .all(oturumId, tarayiciId)
+    .some((k) => k.isim.toLocaleLowerCase("tr") === isim.toLocaleLowerCase("tr"));
 }
 
 // GÜVENLİK (G13): Bir güvenlik olayını kaydeder.
@@ -173,125 +234,161 @@ function olayKaydet(odaKodu, tur, ayrinti, ip) {
     .run(odaKodu, tur, ayrinti, ip);
 }
 
-// Soruyu ve seçeneklerini kaydeder. Kaydedilen soruyu id'leriyle birlikte döndürür.
-// dogruSira: doğru seçeneğin sırası (0 = A, 1 = B...). Anket sorusunda null.
-// sureSn: sorunun süresi (saniye). Süresiz soruda null.
-// testId: soru bir testin parçasıysa testin numarası, hızlı soruda null (verilmezse null).
-function soruEkle(odaId, metin, secenekMetinleri, dogruSira, sureSn, testId = null) {
-  // BEGIN ... COMMIT: ya hepsi kaydedilir ya hiçbiri (yarım soru kalmasın).
-  db.exec("BEGIN");
-  try {
-    const soruId = db.prepare("INSERT INTO sorular (oda_id, metin, zaman) VALUES (?, ?, datetime('now'))")
-      .run(odaId, metin).lastInsertRowid;
-
-    const ekle = db.prepare("INSERT INTO secenekler (soru_id, sira, metin) VALUES (?, ?, ?)");
-    const secenekler = secenekMetinleri.map((secenekMetni, sira) => {
-      const id = ekle.run(soruId, sira, secenekMetni).lastInsertRowid;
-      return { id, metin: secenekMetni };
-    });
-
-    // Doğru seçenek işaretlendiyse onun id'sini soruya yaz.
-    const dogruSecenekId = dogruSira === null ? null : secenekler[dogruSira].id;
-    db.prepare("UPDATE sorular SET dogru_secenek_id = ?, sure_sn = ?, test_id = ? WHERE id = ?")
-      .run(dogruSecenekId, sureSn, testId, soruId);
-
-    db.exec("COMMIT");
-    return { id: soruId, metin, secenekler, dogruSecenekId };
-  } catch (hata) {
-    db.exec("ROLLBACK"); // Hata olursa yapılanları geri al
-    throw hata;
-  }
+// Derste sorulan soruyu kaydeder. soru: { metin, tur: "coktan"/"acik", puanli, secenekler: ["...", ...] }
+// Döndürdüğü id, sorunun BU DERSTEKİ numarasıdır (oturum_sorulari).
+function soruEkle(oturumId, soru, sureSn, testId = null) {
+  return hepsiYaDaHicbiri(() => {
+    const kayit = soruBulYaDaEkle(soru.metin, soru.tur, soru.secenekler);
+    const id = db.prepare(`
+      INSERT INTO oturum_sorulari (oturum_id, soru_id, test_id, puanli, sure_sn, zaman)
+      VALUES (?, ?, ?, ?, ?, datetime('now'))
+    `).run(oturumId, kayit.id, testId, soru.puanli ? 1 : 0, sureSn).lastInsertRowid;
+    return {
+      id, metin: soru.metin, tur: soru.tur, puanli: soru.puanli,
+      secenekler: kayit.secenekler.map((s) => ({ id: s.id, metin: s.metin }))
+    };
+  });
 }
 
-// Yeni test kaydı oluşturur, veri tabanındaki numarasını (id) döndürür.
-// (Testin soruları ayrıca soruEkle ile, bu numarayla kaydedilir.)
-function testEkle(odaId, sureSn) {
-  return db.prepare("INSERT INTO testler (oda_id, zaman, sure_sn) VALUES (?, datetime('now'), ?)")
-    .run(odaId, sureSn).lastInsertRowid;
+// Yeni test kaydı oluşturur, numarasını döndürür. (Soruları ayrıca soruEkle ile eklenir.)
+function testEkle(oturumId, sureSn) {
+  return db.prepare("INSERT INTO testler (oturum_id, zaman, sure_sn) VALUES (?, datetime('now'), ?)")
+    .run(oturumId, sureSn).lastInsertRowid;
 }
 
-// Doğru cevap verenler arasındaki sıraya göre puan hesaplar.
-// 1. doğru = 100, 2. doğru = 95, 3. doğru = 90 ... en az 5.
-function puanHesapla(dogruSirasi) {
-  return Math.max(100 - 5 * (dogruSirasi - 1), 5);
+// Cevabı kaydeder. cevap: { secenekId } ya da { metin }. Daha önce cevapladıysa false döner.
+// "OR IGNORE": UNIQUE kuralına takılırsa hata verme, sadece ekleme.
+// Puan burada HESAPLANMAZ: doğru şık henüz belli değildir.
+function cevapEkle(soruId, katilimciId, cevap, sureMs) {
+  return db.prepare(`
+    INSERT OR IGNORE INTO cevaplar (oturum_soru_id, katilimci_id, secenek_id, metin, sure_ms, zaman)
+    VALUES (?, ?, ?, ?, ?, datetime('now'))
+  `).run(soruId, katilimciId, cevap.secenekId ?? null, cevap.metin ?? null, sureMs).changes === 1;
 }
 
-// Oyu kaydeder ve puanını hesaplar.
-// Döndürdüğü: { kabul: true/false, puan: sayı }. Daha önce oy verdiyse kabul = false.
-function oyEkle(soruId, secenekId, tarayiciId, dogruSecenekId) {
-  let puan = 0;                                   // Yanlış cevap ya da anket sorusu = 0 puan
-  if (dogruSecenekId !== null && secenekId === dogruSecenekId) {
-    // Bu oydan önce kaç kişi doğru cevap vermiş? Bu kişi onlardan bir sonraki sıradadır.
-    const oncekiDogrular = db.prepare("SELECT COUNT(*) AS sayi FROM oylar WHERE soru_id = ? AND secenek_id = ?")
-      .get(soruId, dogruSecenekId).sayi;
-    puan = puanHesapla(oncekiDogrular + 1);
-  }
-
-  // "OR IGNORE": UNIQUE kuralına takılırsa hata verme, sadece ekleme.
-  const sonuc = db.prepare(`
-    INSERT OR IGNORE INTO oylar (soru_id, secenek_id, tarayici_id, zaman, puan)
-    VALUES (?, ?, ?, datetime('now'), ?)
-  `).run(soruId, secenekId, tarayiciId, puan);
-  return { kabul: sonuc.changes === 1, puan }; // 1 satır eklendiyse oy kabul edildi
+// Puansız soruda (anket, açık uçlu) öğrencinin VAR OLAN cevabını değiştirir; yeni satır eklenmez.
+function cevapDegistir(soruId, katilimciId, cevap, sureMs) {
+  db.prepare(`
+    UPDATE cevaplar SET secenek_id = ?, metin = ?, sure_ms = ?, zaman = datetime('now')
+    WHERE oturum_soru_id = ? AND katilimci_id = ?
+  `).run(cevap.secenekId ?? null, cevap.metin ?? null, sureMs, soruId, katilimciId);
 }
 
-// Anket (puansız) sorusunda öğrencinin VAR OLAN oyunu yeni şıkla değiştirir.
-// Yeni satır eklenmez, eski satır güncellenir: aynı kişinin çift oyu olmaz.
-// Puanlı sorularda KULLANILMAZ (sunucu kontrol eder); puan zaten 0'dır.
-function oyDegistir(soruId, secenekId, tarayiciId) {
-  db.prepare("UPDATE oylar SET secenek_id = ?, zaman = datetime('now') WHERE soru_id = ? AND tarayici_id = ?")
-    .run(secenekId, soruId, tarayiciId);
+// Bu öğrencinin bu soruya cevabı: { secenekId, metin, puan }. Cevaplamadıysa null.
+function verilenCevap(soruId, katilimciId) {
+  const satir = db.prepare("SELECT secenek_id, metin, puan FROM cevaplar WHERE oturum_soru_id = ? AND katilimci_id = ?")
+    .get(soruId, katilimciId);
+  return satir ? { secenekId: satir.secenek_id, metin: satir.metin, puan: satir.puan } : null;
 }
 
-// Bu tarayıcının bu soruya verdiği oyu döndürür: { secenekId, puan }. Oy vermediyse null.
-function verilenOy(soruId, tarayiciId) {
-  const satir = db.prepare("SELECT secenek_id, puan FROM oylar WHERE soru_id = ? AND tarayici_id = ?")
-    .get(soruId, tarayiciId);
-  return satir ? { secenekId: satir.secenek_id, puan: satir.puan } : null;
+function cevapSayisi(soruId) {
+  return db.prepare("SELECT COUNT(*) AS sayi FROM cevaplar WHERE oturum_soru_id = ?").get(soruId).sayi;
 }
 
-// Bir sorunun her seçeneğine kaç oy geldiğini sayar.
-// LEFT JOIN: hiç oy almayan seçenek de 0 olarak listede çıksın.
+// Bir sorunun her seçeneğine kaç cevap geldiğini sayar. Toplam saklanmaz, her seferinde hesaplanır.
+// LEFT JOIN: hiç seçilmeyen şık da 0 olarak listede çıksın.
 function sonuclar(soruId) {
   return db.prepare(`
-    SELECT s.id, s.metin, COUNT(o.id) AS sayi
-    FROM secenekler s
-    LEFT JOIN oylar o ON o.secenek_id = s.id
-    WHERE s.soru_id = ?
+    SELECT s.id, s.metin, COUNT(c.id) AS sayi
+    FROM oturum_sorulari os
+    JOIN secenekler s ON s.soru_id = os.soru_id
+    LEFT JOIN cevaplar c ON c.secenek_id = s.id AND c.oturum_soru_id = os.id
+    WHERE os.id = ?
     GROUP BY s.id
     ORDER BY s.sira
   `).all(soruId);
 }
 
-// Odanın puan tablosu: odaya katılmış her tarayıcının toplam puanı, büyükten küçüğe.
-// Eşit puanlılar aynı sırayı alır (örnek: 1, 2, 2, 4).
-function puanTablosu(odaId) {
-  const satirlar = db.prepare(`
-    SELECT
-      k.tarayici_id,
-      -- Kişinin bu odada kullandığı EN SON ad (sayfayı yenileyip farklı ad yazmış olabilir)
-      (SELECT k2.isim FROM katilimcilar k2
-        WHERE k2.oda_id = k.oda_id AND k2.tarayici_id = k.tarayici_id
-        ORDER BY k2.id DESC LIMIT 1) AS isim,
-      -- Bu odadaki bütün sorulardan kazandığı puanların toplamı (hiç yoksa 0)
-      (SELECT COALESCE(SUM(o.puan), 0) FROM oylar o
-        JOIN sorular s ON s.id = o.soru_id
-        WHERE s.oda_id = k.oda_id AND o.tarayici_id = k.tarayici_id) AS puan
-    FROM katilimcilar k
-    WHERE k.oda_id = ?
-    GROUP BY k.tarayici_id          -- Her kişi bir kez listelensin
-    ORDER BY puan DESC, isim
-  `).all(odaId);
+// Açık uçlu sorunun cevapları, yazanın adıyla (SADECE öğretmene gönderilir).
+function acikCevaplar(soruId) {
+  return db.prepare(`
+    SELECT c.id, c.metin, k.isim FROM cevaplar c JOIN katilimcilar k ON k.id = c.katilimci_id
+    WHERE c.oturum_soru_id = ? ORDER BY c.id
+  `).all(soruId);
+}
 
-  // Sıra numaralarını ver: puanı bir öncekiyle aynıysa aynı sırayı al.
+// Doğru cevap verenler arasındaki sıraya göre puan: 1. doğru = 100, 2. = 95, 3. = 90 ... en az 5.
+function puanHesapla(dogruSirasi) {
+  return Math.max(100 - 5 * (dogruSirasi - 1), 5);
+}
+
+// "Cevapları göster": doğru şıkkı yazar ve sıra puanlarını ŞİMDİ hesaplar.
+// Cevaplar geldikleri sırayla numaralandığı için ORDER BY id = cevaplama sırası.
+function cevaplariAcikla(soruId, dogruSecenekId) {
+  hepsiYaDaHicbiri(() => {
+    db.prepare("UPDATE oturum_sorulari SET dogru_secenek_id = ?, gosterildi = 1 WHERE id = ?").run(dogruSecenekId, soruId);
+    const dogrular = db.prepare("SELECT id FROM cevaplar WHERE oturum_soru_id = ? AND secenek_id = ? ORDER BY id")
+      .all(soruId, dogruSecenekId);
+    const puanYaz = db.prepare("UPDATE cevaplar SET puan = ? WHERE id = ?");
+    dogrular.forEach((cevap, i) => puanYaz.run(puanHesapla(i + 1), cevap.id));
+  });
+}
+
+// Oturumun puan tablosu, büyükten küçüğe. Eşit puanlılar aynı sırayı alır (örnek: 1, 2, 2, 4).
+function puanTablosu(oturumId) {
+  const satirlar = db.prepare(`
+    SELECT k.id, k.isim, COALESCE(SUM(c.puan), 0) AS puan
+    FROM katilimcilar k
+    LEFT JOIN cevaplar c ON c.katilimci_id = k.id
+    WHERE k.oturum_id = ?
+    GROUP BY k.id
+    ORDER BY puan DESC, k.isim
+  `).all(oturumId);
   satirlar.forEach((satir, i) => {
     satir.sira = (i > 0 && satir.puan === satirlar[i - 1].puan) ? satirlar[i - 1].sira : i + 1;
   });
   return satirlar;
 }
 
+// ---------- GEÇMİŞ OTURUMLAR (sadece şifreyle giren öğretmene) ----------
+// Kimsenin katılmadığı ve soru sorulmayan boş oturumlar listelenmez.
+function gecmisOturumlar() {
+  return db.prepare(`
+    SELECT * FROM (
+      SELECT o.id, o.kod, o.acilis, o.kapanis IS NULL AS acik,
+        (SELECT COUNT(*) FROM katilimcilar k WHERE k.oturum_id = o.id) AS ogrenciSayisi,
+        (SELECT COUNT(*) FROM oturum_sorulari s WHERE s.oturum_id = o.id) AS soruSayisi
+      FROM oturumlar o
+    ) WHERE ogrenciSayisi + soruSayisi > 0
+    ORDER BY id DESC
+  `).all();
+}
+
+// Bir oturumun bütün cevapları: SORU | ÖĞRENCİ ADI | CEVABI | DOĞRU/YANLIŞ.
+// JOIN: numaraları kullanıp farklı tablolardaki bilgileri yan yana getirir.
+function gecmisOturum(oturumId) {
+  const oturum = db.prepare("SELECT id, kod, acilis, kapanis IS NULL AS acik FROM oturumlar WHERE id = ?").get(oturumId);
+  if (!oturum) return null;
+  oturum.cevaplar = db.prepare(`
+    SELECT os.id AS soruNo, s.metin AS soru, k.isim AS ogrenci,
+      sec.sira AS secenekSirasi, COALESCE(sec.metin, c.metin) AS cevap,
+      CASE
+        WHEN os.puanli = 0 THEN 'puansiz'
+        WHEN os.dogru_secenek_id IS NULL THEN 'isaretsiz'
+        WHEN c.secenek_id = os.dogru_secenek_id THEN 'dogru'
+        ELSE 'yanlis'
+      END AS durum
+    FROM cevaplar c
+    JOIN oturum_sorulari os ON os.id = c.oturum_soru_id
+    JOIN sorular s ON s.id = os.soru_id
+    LEFT JOIN katilimcilar k ON k.id = c.katilimci_id
+    LEFT JOIN secenekler sec ON sec.id = c.secenek_id
+    WHERE os.oturum_id = ?
+    ORDER BY os.id, k.isim, c.id
+  `).all(oturumId);
+  return oturum;
+}
+
+// Kapanmış bir oturumu siler. Silindiyse true.
+function oturumSil(oturumId) {
+  if (!db.prepare("SELECT 1 FROM oturumlar WHERE id = ? AND kapanis IS NOT NULL").get(oturumId)) return false;
+  hepsiYaDaHicbiri(() => kayitlariSil(oturumId));
+  return true;
+}
+
 // Bu fonksiyonları server.js kullanabilsin diye dışarı açıyoruz.
 module.exports = {
-  odaOlustur, odaKapat, katilimciEkle, olayKaydet, soruEkle, testEkle, oyEkle,
-  oyDegistir, verilenOy, sonuclar, puanTablosu
+  oturumAc, oturumKapat, katilimciEkle, isimKullaniliyorMu, olayKaydet, soruEkle, testEkle,
+  cevapEkle, cevapDegistir, verilenCevap, cevapSayisi, sonuclar, acikCevaplar, cevaplariAcikla,
+  puanTablosu, gecmisOturumlar, gecmisOturum, oturumSil
 };

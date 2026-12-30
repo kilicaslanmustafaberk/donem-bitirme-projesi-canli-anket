@@ -57,6 +57,7 @@
 }
 
 :root[data-tema="koyu"] {
+  color-scheme: dark;              /* Kaydırma çubuğu ve işaret kutuları da koyu olsun */
   --zemin: #071A34;
   --kart: #0D203D;
   --ince: #22395C;
@@ -180,7 +181,8 @@ h1, h2, h3, p, li, button, label { overflow-wrap: anywhere; }
   border: 1px solid var(--cizgi);
   border-radius: 8px;
 }
-.menu li button {
+.menu li button, .menu li a {
+  display: block;
   width: 100%;
   min-height: 50px;
   padding: 8px 14px;
@@ -190,9 +192,12 @@ h1, h2, h3, p, li, button, label { overflow-wrap: anywhere; }
   border-radius: 6px;
   background: none;
   color: var(--baslik);
+  text-decoration: none;
+  line-height: 1.4;
   cursor: pointer;
 }
-.menu li button:hover { background: var(--zemin); }
+.menu li a { padding: 13px 14px; }
+.menu li button:hover, .menu li a:hover { background: var(--zemin); }
 .menu li button[aria-current] { font-weight: 650; box-shadow: inset 4px 0 0 var(--altin); }
 .menu li button:disabled { color: var(--yazi-soluk); cursor: not-allowed; }
 .menu li small { display: block; color: var(--yazi-soluk); font-size: 14px; }
@@ -252,7 +257,7 @@ html { scroll-padding-bottom: 170px; }  /* Klavyeyle gezerken odaklanan kutu şe
 .alan > label, legend { display: block; padding: 0; margin-bottom: 8px; font-weight: 600; color: var(--baslik); font-size: 17px; }
 .alan > .bilgi, fieldset > .bilgi { margin-bottom: 12px; }
 
-input[type="text"], input[type="number"], textarea {
+input[type="text"], input[type="number"], input[type="password"], select, textarea {
   width: 100%;
   min-height: 54px;
   font: inherit;
@@ -269,6 +274,10 @@ input[type="radio"], input[type="checkbox"] { width: 24px; height: 24px; margin:
 
 /* İşaret kutusu / yuvarlak seçim satırı */
 .onay { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 500; color: var(--baslik); cursor: pointer; }
+
+/* Soru türü seçimi: yuvarlak + ad + altında kısa açıklama */
+.tur-satiri { display: flex; padding: 6px 0; font-weight: 600; }
+.tur-satiri small, .acik-cevap small { display: block; font-size: 15px; font-weight: 400; color: var(--yazi-soluk); }
 
 /* Süre kutusu ve "Süresiz" işareti yan yana */
 .sure-satiri { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
@@ -441,9 +450,9 @@ input[type="radio"], input[type="checkbox"] { width: 24px; height: 24px; margin:
   border-bottom: 1px solid var(--ince);
   color: var(--baslik);
 }
-.gizli-cevap { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
-.gizli-cevap span { color: var(--dogru); font-weight: 650; }
-.gizli-cevap .ikincil { min-height: 46px; }
+/* Açık uçlu cevap: yazı + altında adı. pre-line: öğrencinin satır sonları korunsun */
+.acik-cevap { width: 100%; padding: 12px 0; align-items: flex-start; }
+.acik-cevap span { min-width: 0; overflow-wrap: anywhere; white-space: pre-line; }
 
 .qr-tam-ekran {
   position: fixed;
@@ -503,6 +512,9 @@ input[type="radio"], input[type="checkbox"] { width: 24px; height: 24px; margin:
 .perde-siklar { display: grid; gap: 2vh 4vw; font-size: clamp(20px, 2.5vw, 44px); line-height: 1.25; }
 .perde-siklar li { display: flex; align-items: center; gap: 0.7em; }
 .perde .balon { width: 1.7em; height: 1.7em; border-width: 3px; font-size: 1em; }
+/* Açık uçlu cevaplar (yazı boyunu projeksiyon.html sığacak kadar ayarlar) */
+.perde-acik { display: grid; gap: 0.7em; line-height: 1.35; }
+.perde-acik li { padding-left: 0.7em; border-left: 6px solid var(--altin); white-space: pre-line; }
 .perde-not { font-size: clamp(19px, 2vw, 34px); color: var(--yazi-soluk); }
 .perde .sayac { font-size: clamp(20px, 2vw, 34px); }
 .perde .sayac-cubuk { height: 1.4vh; }
@@ -596,7 +608,60 @@ body.liderlik-acik { overflow: hidden; }   /* Arkadaki sayfa kaymasın */
 
 
 /* =====================================================================
-   15) DAR TELEFONLAR VE HAREKETİ AZALT
+   15) GEÇMİŞ OTURUMLAR (gecmis.html) ve YAZDIRMA / PDF
+   ===================================================================== */
+.genis { max-width: 1040px; }
+.sayfa a:not(.giris-karti) { color: var(--ana); font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; }
+.oturum-listesi button {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 20px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 4px;
+  font: inherit;
+  text-align: left;
+  background: none;
+  color: var(--yazi);
+  border: 0;
+  border-bottom: 1px solid var(--ince);
+  cursor: pointer;
+}
+.oturum-listesi button:hover { background: var(--kart); }
+.oturum-listesi b { color: var(--baslik); }
+.suzgecler { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px 24px; }
+.cevap-tablosu { width: 100%; border-collapse: collapse; table-layout: fixed; }   /* fixed: genişlikleri biz veririz */
+.cevap-tablosu th:nth-child(1) { width: 34%; }
+.cevap-tablosu th:nth-child(2) { width: 21%; }
+.cevap-tablosu th:nth-child(4) { width: 17%; }
+.cevap-tablosu th, .cevap-tablosu td { padding: 12px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ince); overflow-wrap: anywhere; }
+.cevap-tablosu th { color: var(--baslik); border-bottom: 2px solid var(--cizgi); }
+.cevap-tablosu td.metin { white-space: pre-line; }
+.cevap-tablosu .dogru { color: var(--dogru); font-weight: 650; }
+.cevap-tablosu .yanlis { color: var(--yanlis); font-weight: 650; }
+/* Telefonda dört sütun sığmaz: her satır alt alta okunan bir kayda dönüşür */
+@media screen and (max-width: 640px) {
+  .cevap-tablosu, .cevap-tablosu tbody, .cevap-tablosu tr, .cevap-tablosu td { display: block; }
+  .cevap-tablosu thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cevap-tablosu tr { padding: 14px 0; border-bottom: 2px solid var(--ince); }
+  .cevap-tablosu td { padding: 3px 0; border: 0; }
+  .cevap-tablosu td::before { content: attr(data-baslik) ": "; color: var(--yazi-soluk); }
+}
+/* Yazdırırken: düğmeler ve süzgeçler çıkmaz, tablo beyaz kâğıda siyah yazılır */
+@media print {
+  .ust-serit, .yazdirma { display: none !important; }
+  body, .cevap-tablosu th, .cevap-tablosu td, h1, h2, p { background: #fff; color: #000 !important; }
+  body { font-size: 11pt; }
+  .sayfa { max-width: none; padding: 0; gap: 12px; }
+  .cevap-tablosu thead { display: table-header-group; }   /* Başlık satırı her sayfada tekrar etsin */
+  .cevap-tablosu tr { break-inside: avoid; }               /* Satır iki sayfaya bölünmesin */
+  .cevap-tablosu th, .cevap-tablosu td { padding: 5px 6px; border: 1px solid #999; }
+}
+
+
+/* =====================================================================
+   16) DAR TELEFONLAR VE HAREKETİ AZALT
    ===================================================================== */
 @media (max-width: 480px) {
   .sayfa, .is { padding-left: 16px; padding-right: 16px; }

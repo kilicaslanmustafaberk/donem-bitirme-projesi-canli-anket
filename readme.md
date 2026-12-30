@@ -8,9 +8,11 @@ NBP253 dönem projesi. Öğretmen bir oda açar, öğrenciler telefonlarından 4
 ## Özellikler
 
 - **Oda ve katılım:** 4 haneli oda kodu, QR kod, KVKK aydınlatma metni ve onay kutusu.
-- **Hızlı soru:** Anket (puansız) ya da yarışma (doğru cevabı işaretli) sorusu. Ankette öğrenci oylama bitene kadar cevabını değiştirebilir.
+- **Öğretmen girişi:** Oda açmak ve geçmişi görmek şifre ister.
+- **Hızlı soru:** Yarışma (puanlı), anket (puansız) ya da açık uçlu (öğrenci cevabını yazar). Öğretmen doğru şıkkı oylama bitince işaretler; "Cevapları göster"e basana kadar öğrenciler ve projeksiyon görmez.
+- **Geçmiş oturumlar:** Kim hangi soruya ne cevap verdi; soruya ve öğrenciye göre süzme, PDF olarak kaydetme, oturum silme.
 - **Test modu:** Birden fazla soru tek seferde gönderilir, öğrenci hepsini cevaplayıp "Cevapları gönder"e basar.
-- **Canlı grafik:** Öğretmen cevapları anında görür; öğrenciler oylama bitince görür.
+- **Canlı grafik:** Öğretmen cevapları anında görür; öğrenciler öğretmen "Cevapları göster"e basınca görür.
 - **Puan ve liderlik ekranı:** Doğru cevap sırasına göre 100, 95, 90 ... (en az 5) puan. Öğretmen isterse herkesin ekranında animasyonlu podyum açılır.
 - **Geri sayım:** Soruya süre konabilir; öğrenci telefonunda son 5 saniyede bip sesi çalar (kapatılabilir).
 - **Odayı kapat**, öğrenciyi odadan çıkarma, aydınlık/karanlık tema, telefona uygun tasarım.
@@ -51,7 +53,7 @@ NBP253 dönem projesi. Öğretmen bir oda açar, öğrenciler telefonlarından 4
 node server.js
 ```
 
-Ekranda üç adres yazar:
+Ekranda üç adres yazar (ilk çalıştırmada önce öğretmen şifresi belirlenir, aşağıya bakın):
 
 ```
 Sunucu çalışıyor: http://localhost:3000
@@ -65,13 +67,19 @@ Telefondan (aynı Wi-Fi): http://192.168.1.25:3000
 
 İlk çalıştırmada `veri/` klasörü ve veri tabanı kendiliğinden oluşturulur.
 
+### Öğretmen şifresi
+
+- **İlk açılış:** Sunucunun çalıştığı bilgisayarda `http://localhost:3000/ogretmen.html` adresini açın ve en az 8 karakterlik bir şifre belirleyin. Başka cihazdan şifre belirlenemez. Şifrenin kendisi saklanmaz, yalnızca geri çevrilemeyen özeti saklanır.
+- **Şifre unutulursa:** Sunucuyu durdurun, `veri/ogretmen-sifre.json` dosyasını silin, sunucuyu yeniden başlatıp yeni şifre belirleyin. Oturum kayıtları silinmez.
+- 5 yanlış denemeden sonra o cihaz 5 dakika bekletilir. Giriş 12 saat geçerlidir; sunucu yeniden başlarsa tekrar giriş yapılır.
+
 ## Bilinmesi gerekenler
 
 - **Windows güvenlik duvarı:** İlk çalıştırmada Windows "Node.js'e ağ erişimi verilsin mi?" diye sorabilir. Telefonların bağlanabilmesi için **Özel ağlar** için izin verin.
-- **Öğretmen sayfasını sunucu bilgisayarında açın.** Bağlantı şifresiz (HTTP) olduğu için öğretmen sayfası başka bir cihazdan açılırsa sorular ve doğru cevaplar Wi-Fi'da açık gider. Sayfa bu durumda uyarı gösterir.
+- **Öğretmen sayfasını sunucu bilgisayarında açın.** Bağlantı şifresiz (HTTP) olduğu için öğretmen sayfası başka bir cihazdan açılırsa şifre, sorular ve öğrenci cevapları Wi-Fi'da korumasız gider. Sayfa bu durumda uyarı gösterir.
 - **Denemek için farklı cihazlar gerekir.** Hile olmasın diye aynı IP adresinden bir odaya yalnızca bir öğrenci katılabilir. Aynı bilgisayarda iki sekmeyle iki öğrenci olunamaz; her öğrenci için ayrı bir telefon kullanın.
 - **Okul/kampüs Wi-Fi'ı** cihazların birbirini görmesini engelliyorsa telefonlar bağlanamaz. Bu durumda telefondan açılan bir erişim noktası (hotspot) kullanılabilir.
-- **Kişisel veriler (KVKK):** IP adresi, cihaz türü ve isimler oda kapandıktan 14 gün sonra kendiliğinden anonimleştirilir. Gerçek veri tabanı (`veri/`) GitHub'a gönderilmez.
+- **Kişisel veriler (KVKK):** IP adresi ve cihaz türü oda kapandıktan 14 gün sonra kendiliğinden silinir. Adlar ve cevaplar öğretmen silene kadar, en fazla 6 ay saklanır; süre dolunca oturum tamamen silinir. (Temizlik sunucu çalışırken yapılır.) Gerçek veri tabanı (`veri/`) GitHub'a gönderilmez.
 
 ## Örnek veri tabanı
 
@@ -85,10 +93,13 @@ Telefondan (aynı Wi-Fi): http://192.168.1.25:3000
 ```
 server.js            Sunucu: odalar, sorular, oylar, güvenlik kontrolleri
 db.js                Veri tabanı: tablolar ve sorgular
+giris.js             Öğretmen şifresi ve girişi
+tasima.js            Eski sürümün veri tabanını yeni tablolara bir kez taşır
 public/              Tarayıcıya giden dosyalar
   index.html           Giriş ekranı (öğrenci / öğretmen seçimi)
   ogrenci.html         Öğrenci sayfası
   ogretmen.html        Öğretmen paneli
+  gecmis.html          Geçmiş oturumlar (sadece giriş yapmış öğretmen)
   projeksiyon.html     Sınıfa yansıtılan sayfa (öğretmen panelinden açılır)
   ogrenci-test.js      Öğrenci tarafında test modu
   ogretmen-test.js     Öğretmen tarafında test modu
@@ -98,7 +109,7 @@ public/              Tarayıcıya giden dosyalar
   ses.js               Son 5 saniye bip sesi
   tema.js              Aydınlık / karanlık tema
   stil.css             Bütün tasarım
-veri/                Veri tabanı dosyası (otomatik oluşur, GitHub'da yok)
+veri/                Veri tabanı ve şifre özeti (otomatik oluşur, GitHub'da yok)
 ```
 
 Diğer belgeler: [ACIKLAMA.md](ACIKLAMA.md) (her parçada ne yapıldı), [ILERLEME.md](ILERLEME.md) (parçaların durumu ve kararlar), [TEST-SONUCLARI.md](TEST-SONUCLARI.md), [GUVENLIK-RAPORU.md](GUVENLIK-RAPORU.md).

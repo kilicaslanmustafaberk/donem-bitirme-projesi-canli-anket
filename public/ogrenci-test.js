@@ -18,10 +18,11 @@ const testHataOgrenci = document.getElementById("testHata");
 // Ekrandaki test ve öğrencinin seçimleri.
 let gosterilenTest = null;         // Sunucudan gelen test bilgisi
 let secimlerim = {};               // { soruId: secenekId } - öğrencinin işaretledikleri
+const GONDERILDI_MESAJI = "Cevapların gönderildi. Doğru cevapları öğretmen gösterecek.";
 let testKilitli = false;           // Gönderdiyse, süre dolduysa ya da test bittiyse true
 
 // ---------- TEST GELİNCE ----------
-// Sunucu bu olayı 3 durumda gönderir: test başladı, sayfa yenilendi, cevaplar gösterildi.
+// Sunucu bu olayı 4 durumda gönderir: test başladı, sayfa yenilendi, test bitti, cevaplar gösterildi.
 // Hepsinde testi, gelen bilgiye göre baştan çiziyoruz.
 socket.on("yeni-test", (test) => {
   const yeniMi = !gosterilenTest || gosterilenTest.id !== test.id;
@@ -38,18 +39,19 @@ socket.on("yeni-test", (test) => {
   sorulariCiz(test);
   ilerlemeyiGuncelle();
 
-  if (test.kapandi) {
+  if (test.gosterildi) {
     sonucuGoster(test);
   } else {
     testOzet.classList.add("gizli");
     testMuhur.classList.add("gizli");
-    testGonderDugmesi.classList.toggle("gizli", test.gonderdi);
+    testGonderDugmesi.classList.toggle("gizli", testKilitli);
     testMesaj.classList.remove("olumsuz");
-    testMesaj.textContent = test.gonderdi
-      ? "Cevapların gönderildi. Sonuçlar, süre bitince ya da öğretmen gösterince açıklanacak."
+    testMesaj.textContent = test.gonderdi ? GONDERILDI_MESAJI
+      : test.kapandi ? "Test bitti, cevap göndermedin. Öğretmenin sonuçları göstermesini bekle."
       : "";
+    if (test.kapandi) sayaciDurdur(testSayacOgrenci);
     // Geri sayım. Süre bitince sunucu işaretlediklerini kendisi gönderir; biz sadece kilitleriz.
-    sayaciBaslat(testSayacOgrenci, test.kalanMs, () => {
+    else sayaciBaslat(testSayacOgrenci, test.kalanMs, () => {
       if (!testKilitli) {
         testKilitli = true;
         dugmeleriKapat();
@@ -59,7 +61,7 @@ socket.on("yeni-test", (test) => {
     }, test.sureMs);
   }
   // Yeni testte ve sonuç gelince klavye odağı başlığa, sayfa en üste gelsin (özet yukarıda).
-  if (yeniMi || test.kapandi) {
+  if (yeniMi || test.gosterildi) {
     document.getElementById("testBasligi").focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }
@@ -77,7 +79,7 @@ function sorulariCiz(test) {
     baslikMetni.textContent = (soruSirasi + 1) + ". " + soru.metin;   // textContent: güvenli
     baslik.appendChild(baslikMetni);
     // Cevaplar gösterildiyse sorunun yanına kazanılan puanı yaz.
-    if (test.kapandi && soru.kazanilanPuan > 0) {
+    if (test.gosterildi && soru.kazanilanPuan > 0) {
       const puan = document.createElement("small");
       puan.textContent = "+" + soru.kazanilanPuan;
       baslik.appendChild(puan);
@@ -104,7 +106,7 @@ function sorulariCiz(test) {
       if (testKilitli) dugme.disabled = true;
 
       // Cevaplar gösterildiyse: doğru seçenek yeşil, öğrencinin yanlışı kırmızı (+ küçük etiket).
-      if (test.kapandi) {
+      if (test.gosterildi) {
         sonucuIsaretle(dugme, secenek.id === soru.dogruSecenekId, secenek.id === secimlerim[soru.id]);
       }
       secenekAlani.appendChild(dugme);
@@ -154,7 +156,7 @@ testGonderDugmesi.addEventListener("click", () => {
     testKilitli = true;
     dugmeleriKapat();
     testGonderDugmesi.classList.add("gizli");
-    testMesaj.textContent = "Cevapların gönderildi. Sonuçlar, süre bitince ya da öğretmen gösterince açıklanacak.";
+    testMesaj.textContent = GONDERILDI_MESAJI;
   });
 });
 

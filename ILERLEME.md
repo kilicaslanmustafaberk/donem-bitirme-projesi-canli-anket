@@ -23,7 +23,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 9 | Teslim hazırlığı (MIT lisansı eklendi) | 1 Ocak | bitti |
 | Hazırlık | 2. aşama hazırlığı: yedek, yeni dal, plan | 30 Aralık | bitti |
 | Parça 10 | Tasarım (3 taslak, seçim, uygulama, erişilebilirlik) | 31 Aralık | bitti |
-| Parça 11 | Veri tabanı ve cevap akışı, geçmiş oturumlar | 1 Ocak | bekliyor |
+| Parça 11 | Veri tabanı ve cevap akışı, geçmiş oturumlar | 1 Ocak | bitti |
 | Parça 12 | Sesle soru yazma | 2 Ocak | bekliyor |
 | Parça 13 | Excel ve Word'den soru alma | 2 Ocak | bekliyor (süre yetmezse ikinci çıkacak) |
 | Parça 14 | Moodle soru aktarımı | 3 Ocak öğlen | bekliyor (süre yetmezse ilk çıkacak) |
@@ -73,11 +73,17 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Süre bitince sadece oylama kapanır, cevap kendiliğinden açıklanmaz. Sıra puanı "Cevapları göster"e basılınca hesaplanır. Ad soyad sınırı 50 karakter olur.
 - Tasarım seçimi: Taslak A (Adım adım) uygulanacak.
 - Hosting (uygulamayı internete taşıma) teslimden sonraya bırakıldı.
+- Parça 11: Öğretmen şifresi ilk açılışta, sadece sunucu bilgisayarında belirlenir. Geçmiş tablosunun PDF'i tarayıcının Yazdır özelliğiyle alınır (kütüphane yok).
+- Parça 11: Eski oturumlarda 14 gün kuralı sürer (o öğrencilere öyle söylenmişti). 6 ay kuralı yeni oturumlar içindir.
+- Parça 11: Kimliği daha önce silinmiş 158 eski oy geçmişte "Silinmiş kullanıcı" görünür; kimseye bağlanmadı.
+- Parça 11'de Claude'un seçtiği ayrıntılar (istenirse değişir): 5 yanlış şifrede 5 dakika bekleme, giriş 12 saat geçerli, projeksiyonda en fazla 5 açık uçlu cevap, ad soyad en az iki kelime.
 - Parça 10 uygulaması: öğretmen adımları şimdilik 3 tane (Hazırla, Oylat, Göster). "Doğru şıkkı işaretle" adımı yeni cevap akışıyla birlikte Parça 11'de eklenecek. Süre bitince cevabın kendiliğinden açıklanması da o zamana kadar eskisi gibi.
 - GitHub geçmişi (30 Aralık): commit'lerden Claude satırı kaldırıldı, e-posta yerine GitHub'ın gizli adresi kullanıldı ve `main` yeniden gönderildi. Dosyalar değişmedi. Eski geçmişin yedeği `veri/yedek/` klasöründe (sadece yerelde).
 
 ## Sıradaki parça
-**2. aşama (30 Aralık):** Proje hocaya sunuldu, hoca iyileştirme istedi. Final teslim 3 Ocak Pazar 23.00. Parça 10 (tasarım) bitti. Sıradaki: **Parça 11 - Veri tabanı ve cevap akışı, geçmiş oturumlar** (önce veri tabanı planı gösterilecek, onay alınacak).
+**2. aşama (30 Aralık):** Proje hocaya sunuldu, hoca iyileştirme istedi. Final teslim 3 Ocak Pazar 23.00. Parça 10 (tasarım) ve Parça 11 (veri tabanı, cevap akışı, geçmiş oturumlar) bitti. Sıradaki: **Parça 12 - Sesle soru yazma** (başlamadan önce plan anlatılacak, onay alınacak).
+
+Parça 15'te güncellenecekler: `veritabani-ornek.sql` eski tabloları gösteriyor; KOD-ACIKLAMASI, AI-KULLANIM, rapor, sunum ve zip de eski sürüme ait.
 
 Hazırlıkta yapılanlar:
 - Çalışan son hal `main` dalında (22 Aralık'taki son commit). Yeni işler `iyilestirmeler` dalında yapılıyor.

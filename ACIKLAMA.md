@@ -442,3 +442,35 @@ Yeni paket kurulmadı. Üç taslaktan (`tasarim-taslaklari/`) ekip "A - Adım ad
 - Sunucu: 3 farklı ağ adresinden 3 deneme öğrencisi ve bir projeksiyonla 39 kontrol, 39'u geçti. Oylama ve test sürerken projeksiyona doğru cevap gitmediği, yanlış anahtarın reddedildiği, öğrencinin öğretmen işlemi yapamadığı da bunların içinde.
 - Ekran: öğretmen, öğrenci ve projeksiyon sayfaları farklı hallerde, 360 ile 1920 piksel arası genişliklerde, açık ve koyu temada otomatik tarandı (404 kontrol). İlk taramada projeksiyonda ve dar ekranda taşmalar bulundu, düzeltildi; son taramada sorun yok.
 - Denenmeyenler: gerçek telefon, gerçek projeksiyon ve gerçek ekran okuyucu.
+
+## Parça 11 - Yeni veri tabanı, cevap akışı, geçmiş oturumlar (30 Aralık)
+
+Yeni paket kurulmadı.
+
+**Yeni cevap akışı.** Eskiden doğru şık soru yazılırken işaretleniyordu ve süre bitince kendiliğinden açıklanıyordu. Şimdi adımlar: Hazırla, Oylat, İşaretle, Göster. "Oylama bitti" ile "cevaplar gösterildi" iki ayrı durumdur (`kapandi` ve `gosterildi`). Doğru şık, öğretmen "Cevapları göster"e basana kadar sadece öğretmenin sayfasında durur; sunucuya bile gitmez. Puan da o an hesaplanır.
+
+**Soru türleri:** yarışma (puanlı), anket (puansız; "Sonuçları göster" düğmesi oylamayı da bitirir), açık uçlu (en fazla 500 karakter, puansız). Açık uçluda öğretmenin seçtiği en fazla 5 cevap projeksiyonda isimsiz görünür.
+
+**Dosyalar:**
+- `db.js`: tablolar yeniden düzenlendi.
+  - `oturumlar`: açılan odalar. `katilimcilar`: odaya girenler.
+  - `sorular` ve `secenekler`: soru havuzu. Aynı soru on derste sorulsa da metni bir kez yazılır. Bir harfi değişirse yeni kayıt olur, eski dersin kaydı bozulmaz.
+  - `oturum_sorulari`: hangi soru hangi derste soruldu, doğrusu hangisi.
+  - `cevaplar`: kim, hangi soruya, hangi şıkkı, kaç milisaniyede işaretledi. Metin değil numara saklanır. `UNIQUE` kuralı bir öğrencinin bir soruya ikinci cevabını engeller. Toplamlar saklanmaz, `COUNT` ile hesaplanır.
+- `tasima.js` (yeni): eski tabloları yeni tablolara bir kez taşır. Önce yedek alır; sayılar tutmazsa her şeyi geri alır (transaction = ya hepsi ya hiçbiri).
+- `giris.js` (yeni): öğretmen şifresi. Şifre değil, tuzlu özeti (`scrypt`) `veri/ogretmen-sifre.json` dosyasında durur. Doğru şifreyi giren tarayıcıya rastgele bir anahtar verilir ve çerezde saklanır.
+- `server.js`: oda açmak giriş ister. `/ogretmen/...` adresleri (geçmiş, silme) giriş yapmayana 401 (yetkin yok) cevabı verir.
+- `public/gecmis.html` (yeni): oturum listesi; SORU, ÖĞRENCİ ADI, CEVABI, DOĞRU/YANLIŞ tablosu; süzgeçler; PDF ve silme. Tabloyu `gecmisOturum()` içindeki JOIN sorgusu hazırlar.
+- Öğretmen, öğrenci ve projeksiyon sayfaları yeni akışa göre güncellendi. Ad soyad sınırı 50 karakter oldu, aynı odada aynı ad kullanılamaz, KVKK metni yenilendi.
+
+**Saklama süreleri:** IP, cihaz türü ve tarayıcı kimliği 14 gün; adlar ve cevaplar en fazla 6 ay. Eski oturumlarda 14 gün kuralı sürer.
+
+**Taşımanın sonucu:** 85 oturum, 145 katılımcı, 71 sorulmuş soru, 165 cevap; hepsi yerinde. 158 cevabın sahibi daha önce silinmişti, "Silinmiş kullanıcı" görünür. Yedek: `veri/yedek/anket-2026-12-30-parca11-oncesi.db`.
+
+**Dikkat:** `main` dalındaki eski kod yeni veri tabanıyla çalışmaz. Eski sürüme dönülürse bu yedek `veri/anket.db` olarak geri konmalıdır.
+
+**Test (geçici kopyada):**
+- Sunucu: 91 kontrol, 91'i geçti. Girişsiz geçmişe erişimin reddi, şifre deneme sınırı, cevabın erken sızmaması, kopan öğrencinin aynı kişi olarak dönmesi ve silme bunların içinde.
+- Ekran: 450 otomatik kontrol (360-1920 piksel, açık ve koyu tema). Tek uyarı, projeksiyonda pencere boyutu değişince açık uçlu cevapların taşmasıydı; düzeltildi ve ayrıca denendi.
+- PDF: 40 satırlık uydurma tabloyla üretildi, bakıldı.
+- Denenmeyenler: gerçek telefonlar ve gerçek projeksiyon.

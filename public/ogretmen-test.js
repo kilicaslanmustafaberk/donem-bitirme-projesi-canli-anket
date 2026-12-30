@@ -1,5 +1,5 @@
 // ogretmen-test.js - Öğretmen sayfasının ÇOKLU SORU (TEST) bölümü.
-// Öğretmen birden fazla soru yazar, her birinin doğru cevabını işaretler ve testi başlatır.
+// Öğretmen birden fazla soru yazar ve testi başlatır. Test bitince doğru şıkları işaretler, sonra gösterir.
 // Öğrenciler soruları tek sayfada çözüp "Cevapları gönder"e basar; öğretmen canlı durumu görür.
 // Not: "socket", "HARFLER", "grafikOlustur", "sayaciBaslat" gibi isimler ogretmen.html,
 // grafik.js ve sayac.js içinde tanımlı; bu dosya onlardan SONRA yüklenir.
@@ -15,6 +15,9 @@ const testSayac = document.getElementById("testSayac");
 const testBaslik = document.getElementById("testBaslik");
 const testGonderen = document.getElementById("testGonderen");
 const testBitirDugmesi = document.getElementById("testBitirDugmesi");
+const testGosterDugmesi = document.getElementById("testGosterDugmesi");
+const testIsaretListesi = document.getElementById("testIsaretListesi");
+const testIsaretNotu = document.getElementById("testIsaretNotu");
 const testSirasi = document.getElementById("testSirasi");
 const testSoruMetni = document.getElementById("testSoruMetni");
 const oncekiSoru = document.getElementById("oncekiSoru");
@@ -25,15 +28,15 @@ const EN_FAZLA_TEST_SORUSU = 30;
 const SORU_BASINA_SANIYE = 30;     // Varsayılan süre: soru sayısı × 30 saniye
 
 // Aktif testin bilgileri (sunucudan gelen) ve o an bakılan soru.
-let aktifTestBilgisi = null;       // { testId, sorular: [{ id, metin, secenekler, dogruSecenekId }] }
-let testKapandi = false;
+let aktifTestBilgisi = null;       // { testId, sorular: [{ id, metin, secenekler }] }
+let testGosterildi = false;
+let testDogrulari = {};            // { soruId: secenekId } - öğretmenin işaretledikleri (gösterilene kadar SADECE bu sayfada)
 let testSonuclari = [];            // Her sorunun oy sayıları (soru sırasıyla)
 let bakilanSira = 0;               // Ekranda sonucu görünen soru (0 = 1. soru)
 let sureElleDegisti = false;       // Öğretmen süreyi kendisi yazdıysa otomatik güncellemeyi bırak
-let soruSayaci = 0;                // Her soru bloğuna benzersiz numara (radio grupları karışmasın)
 
 // ---------- SORU BLOKLARI ----------
-// Bir soru bloğuna seçenek satırı ekler: (A) [yazı kutusu] (o) Doğru
+// Bir soru bloğuna seçenek satırı ekler: (A) [yazı kutusu]
 function testSecenegiEkle(blok) {
   const secenekAlani = blok.querySelector(".test-secenekleri");
   const sira = secenekAlani.children.length;
@@ -51,20 +54,8 @@ function testSecenegiEkle(blok) {
   kutu.maxLength = 100;
   kutu.placeholder = HARFLER[sira] + " seçeneği";
 
-  // Her soru bloğunun kendi radio grubu var (name="dogru-<blok numarası>"),
-  // böylece bir sorunun doğrusunu seçmek diğer sorununkini silmez.
-  const etiket = document.createElement("label");
-  etiket.className = "onay";
-  const isaret = document.createElement("input");
-  isaret.type = "radio";
-  isaret.name = "dogru-" + blok.dataset.no;
-  isaret.value = sira;
-  etiket.appendChild(isaret);
-  etiket.appendChild(document.createTextNode("Doğru"));
-
   satir.appendChild(harf);
   satir.appendChild(kutu);
-  satir.appendChild(etiket);
   secenekAlani.appendChild(satir);
 
   etiketleriYaz(blok);
@@ -80,9 +71,6 @@ function etiketleriYaz(blok) {
   blok.querySelectorAll('.test-secenekleri input[type="text"]').forEach((kutu, i) => {
     kutu.setAttribute("aria-label", no + ", " + HARFLER[i] + " seçeneği");
   });
-  blok.querySelectorAll('input[type="radio"]').forEach((isaret, i) => {
-    isaret.setAttribute("aria-label", no + ", Doğru cevap: " + HARFLER[i]);
-  });
 }
 
 // Teste yeni bir soru bloğu ekler (4 boş seçenekle; boş bırakılanlar gönderilmez).
@@ -91,7 +79,6 @@ function testSorusuEkle() {
 
   const blok = document.createElement("div");
   blok.className = "test-sorusu";
-  blok.dataset.no = ++soruSayaci;
 
   // Başlık satırı: "Soru 3" + "Sil" düğmesi
   const baslik = document.createElement("div");
@@ -169,29 +156,26 @@ testFormu.addEventListener("submit", (olay) => {
   olay.preventDefault();               // Sayfanın yenilenmesini engelle
   testHata.textContent = "";
 
-  // Her soru bloğundan { metin, secenekler, dogruSira } bilgisini topla.
-  const sorular = [...testSorulari.children].map((blok) => {
-    const secili = blok.querySelector('input[type="radio"]:checked');
-    return {
-      metin: blok.querySelector(".test-soru-metni").value,
-      secenekler: [...blok.querySelectorAll('.test-secenekleri input[type="text"]')].map((k) => k.value),
-      dogruSira: secili ? Number(secili.value) : null
-    };
-  });
+  // Her soru bloğundan { metin, secenekler } bilgisini topla.
+  const sorular = [...testSorulari.children].map((blok) => ({
+    metin: blok.querySelector(".test-soru-metni").value,
+    secenekler: [...blok.querySelectorAll('.test-secenekleri input[type="text"]')].map((k) => k.value)
+  }));
   const sure = testSuresizIsareti.checked ? null : Number(testSureKutusu.value);
 
-  socket.emit("test-baslat", { sorular, sure }, (cevap) => {
+  onayliGonder("test-baslat", { sorular, sure }, (cevap) => {   // ogretmen.html içinde tanımlı
     if (cevap.hata) {
-      testHata.textContent = cevap.hata;   // Örn: "3. soru: Doğru cevabı işaretlemelisin."
+      testHata.textContent = cevap.hata;   // Örn: "3. soru: En az 2 seçenek yazmalısın."
       return;
     }
     aktifTestBilgisi = cevap;
-    testKapandi = false;
+    testGosterildi = false;
+    testDogrulari = {};
     testSonucEkraniniHazirla(cevap);
     sayaciBaslat(testSayac, cevap.kalanMs, null, cevap.sureMs);
     adimSec(gorunumTest, 2);               // "Çözdür" adımına geç (ogretmen.html)
     adimSec(gorunumSoru, 1);               // Önceki hızlı soru varsa onun ekranı sıfırlansın
-    liderlikDugmesiniAyarla(false);        // G7: Test bitene kadar liderlik tablosu açılamaz (ogretmen.html)
+    liderlikDugmesiniAyarla(false);        // G7: Cevaplar gösterilene kadar liderlik tablosu açılamaz (ogretmen.html)
     testFormunuSifirla();
     sureElleDegisti = false;
     testFormunuGuncelle();
@@ -204,7 +188,7 @@ function testSonucEkraniniHazirla(test) {
   testSonuclari = [];
   testBaslik.textContent = "Test: " + test.sorular.length + " soru";
   testGonderen.textContent = "Henüz kimse göndermedi.";
-  testBitirDugmesi.disabled = false;
+  testBitirDugmesi.disabled = testGosterDugmesi.disabled = false;
   testSorusunaGit(0);
 }
 
@@ -217,17 +201,28 @@ function testSorusunaGit(sira) {
   oncekiSoru.disabled = sira === 0;
   sonrakiSoru.disabled = sira === sorular.length - 1;
   testGrafiginiCiz();
-  // Test bittiyse projeksiyon da aynı soruyu göstersin (öğretmen soruları tek tek açıklar).
-  if (testKapandi) socket.emit("test-sorusu-goster", sira);
+  // Cevaplar gösterildiyse projeksiyon da aynı soruyu göstersin (öğretmen soruları tek tek açıklar).
+  if (testGosterildi) socket.emit("test-sorusu-goster", sira);
 }
 oncekiSoru.addEventListener("click", () => testSorusunaGit(bakilanSira - 1));
 sonrakiSoru.addEventListener("click", () => testSorusunaGit(bakilanSira + 1));
 
+// Bakılan sorunun grafiğini ve işaretleme listesini çizer.
 function testGrafiginiCiz() {
   if (!testSonuclari[bakilanSira]) return;                // Sonuçlar henüz gelmedi
-  // Doğru seçenek sadece test bitince işaretlenir.
-  const dogruId = testKapandi ? aktifTestBilgisi.sorular[bakilanSira].dogruSecenekId : null;
-  grafigiGuncelle(testGrafigi, testSonuclari[bakilanSira].sonuclar, dogruId);
+  const { sonuclar } = testSonuclari[bakilanSira];
+  const soruId = aktifTestBilgisi.sorular[bakilanSira].id;
+  const isaretli = testDogrulari[soruId] ?? null;
+  // 2. ve 4. adımda grafik; doğru çubuk sadece cevaplar gösterilince yeşil olur.
+  grafigiGuncelle(testGrafigi, sonuclar, testGosterildi ? isaretli : null);
+  // 3. adımda işaretleme listesi (ogretmen.html içinde tanımlı).
+  isaretListesiCiz(testIsaretListesi, sonuclar, isaretli, (secenekId) => {
+    testDogrulari[soruId] = secenekId;
+    testHata.textContent = "";
+    testGrafiginiCiz();
+  });
+  testIsaretNotu.textContent = "Her sorunun doğru şıkkına dokun. İşaretlenen: " +
+    Object.keys(testDogrulari).length + " / " + aktifTestBilgisi.sorular.length;
 }
 
 // Sunucu her gönderimde canlı durumu yollar: kaç kişi gönderdi + her sorunun oy sayıları.
@@ -238,7 +233,7 @@ socket.on("test-sonuclari", (paket) => {
   testGrafiginiCiz();
 });
 
-// ---------- CEVAPLARI GÖSTER (testi bitir) ----------
+// ---------- TESTİ BİTİR ----------
 testBitirDugmesi.addEventListener("click", () => {
   testBitirDugmesi.disabled = true;      // İki kez basılmasın
   socket.emit("testi-bitir", (cevap) => {
@@ -250,13 +245,34 @@ testBitirDugmesi.addEventListener("click", () => {
   });
 });
 
-// Test bitti: öğretmen düğmeye bastı ya da süre doldu.
-// (Sunucu hemen ardından son "test-sonuclari"nı gönderir; doğru seçenek o zaman işaretlenir.)
+// Test bitti: öğretmen düğmeye bastı ya da süre doldu. Sıradaki iş: doğru şıkları işaretlemek.
 socket.on("test-kapandi", () => {
-  testKapandi = true;
-  liderlikDugmesiniAyarla(true);         // Cevaplar açıklandı: öğretmen isterse tabloyu açabilir
   sayaciDurdur(testSayac);
-  adimSec(gorunumTest, 3);               // "Göster" adımı: sorular tek tek gezilir
+  adimSec(gorunumTest, 3);               // "İşaretle" adımı
+  testSorusunaGit(0);
+});
+
+// ---------- CEVAPLARI GÖSTER ----------
+testGosterDugmesi.addEventListener("click", () => {
+  testHata.textContent = "";
+  // İşaretlenmemiş ilk soruya git; hangilerinin eksik olduğunu yaz.
+  const eksikler = aktifTestBilgisi.sorular.map((s, i) => (testDogrulari[s.id] === undefined ? i : -1)).filter((i) => i >= 0);
+  if (eksikler.length > 0) {
+    testSorusunaGit(eksikler[0]);
+    testHata.textContent = "Doğru şıkkı işaretlenmeyen sorular: " + eksikler.map((i) => i + 1).join(", ");
+    return;
+  }
+  testGosterDugmesi.disabled = true;
+  socket.emit("test-cevaplarini-goster", { dogrular: testDogrulari }, (cevap) => {
+    testGosterDugmesi.disabled = false;
+    if (cevap.hata) testHata.textContent = cevap.hata;
+  });
+});
+
+socket.on("test-cevaplari-gosterildi", () => {
+  testGosterildi = true;
+  liderlikDugmesiniAyarla(true);         // Cevaplar açıklandı: öğretmen isterse tabloyu açabilir
+  adimSec(gorunumTest, 4);               // "Göster" adımı: sorular tek tek gezilir
   testSorusunaGit(0);
 });
 

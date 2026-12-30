@@ -50,8 +50,8 @@
       <h1>Odaya katıl</h1>
 
       <div class="alan">
-      <label for="isim">Adın</label>
-      <input id="isim" type="text" maxlength="20" autocomplete="off" placeholder="Örn: Ayşe">
+      <label for="isim">Adın ve soyadın</label>
+      <input id="isim" type="text" maxlength="50" autocomplete="off" placeholder="Örn: Ayşe Yılmaz">
       </div>
 
       <div class="alan">
@@ -62,20 +62,23 @@
 
       <!-- KVKK: kısa özet hep görünür, tam metin tıklayınca açılır -->
       <div class="kvkk">
-        <p>Adın, cevapların, IP adresin ve cihaz türün saklanır. 14 gün sonra adın, IP adresin ve cihaz türün silinir; cevapların isimsiz kalır.</p>
+        <p><b>Cevapların adınla birlikte kaydedilir</b>, öğretmenin görebilir. En fazla 6 ay saklanır. IP adresin ve cihaz türün 14 gün sonra silinir.</p>
         <details>
         <summary>Aydınlatma metninin tamamını oku (KVKK)</summary>
         <p>
-          Odaya katıldığında adın, cevapların, cihazının
+          Odaya katıldığında adın soyadın, cevapların, cevaplama süren, cihazının
           <b>IP adresi</b>, <b>cihaz türü</b> (işletim sistemi ve tarayıcı, örn. "Android / Chrome")
           ve tarayıcına kaydedilen rastgele bir <b>kimlik numarası</b> saklanır. IP adresi derse uygun olmayan kullanımı (argo, siyaset vb.) tespit etmeye
           ve her cihazdan tek kişinin katılmasını sağlamaya yardımcı olur; tek başına kesin kanıt
           sayılmaz ve hiçbir ekranda gösterilmez. Tarayıcı kimliği aynı soruya ikinci kez oy
-          verilmesini engeller. Oda kapandıktan <b>14 gün sonra</b> adın, IP adresin, cihaz türün ve
-          kimlik numaran otomatik olarak silinir; cevapların yalnızca isimsiz istatistik olarak kalır.
+          verilmesini engeller ve bağlantın koparsa aynı kişi olarak dönmeni sağlar.
+          IP adresin, cihaz türün ve kimlik numaran oda kapandıktan <b>14 gün sonra</b> otomatik silinir.
+          Adın ve cevapların, öğretmen silene kadar, <b>en fazla 6 ay</b> saklanır.
+          Öğretmen, geçmiş oturumlarda hangi soruya ne cevap verdiğini adınla görebilir ve bu tabloyu
+          PDF olarak kaydedebilir. Açık uçlu bir cevabını sınıfa yansıtırsa adın gösterilmez.
           Öğretmen liderlik tablosunu açtığında ilk 10'a girersen <b>adın ve puanın sınıftaki herkesin
-          ekranında</b> gösterilir. Bunun dışında bu bilgiler yalnızca proje ekibi tarafından görülebilir
-          ve kimseyle paylaşılmaz.
+          ekranında</b> gösterilir. Bunun dışında bu bilgileri yalnızca öğretmen ve proje ekibi görebilir;
+          başka kimseyle paylaşılmaz.
         </p>
         </details>
         <label class="onay">
@@ -106,6 +109,15 @@
         <p id="soruTuru"></p>
       </div>
       <div id="oyDugmeleri" class="oy-dugmeleri"></div>
+      <!-- Açık uçlu soruda şıkların yerine bu kutu görünür -->
+      <form id="acikFormu" class="grup gizli">
+        <div class="alan">
+          <label for="acikCevap">Cevabın</label>
+          <textarea id="acikCevap" maxlength="500" rows="5"></textarea>
+          <p id="acikSayac" class="bilgi kucuk"></p>
+        </div>
+        <button id="acikGonder" class="ana tam" type="submit">Cevabı gönder</button>
+      </form>
       <!-- Cevap gösterilince kazanılan puan burada altın mühür olarak çıkar -->
       <div id="puanMuhru" class="muhur gizli"></div>
       <p id="oyMesaji" class="basari" aria-live="polite"></p>
@@ -233,6 +245,10 @@
     let aktifSoruId = null;
     // Soru kapandıktan sonra doğru seçeneğin numarası (kapanmadan önce null).
     let aktifDogruSecenekId = null;
+    const acikFormu = document.getElementById("acikFormu");
+    const acikCevap = document.getElementById("acikCevap");
+    const acikSayac = document.getElementById("acikSayac");
+    const acikGonder = document.getElementById("acikGonder");
     let aktifSoruPuanli = false;   // Aktif soru puanlı mı? (Puansız ankette cevap değiştirilebilir)
     const puanMuhru = document.getElementById("puanMuhru");
 
@@ -332,7 +348,7 @@
     });
 
     // ---------- SORU GELİNCE ----------
-    // Sunucu bu olayı 3 durumda gönderir: yeni soru geldi, sayfa yenilendi, öğretmen "Cevabı Göster" dedi.
+    // Sunucu bu olayı 4 durumda gönderir: yeni soru, sayfa yenilendi, oylama bitti, öğretmen "Cevapları göster" dedi.
     // Hepsinde soruyu, gelen bilgiye göre baştan çiziyoruz.
     socket.on("yeni-soru", (soru) => {
       const yeniMi = soru.id !== aktifSoruId;     // Aynı sorunun sonucu mu, yepyeni bir soru mu?
@@ -342,15 +358,18 @@
       bekleme.classList.add("gizli");
       soruBolumu.classList.remove("gizli");
       soruMetni.textContent = soru.metin;
-      soruTuru.textContent = soru.puanli ? "Yarışma sorusu: doğru cevap puan kazandırır." : "Anket: puan verilmez.";
+      soruTuru.textContent = soru.puanli ? "Yarışma sorusu: doğru cevap puan kazandırır."
+        : soru.tur === "acik" ? "Açık uçlu soru: cevabını kendin yaz. Puan verilmez."
+        : "Anket: puan verilmez.";
       oyMesaji.textContent = "";
       oyHata.textContent = "";
       oyDugmeleri.innerHTML = "";
       aktifDogruSecenekId = soru.dogruSecenekId;  // Soru kapanmadıysa null (grafikte doğru çubuğu boyamak için)
       aktifSoruPuanli = soru.puanli;
+      if (yeniMi) acikFormu.dataset.gonderildi = "";
 
-      // Puan mührü: yarışma sorusu kapandıysa ve puan aldıysa göster.
-      const muhurGoster = soru.kapandi && soru.puanli && soru.kazanilanPuan > 0;
+      // Puan mührü: cevaplar gösterildiyse ve puan aldıysa göster.
+      const muhurGoster = soru.gosterildi && soru.puanli && soru.kazanilanPuan > 0;
       puanMuhru.textContent = muhurGoster ? "+" + soru.kazanilanPuan : "";
       puanMuhru.classList.toggle("gizli", !muhurGoster);
 
@@ -376,19 +395,28 @@
         // Daha önce bu soruya oy verdiyse (örneğin sayfayı yeniledi) seçimini göster.
         secimiGoster(dugme, soru.verilenOy === secenek.id);
 
-        // Soru kapandıysa: doğru seçenek yeşil, öğrencinin yanlış seçimi kırmızı + sağda küçük etiket.
-        if (soru.kapandi && soru.dogruSecenekId !== null) {
+        // Cevaplar gösterildiyse: doğru seçenek yeşil, öğrencinin yanlış seçimi kırmızı + sağda küçük etiket.
+        if (soru.gosterildi && soru.dogruSecenekId !== null) {
           sonucuIsaretle(dugme, secenek.id === soru.dogruSecenekId, secenek.id === soru.verilenOy);
         }
       });
 
+      // Açık uçlu soru: yazı kutusunu göster, daha önce yazdığı cevabı geri koy.
+      acikFormu.classList.toggle("gizli", soru.tur !== "acik");
+      if (soru.tur === "acik") {
+        // Süre bitince yarım kalan yazı silinmesin: kutuyu sadece yeni soruda ya da kayıtlı cevap varsa doldur.
+        if (yeniMi || soru.verilenMetin !== null) acikCevap.value = soru.verilenMetin || "";
+        acikKutusunuAc(!soru.kapandi);
+        acikSayaciYaz();
+      }
+
       // Yanlış cevap ya da oy vermeme mesajı kırmızı görünsün (olumsuz).
-      const olumsuz = soru.kapandi && soru.puanli && soru.verilenOy !== soru.dogruSecenekId;
+      const olumsuz = soru.gosterildi && soru.puanli && soru.verilenOy !== soru.dogruSecenekId;
       oyMesaji.classList.toggle("olumsuz", olumsuz);
 
       if (soru.kapandi) {
         dugmeleriKilitle(kapanisMesaji(soru));
-      } else if (soru.verilenOy !== null) {
+      } else if (soru.verilenOy !== null || soru.verilenMetin !== null) {
         oyKaydedildiMesaji();   // Puanlıda düğmeler kilitlenir, ankette açık kalır
       }
 
@@ -398,9 +426,9 @@
       } else {
         sayaciBaslat(sayac, soru.kalanMs, () => {
           // Süre bitti: düğmeleri kapat (ankette cevap değiştirme de biter).
-          // (Sunucu da süre dolduktan sonra gelen oyu kabul etmez. Az sonra cevap gösterilecek.)
-          const oyVerdim = oyDugmeleri.querySelector(".secildi") !== null;
-          dugmeleriKilitle(oyVerdim ? "Süre doldu. Cevabın kaydedildi." : "Süre doldu.");
+          // (Sunucu da süre dolduktan sonra gelen oyu kabul etmez. Cevabı öğretmen gösterecek.)
+          const cevapladim = oyDugmeleri.querySelector(".secildi") !== null || acikFormu.dataset.gonderildi === "evet";
+          dugmeleriKilitle(cevapladim ? "Süre doldu. Cevabın kaydedildi." : "Süre doldu.");
         }, soru.sureMs);
       }
       // Yeni soruda klavye ve ekran okuyucu soru metninden başlasın.
@@ -430,8 +458,13 @@
 
     // Soru kapandığında öğrenciye gösterilecek mesajı hazırlar.
     function kapanisMesaji(soru) {
-      if (!soru.puanli) return "Oylama bitti.";
-      if (soru.verilenOy === null) return "Bu soruya oy vermedin.";
+      const cevapladim = soru.verilenOy !== null || soru.verilenMetin !== null;
+      if (!soru.gosterildi) {                // Oylama bitti ama öğretmen henüz göstermedi
+        return (cevapladim ? "Cevabın kaydedildi. " : "Oylama bitti, cevap vermedin. ") +
+          "Öğretmenin sonucu göstermesini bekle.";
+      }
+      if (!cevapladim) return "Bu soruya cevap vermedin.";
+      if (!soru.puanli) return "Oylama bitti. Cevabın kaydedildi.";
       if (soru.verilenOy === soru.dogruSecenekId) return "Doğru cevap, +" + soru.kazanilanPuan + " puan kazandın.";
       return "Yanlış cevap. Bu sorudan puan alamadın.";
     }
@@ -439,6 +472,7 @@
     // Bütün oy düğmelerini kapatır ve mesaj gösterir.
     function dugmeleriKilitle(mesaj) {
       oyDugmeleri.querySelectorAll("button").forEach((d) => (d.disabled = true));
+      acikKutusunuAc(false);
       oyMesaji.textContent = mesaj;
     }
 
@@ -447,10 +481,14 @@
     // - Puansız ankette düğmeler açık kalır, öğrenci oylama bitene kadar cevabını değiştirebilir.
     function oyKaydedildiMesaji() {
       if (aktifSoruPuanli) {
-        dugmeleriKilitle("Oyun kaydedildi. Cevap, süre bitince ya da öğretmen gösterince açıklanacak.");
+        dugmeleriKilitle("Cevabın kaydedildi. Doğru cevabı öğretmen gösterecek.");
       } else {
         oyDugmeleri.querySelectorAll("button").forEach((d) => (d.disabled = false));
-        oyMesaji.textContent = "Cevabın kaydedildi. Oylama bitene kadar başka şıkka dokunarak değiştirebilirsin.";
+        acikKutusunuAc(true);
+        acikFormu.dataset.gonderildi = "evet";
+        oyMesaji.textContent = acikFormu.classList.contains("gizli")
+          ? "Cevabın kaydedildi. Oylama bitene kadar başka şıkka dokunarak değiştirebilirsin."
+          : "Cevabın kaydedildi. Oylama bitene kadar değiştirip yeniden gönderebilirsin.";
       }
     }
 
@@ -473,8 +511,34 @@
       });
     }
 
+    // ---------- AÇIK UÇLU CEVAP ----------
+    function acikKutusunuAc(acikMi) {
+      acikCevap.disabled = !acikMi;
+      acikGonder.classList.toggle("gizli", !acikMi);
+    }
+    function acikSayaciYaz() {
+      acikSayac.textContent = acikCevap.value.length + " / 500 karakter";
+    }
+    acikCevap.addEventListener("input", () => {
+      acikSayaciYaz();
+      oyMesaji.textContent = "";               // Metin değişti: "kaydedildi" yazısı artık doğru değil
+    });
+    acikFormu.addEventListener("submit", (olay) => {
+      olay.preventDefault();
+      oyHata.textContent = "";
+      acikGonder.disabled = true;              // Sunucu cevap verene kadar tekrar basılmasın
+      socket.emit("oy-ver", { soruId: aktifSoruId, metin: acikCevap.value }, (cevap) => {
+        acikGonder.disabled = false;
+        if (cevap.hata) {
+          oyHata.textContent = cevap.hata;
+          return;
+        }
+        oyKaydedildiMesaji();
+      });
+    });
+
     // ---------- SONUÇ GRAFİĞİ ----------
-    // Sunucu sonuçları öğrencilere SADECE oylama bitince gönderir (çoğunluğa bakıp cevap seçilmesin).
+    // Sunucu sonuçları öğrencilere SADECE öğretmen gösterince gönderir (çoğunluğa bakıp cevap seçilmesin).
     // Gelince grafiği göster.
     socket.on("sonuclar", (paket) => {
       if (paket.soruId !== aktifSoruId) return; // Eski sorunun sonucuysa yok say
