@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taslak C: Ders tahtası</title>
+<link rel="stylesheet" href="ortak.css">
+<style>
+/* Fikir: ders, sırayla sorulan bir soru listesidir. Solda ders akışı, sağda projeksiyonun küçük hali olan yeşil tahta. */
+:root { --tahta: #1C4A3D; --tahta-koyu: #143A2F; --tebesir: #F6F7F0; --sari: #FFD85C; --yazi: #2A3A34; --soluk: #51625B; --cizgi: #73857D; --ince: #D3DDD8; --zemin: #E9EFEC; --kirmizi: #A3341F; }
+body { background: var(--zemin); color: var(--yazi); }
+h1 { font-size: clamp(24px, 2.8vw, 36px); line-height: 1.25; font-weight: 550; } h2 { font-size: 19px; color: var(--tahta-koyu); }
+:focus-visible { outline: 3px solid var(--tahta-koyu); outline-offset: 3px; }
+.tahta :focus-visible, .perde :focus-visible, .telefon :focus-visible { outline-color: var(--sari); }
+.ust { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; padding: 12px clamp(16px, 3vw, 36px); background: #fff; border-bottom: 1px solid var(--ince); }
+.ust b { font-size: 24px; color: var(--tahta-koyu); letter-spacing: 2px; } .ust ul { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+.ust li button { min-height: 46px; padding: 0 14px; border: 0; background: none; border-bottom: 3px solid transparent; } .ust [aria-current] { border-color: var(--tahta) !important; font-weight: 650; }
+.duzen { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 32px; padding: 32px clamp(16px, 3vw, 36px); align-items: start; }
+.akis h2 { margin-bottom: 14px; }
+.akis li button { width: 100%; min-height: 72px; display: block; padding: 12px 16px; margin-bottom: 10px; text-align: left; background: #fff; border: 1px solid var(--ince); border-left: 6px solid var(--cizgi); border-radius: 4px; } .akis small { display: block; font-size: 14px; color: var(--soluk); }
+.akis .simdi { border-color: var(--tahta); background: #fff; font-weight: 650; box-shadow: inset 0 0 0 1px var(--tahta); }
+.akis-ekle { width: 100%; min-height: 54px; border: 2px dashed var(--cizgi); background: none; }
+.tahta, .perde { background: var(--tahta); color: var(--tebesir); }
+.tahta { border: 10px solid #A77B4B; border-radius: 6px; }
+.tahta > div { display: grid; gap: 26px; padding: clamp(20px, 3vw, 44px); }
+.alan > label, legend { display: block; margin-bottom: 8px; font-weight: 600; }
+textarea, input:not([type=radio]) { width: 100%; min-height: 54px; padding: 10px 4px; border: 0; border-bottom: 2px solid var(--tebesir); background: var(--tahta-koyu); color: var(--tebesir); padding-left: 12px; }
+.tur label { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; margin-right: 24px; } input[type=radio] { width: 24px; height: 24px; accent-color: var(--sari); }
+.sik-alanlari { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 28px; } .sik-alani { display: flex; gap: 12px; align-items: center; } .sure input { max-width: 140px; }
+.harf::after { content: ")"; } .harf { color: var(--sari); font-size: 1.15em; font-weight: 600; }
+.ana { justify-self: start; min-height: 60px; padding: 0 32px; border: 0; border-radius: 4px; background: var(--sari); color: #22301F; font-size: 19px; font-weight: 650; }
+.ana[aria-disabled=true] { background: none; color: var(--tebesir); border: 2px dashed var(--tebesir); cursor: not-allowed; }
+/* Tebeşir çentikleri: her çizgi bir öğrenci */
+.sonuc { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto; gap: 6px 14px; padding: 14px 0; } .yol { grid-column: 2 / 4; height: 24px; }
+.yol i { display: block; height: 100%; width: calc(var(--kisi) * 12px) !important; max-width: 100%; background: repeating-linear-gradient(90deg, var(--tebesir) 0 5px, transparent 5px 12px); } em { font-style: normal; font-weight: 650; color: var(--sari); }
+.dogru .yol i { background: repeating-linear-gradient(90deg, var(--sari) 0 5px, transparent 5px 12px); } .sonuc.dogru { outline: 3px solid var(--sari); outline-offset: 6px; }
+.isaret { display: flex; align-items: center; gap: 14px; min-height: 64px; border-bottom: 1px solid #8FB0A3; cursor: pointer; } .isaret .metin { flex: 1; font-size: 20px; } .isaret:has(:checked) { background: var(--tahta-koyu); outline: 3px solid var(--sari); padding: 0 12px; }
+/* Projeksiyon: solda soru, sağda şıklar */
+.perde { min-height: calc(100dvh - 54px); display: grid; grid-template-columns: 5fr 6fr; gap: 5vw; align-items: center; padding: 4vh 4vw; border: 1.2vw solid #A77B4B; }
+.perde h1 { font-size: clamp(30px, 4.6vw, 76px); } .perde ol { font-size: clamp(22px, 2.8vw, 48px); display: grid; gap: 2.5vh; } .perde .sik { display: flex; gap: .6em; } .perde .yol { height: .9em; } .perde .yol i { width: calc(var(--kisi) * 1.8vw) !important; background: repeating-linear-gradient(90deg, var(--tebesir) 0 .7vw, transparent .7vw 1.8vw); } .perde .dogru .yol i { background: repeating-linear-gradient(90deg, var(--sari) 0 .7vw, transparent .7vw 1.8vw); } .perde .sonuc { padding: .8vh 0; } .perde em { display: block; font-size: .8em; } .perde .alt { margin-top: 4vh; font-size: clamp(20px, 2vw, 34px); }
+.perde img { width: min(56vh, 100%); justify-self: center; } .perde strong { display: block; color: var(--sari); font-size: clamp(64px, 11vw, 190px); line-height: 1.15; letter-spacing: .05em; }
+/* Telefon: soru üstte tahtada, şıklar başparmağın yetiştiği alt yarıda */
+.telefon { background: var(--tahta); color: var(--tebesir); } .telefon .kimlik { display: flex; justify-content: space-between; padding: 14px 20px; } .telefon .govde { flex: 1; display: flex; flex-direction: column; padding: 20px 0 0; } .telefon .soru { flex: 1; padding: 0 20px 24px; } .telefon h1 { font-size: 27px; margin-bottom: 14px; }
+.cevaplar { padding: 14px 16px 22px; background: #fff; color: var(--yazi); } .cevap { width: 100%; min-height: 66px; display: flex; align-items: center; gap: 12px; padding: 6px 14px; border: 0; border-bottom: 1px solid var(--cizgi); background: #fff; text-align: left; color: var(--yazi); } .cevap:last-child { border-bottom: 0; } .cevap .harf { color: var(--tahta); } .cevap .metin { flex: 1; } .cevap .etiket { font-size: 14px; color: inherit; }
+.cevaplar :focus-visible { outline-color: var(--tahta-koyu); outline-offset: -3px; } .cevap[aria-pressed=true] { background: var(--tahta); color: #fff; } .cevap[aria-pressed=true] .harf { color: var(--sari); } .cevap.dogru { background: var(--sari); color: #22301F; } .cevap.dogru .harf { color: #22301F; } .cevap.yanlis { background: var(--kirmizi); color: #fff; }
+@media (max-width: 900px) { .duzen { grid-template-columns: minmax(0, 1fr); } .akis { order: 2; } .ust ul { margin-left: 0; } .ana { width: 100%; } .perde { grid-template-columns: 1fr; align-content: center; } }
+</style>
+</head>
+<body>
+<main>
+<section data-ekran="ogretmen" aria-label="Öğretmen paneli">
+  <header class="ust"><span>Oda <b>4821</b></span><span>28 öğrenci</span><nav aria-label="Bölümler" style="margin-left:auto"><ul><li><button aria-current="page">Ders</button></li><li><button>Öğrenciler</button></li><li><button>Liderlik</button></li><li><button>Geçmiş</button></li><li><button>Ayarlar</button></li></ul></nav></header>
+  <div class="duzen"><aside class="akis" aria-label="Ders akışı"><h2>Bugünün soruları</h2><ol><li><button>Dünyanın en büyük okyanusu hangisidir?<small>Soruldu, 27 cevap</small></button></li><li><button class="simdi" aria-current="true">Türkiye'nin başkenti neresidir?<small>Şu an tahtada</small></button></li><li><button>En uzun nehrimiz hangisidir?<small>Sırada</small></button></li><li><button>Bugün en çok ne aklında kaldı?<small>Sırada, açık uçlu</small></button></li></ol><button class="akis-ekle">+ Soru ekle</button></aside>
+  <div class="tahta">
+    <div data-goster="1"><h1>Soruyu hazırla</h1><div data-ciz="form" style="display:grid;gap:26px"></div><button class="ana" data-git="2">Soruyu gönder</button></div>
+    <div data-goster="2"><h1>Türkiye'nin başkenti neresidir?</h1><p>19 saniye kaldı. 28 öğrenciden 26'sı cevapladı.</p><ol data-ciz="sonuc"></ol><button class="ana" data-git="3">Oylamayı bitir</button></div>
+    <div data-goster="3"><h1>Türkiye'nin başkenti neresidir?</h1><fieldset data-ciz="isaret"></fieldset><p data-sebep role="status"></p><button class="ana" data-git="4" data-kilitli>Cevapları göster</button></div>
+    <div data-goster="4"><h1>Türkiye'nin başkenti neresidir?</h1><ol data-ciz="sonuc"></ol><button class="ana" data-git="1">Sıradaki soru</button></div>
+  </div></div>
+</section>
+<section data-ekran="projeksiyon" class="perde" aria-label="Projeksiyon">
+  <div data-goster="1"><h1>Telefonunla katıl</h1><strong>4821</strong><p class="alt">QR kodu okut ya da 192.168.1.25:3000 adresine gir</p></div><img data-goster="1" src="ornek-qr.svg" alt="Odaya katılım QR kodu">
+  <div data-goster="234"><h1>Türkiye'nin başkenti neresidir?</h1><p class="alt" data-goster="2">19 saniye kaldı, 26 / 28 cevap geldi</p><p class="alt" data-goster="3">Oylama bitti, cevap birazdan</p></div>
+  <ol data-goster="23" data-ciz="sik"></ol><ol data-goster="4" data-ciz="sonuc"></ol>
+</section>
+<section data-ekran="ogrenci" aria-label="Öğrenci telefonu"><div class="telefon"><p class="kimlik"><span>Ayşe Yılmaz</span><span>Oda 4821</span></p>
+  <div class="govde" data-goster="1"><div class="soru"><h1>Odadasın, Ayşe</h1><p>Soru gelince burada göreceksin.</p></div></div>
+  <div class="govde" data-goster="234"><div class="soru"><h1>Türkiye'nin başkenti neresidir?</h1><p data-goster="2">19 saniye kaldı</p><p data-mesaj role="status"></p></div><div class="cevaplar" data-ciz="cevap"></div></div></div>
+</section>
+</main>
+<script src="ortak.js"></script>
+</body>
+</html>

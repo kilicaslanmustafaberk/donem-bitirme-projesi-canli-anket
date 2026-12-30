@@ -22,7 +22,7 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 | Parça 8.8 | Odayı kapat düğmesi, ankette cevap değiştirme | Parça 9 öncesi | bitti |
 | Parça 9 | Teslim hazırlığı (MIT lisansı eklendi) | 1 Ocak | bitti |
 | Hazırlık | 2. aşama hazırlığı: yedek, yeni dal, plan | 30 Aralık | bitti |
-| Parça 10 | Tasarım (3 taslak, seçim, uygulama, erişilebilirlik) | 31 Aralık | bekliyor (onay bekleniyor) |
+| Parça 10 | Tasarım (3 taslak, seçim, uygulama, erişilebilirlik) | 31 Aralık | sürüyor (taslak seçimi) |
 | Parça 11 | Veri tabanı ve cevap akışı, geçmiş oturumlar | 1 Ocak | bekliyor |
 | Parça 12 | Sesle soru yazma | 2 Ocak | bekliyor |
 | Parça 13 | Excel ve Word'den soru alma | 2 Ocak | bekliyor (süre yetmezse ikinci çıkacak) |
@@ -61,8 +61,20 @@ Her parçanın durumu burada tutulur. Bir parça bitince "bitti" olarak işaretl
 - Parça 8.7 kararları: son 5 saniyede kodla üretilen klasik bip (önizlemede A seçildi), sadece öğrenci telefonlarında, ses aç/kapat düğmesi var, hızlı soru ve test modunda çalışır.
 - Parça 8.8 kararları: "Odayı kapat" düğmesi (onaylı; sonra "Yeni oda oluştur" / "Ana menüye dön"); cevap değiştirme sadece puansız anket sorularında; test modu değişmedi; öğrenciler grafiği oylama bitince görür.
 
+### 2. aşama kararları (30 Aralık)
+- Projeksiyon ayrı bir sayfa olacak; öğretmen paneli yansıtılmayacak.
+- Puansız anket kalacak: öğretmen gönderirken "Yarışma" ya da "Anket" seçer. Ankette düğme "Sonuçları göster" olur.
+- Çoklu soru testinde de doğru şıklar test bitince işaretlenecek.
+- Açık uçlu cevaplar: öğretmenin seçtikleri projeksiyonda isimsiz gösterilir. Puansızdır.
+- Bütün öğretmen girişi sabit bir şifreyle korunacak ("öğretmen PIN'i yok" kararının yerine geçer). Şifre koda yazılmaz, GitHub'a gitmez.
+- Adlar ve cevaplar öğretmen silene kadar, en fazla 6 ay saklanır. IP ve cihaz türü 14 günde silinir. KVKK metni buna göre güncellenir.
+- Geçmiş oturum tablosu (soru, öğrenci adı, cevabı, doğru/yanlış) telefonda da açılabilen bir dosya olarak dışa aktarılacak (PDF düşünülüyor). Yöntem Parça 11'de sorulacak.
+- En sonda kolaydan zora kapsamlı güvenlik denetimi yapılacak (Parça 15'in ilk adımı).
+- Süre bitince sadece oylama kapanır, cevap kendiliğinden açıklanmaz. Sıra puanı "Cevapları göster"e basılınca hesaplanır. Ad soyad sınırı 50 karakter olur.
+- Hosting (uygulamayı internete taşıma) teslimden sonraya bırakıldı.
+
 ## Sıradaki parça
-**2. aşama (30 Aralık):** Proje hocaya sunuldu, hoca iyileştirme istedi. Final teslim 3 Ocak Pazar 23.00. Sıradaki: **Parça 10 - Tasarım** (ekibin soruları cevaplaması ve onayı bekleniyor).
+**2. aşama (30 Aralık):** Proje hocaya sunuldu, hoca iyileştirme istedi. Final teslim 3 Ocak Pazar 23.00. Sıradaki: **Parça 10 - Tasarım** (taslaklar hazırlanıyor, ekip birini seçecek).
 
 Hazırlıkta yapılanlar:
 - Çalışan son hal `main` dalında, commit 4aa18e6. Yeni işler `iyilestirmeler` dalında yapılıyor.
